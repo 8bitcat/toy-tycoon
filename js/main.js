@@ -1,181 +1,247 @@
-// Cafe Tycoon – start. Canvas i 384×216 spelpixlar, förstorad med ett HELTAL i enhetens egna
-// pixlar (aldrig bråkskala, aldrig suddigt). Det som blir över runt bilden får en mörk pixelram.
-// Scenerna: start → dagen (serveringen) → kvällsmenyn ⇄ designern → dagen … Ovanpå dem ligger butiken och
-// rutorna i menus.js (inställningar, dagens belöning, Fler spel, notisfrågan, belöningsrutan).
-import { load, save, newGame, wipe } from './state.js';
-import { ui } from './ui.js';
+// Toy Tycoon – start. En canvas i enhetens egna pixlar. Gränssnittet ritas i UI-pixlar med en HELTALSSKALA
+// (aldrig bråkskala, aldrig suddigt) så att UI-höjden blir ca 225–250 pixlar och bredden minst ~470 (iPad: annars blir knappraden för trång); företaget ritas med samma skala × zoom.
+// Scenerna: start → tomtkartan → spelet. Ovanpå ligger rutorna i menus.js.
+import { ui, text as uiText, tw } from './ui.js';
+import { loadAssets } from './assets.js';
 import { unlockAudio, play } from './sound.js';
-import { makeStart } from './scenes/start.js';
-import { makeDay } from './scenes/day.js';
-import { makeEvening } from './scenes/evening.js';
-import { makeDesigner } from './scenes/designer.js';
+import { t } from './i18n.js';
+import { LEVELS } from './data.js';
+import { newSave, makeSim } from './sim.js';
+import { makeGame } from './game.js';
+import { makeMenus, makeStart, makeMap } from './menus.js';
 import { VERSION, STATS_APP } from './config.js';
 import { startaAppuppdatering } from './appupdate.js';
 import { happyMoment } from './rate.js';
-import { makeButik } from './butik.js';
-import { makeMenus } from './menus.js';
-import { bindSave, claimPendingCash, PRODUCTS } from './kop.js';
+import { bindSave, claimPendingCash, owns } from './kop.js';
 import { startShop } from './shop.js';
 import { startNotify } from './notify.js';
+import { buildRoom, placeDecor } from './world.js';
 
-startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s (på webben gör den ingenting)
+startaAppuppdatering();   // tidigt: Capgo vill ha notifyAppReady inom 15 s
 
-const W = 384, H = 216;
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d', { alpha: false });
-let scale = 2, offX = 0, offY = 0, dpr = 1;
-let frameBg = null;
-
-// Säkra kanter på iPhone (notch/Dynamic Island i liggande läge): spelbilden hålls innanför vänster och höger
-// safe-area. Upptill/nedtill räknas inte (hemindikatorn får ligga över ramen – annars blir skalan ett steg mindre
-// på iPhone 13 mini). Läses från ett osynligt element med env(safe-area-inset-*).
+let S = 4, dpr = 1;
 const probe = document.createElement('div');
-probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right)';
+probe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:0;visibility:hidden;padding-left:env(safe-area-inset-left);padding-right:env(safe-area-inset-right);padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
 document.body.appendChild(probe);
 function resize() {
   dpr = window.devicePixelRatio || 1;
   const cw = Math.round(window.innerWidth * dpr), ch = Math.round(window.innerHeight * dpr);
   canvas.width = cw; canvas.height = ch;
   canvas.style.width = window.innerWidth + 'px'; canvas.style.height = window.innerHeight + 'px';
-  const cs = getComputedStyle(probe);
-  const sl = Math.round((parseFloat(cs.paddingLeft) || 0) * dpr), sr = Math.round((parseFloat(cs.paddingRight) || 0) * dpr);
-  const inset = Math.max(sl, sr);   // symmetriskt, så att bilden står mitt på skärmen
-  scale = Math.max(1, Math.floor(Math.min((cw - 2 * inset) / W, ch / H)));
-  offX = Math.floor((cw - W * scale) / 2); offY = Math.floor((ch - H * scale) / 2);
-  frameBg = null;
+  S = Math.max(1, Math.floor(Math.min(ch / 225, cw / 470)));
+  ui.S = S; ui.W = Math.floor(cw / S); ui.H = Math.floor(ch / S);
+  const m = safeInset();
+  lastSafe = m;
+  ui.safeL = ui.safeR = Math.ceil(m * dpr / S);
+  G.scene?.onResize?.();
 }
+// Kameraön/notchen i liggande läge (TestFlight 13 dec: «Menyn ligger under den svarta rutan»). Marginalen läggs på
+// BÅDA sidor, eftersom ön hamnar till vänster eller höger beroende på hur telefonen vänds. WKWebView ger ibland
+// env(safe-area-inset-*) = 0 de första bildrutorna – därför mäts den om varje halvsekund, och i appen på en smal
+// iPhone (bredd/höjd > 1,9) antas minst 50 pt om värdet ändå är 0.
+let lastSafe = -1;
+function safeInset() {
+  const cs = getComputedStyle(probe);
+  let m = Math.max(parseFloat(cs.paddingLeft) || 0, parseFloat(cs.paddingRight) || 0);
+  const native = !!window.Capacitor?.isNativePlatform?.();
+  if (!m && native && window.innerWidth / window.innerHeight > 1.9) m = 50;
+  return m;
+}
+setInterval(() => { if (safeInset() !== lastSafe) resize(); }, 500);
+
+// ---------- sparningar ----------
+const PROG = 'toytycoon.prog';
+const saveKey = (i) => 'toytycoon.save.' + LEVELS[i].id;
+const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
+const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full eller privat */ } };
+const prog = readJSON(PROG, { stars: {}, last: null, days: [] });
+
+const G = {
+  scene: null, sim: null, game: null, menus: null, sceneName: null, prevScene: null,
+  st8(h) { try { window.stats8?.h(h); } catch { /* ingen statistik */ } },
+  lastLevel: () => prog.last,
+  levelStars: (i) => prog.stars[LEVELS[i].id] || [false, false, false],
+  levelOpen: (i) => i === 0 || G.levelStars(i - 1).some(Boolean),
+  hasSave: (i) => !!localStorage.getItem(saveKey(i)),
+  activeSave: () => G.sim?.S || (prog.last !== null ? readJSON(saveKey(prog.last), null) : null),
+  persist() {
+    if (!G.sim) return;
+    const s = G.sim.serialize();
+    writeJSON(saveKey(s.level), s);
+    prog.stars[LEVELS[s.level].id] = s.stars.slice();
+    prog.last = s.level;
+    writeJSON(PROG, prog);
+  },
+  // spelaren vill spela: senaste tomten, annars den första
+  play() { G.playLevel(prog.last ?? 0); },
+  playLevel(i, fresh = false) {
+    if (!G.levelOpen(i)) return;
+    if (G.sim) G.persist();
+    let s = fresh ? null : readJSON(saveKey(i), null);
+    if (!s || s.v !== 1) { s = newSave(i); claimPendingCash(s); if (i === 0 && !prog.started) { prog.started = true; G.st8('spel_start'); } }
+    if (s.min === undefined) s.min = 0;
+    G.sim = makeSim(s, { sound: play, researchBoost: () => (owns('research') ? 1.5 : 1) });
+    G.sim.T = t;
+    G.sim.resume();
+    prog.last = i; writeJSON(PROG, prog);
+    G.persist();
+    G.goto('game');
+    if (!s.introShown) { s.introShown = true; G.game.toast(t(LEVELS[i].intro), 6); }
+  },
+  goto(name) {
+    G.menus?.hide();
+    if (name !== G.sceneName) G.prevScene = G.sceneName;
+    G.sceneName = name;
+    if (name !== 'game' && G.sim) { G.persist(); }
+    if (name === 'game') { G.game = makeGame(G); G.scene = G.game; }
+    else if (name === 'map') G.scene = makeMap(G);
+    else G.scene = makeStart(G);
+    window.__st.scene = name;
+  },
+  openPause() { G.menus.show('pause'); if (G.sim) G.sim.paused = true; },
+  openShop(k = null) { G.menus.show('shop', k); },
+  toast(s) { if (G.game && G.sceneName === 'game') G.game.toast(s); else G.flash = { s, life: 2.5 }; },
+  happy(why) { if (G.sim) happyMoment(why, prog.days.length); },
+  onStar(i) {
+    G.st8(i === 0 ? 'forsta_vinst' : 'stjarna');
+    if (i === 0 && LEVELS[G.sim.S.level + 1]) play('fanfare');
+    G.happy('stjarna');
+  },
+  recruitBoost: () => owns('recruit'),
+  // startskärmens levande företag
+  makeDemo() {
+    const s = newSave(0);
+    s.cash = 1e6;
+    const sim = makeSim(s, {});
+    sim.T = t;
+    const w = sim.w, bx = w.bx, by = w.by;
+    buildRoom(w, 'design', bx + 1, by, 6, 5);
+    buildRoom(w, 'proto', bx + 8, by, 6, 5);
+    buildRoom(w, 'factory', bx + 15, by, 7, 6);
+    buildRoom(w, 'play', bx + 1, by + 8, 6, 5);
+    buildRoom(w, 'staff', bx + 16, by + 9, 5, 4);
+    for (const [k, x, y] of [['plant', bx + 8, by + 7], ['vending', bx + 13, by + 7], ['display_case', bx + 9, by + 11]]) placeDecor(w, k, x, y);
+    const add = (role, n = 1) => { for (let i = 0; i < n; i++) { const c = sim.candidates(role)[0]; if (!c) return; c.skill = 4; sim.hire(c); } };
+    add('designer', 1); add('builder', 1); add('worker', 2); add('tester'); add('janitor');
+    s.min = 9 * 60 + 20;
+    const d = { id: 'demo', line: 'figure', parts: { stomme: 'plush', head: 'h_teddy', hair: 'none', body: 'b_plush', legs: 'l_plush', acc: 'none', joints: 'j0', tech: 't0', mat: 'm_cloth', size: 's30', pack: 'pk_box' }, c1: 'brown', c2: 'red', skin: 's2', hc: 'brown', pattern: 'pat_none', name: 'Nalle', price: 29 };
+    s.projects.push({ id: 999, d, stage: 'test', dp: 1, dq: 1, pp: 1, pq: 1, tp: 0, dNeed: 1, pNeed: 1, tNeed: 999, started: 0 });
+    s.products.push({ id: 998, d, name: 'Nalle', line: 'figure', need: 'sew', score: 7, price: 29, cost: 9, mkt: 0, age: 0, sold: 0, revenue: 0, stock: 0, made: 0, active: true, make: true, hist: [], year: 1950, month: 0 });
+    sim.resume();
+    sim.speed = 1;
+    const cam = { x: 0, y: 0, z: 1 };
+    const fit = () => { const vw = ui.W / cam.z, vh = ui.H / cam.z; cam.x = Math.round((bx + w.bw / 2) * 24 - vw / 2 - Math.min(80, ui.W * 0.2)); cam.y = Math.round((by + w.bh / 2) * 24 - vh / 2); };
+    fit();
+    return { sim, cam, fit };
+  },
+};
+window.__st = { G, scene: null, prog };
+G.menus = makeMenus(G);
+bindSave(() => G.activeSave(), () => G.persist());
+resize();
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 200));
-resize();
 
-// ---------- spelets läge ----------
-const G = {
-  save: load(),
-  scene: null,
-  keys: { up: false, down: false, left: false, right: false },
-  speed: 1,                                    // testerna kan snabba upp tiden (__pp.speed)
-  hasSave() { return !!G.save && (G.save.day > 1 || G.save.phase === 'evening'); },
-  persist() { if (G.save) save(G.save); },
-  ensureSave() { if (!G.save) { G.save = newGame(); claimPendingCash(G.save); G.persist(); } return G.save; },
-  newGame() { wipe(); G.save = newGame(); claimPendingCash(G.save); G.persist(); G.goto('day'); },
-  startGame() {
-    // första starten går rakt in i dagen (spelet först)
-    if (!G.save) { G.newGame(); return; }
-    G.goto(G.save.phase === 'evening' ? 'evening' : 'day');
+// ---------- rita ----------
+let last = performance.now();
+const layers = {
+  world(cam, f) {
+    ctx.save();
+    const z = S * cam.z;
+    ctx.setTransform(z, 0, 0, z, -Math.round(cam.x * z), -Math.round(cam.y * z));
+    ctx.imageSmoothingEnabled = false;
+    cam.x = Math.round(cam.x * z) / z; cam.y = Math.round(cam.y * z) / z;
+    f(ctx);
+    ctx.restore();
   },
-  goto(name, opts = {}) {
-    ui.release();
-    if (G.menus?.open) G.menus.hide();
-    if (name === 'day' && G.save) { G.save.phase = 'day'; G.persist(); }
-    G.scene = name === 'start' ? makeStart(G) : name === 'day' ? makeDay(G) : name === 'evening' ? makeEvening(G, opts) : makeDesigner(G, opts);
-    window.__pp.scene = G.scene;
-  },
-  // namnfältet: ett dolt <input> tar emot tangentbordet (även telefonens), texten ritas i canvas
-  editText(value, max, onChange, onDone) {
-    const inp = document.getElementById('namein');
-    inp.value = value; inp.maxLength = max;
-    inp.oninput = () => { inp.value = inp.value.replace(/[^\p{L}\p{N} '&!.\-]/gu, '').slice(0, max); onChange(inp.value); };
-    const done = () => { inp.onblur = null; inp.onkeydown = null; inp.blur(); onDone?.(); };
-    inp.onkeydown = (e) => { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); done(); } e.stopPropagation(); };
-    inp.onblur = done;
-    inp.focus({ preventScroll: true });
-    try { inp.setSelectionRange(inp.value.length, inp.value.length); } catch { /* äldre webbläsare */ }
-  },
+  ui(f) { ctx.save(); ctx.setTransform(S, 0, 0, S, 0, 0); ctx.imageSmoothingEnabled = false; ui.ctx = ctx; f(ctx); ctx.restore(); },
 };
-// anonym statistik (stats.8bitcat.io, js/stats8.js) och betygsfrågan i glada ögonblick (js/rate.js)
-G.st8 = (h) => { if (!h) return; try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
-G.happy = (why) => setTimeout(() => happyMoment(why, G.save?.day || 0), 1200);
-try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: !!G.save && (G.save.day > 1 || G.save.phase === 'evening'), forsta: G.save?.created || undefined }); } catch { /* ingen statistik */ }
-window.__pp = { G, get speed() { return G.speed; }, set speed(v) { G.speed = v; }, toClient, scene: null };
-// köpen: sparfilen kopplas in (kassapåsar), StoreKit-priser och köp som blir klara senare
-bindSave(() => G.save, () => G.persist());
-G.butik = makeButik(G);
-G.menus = makeMenus(G);
-G.onPurchase = (k) => {
-  if (k && PRODUCTS[k]?.cash && !G.save) claimPendingCash(null);
-  G.scene?.onPurchase?.(k);
-};
-startShop((k) => G.onPurchase(k));
-startNotify(G);
-const overlay = () => (G.menus.open ? G.menus : G.butik.open ? G.butik : null);
-
-// spelpixel → CSS-pixel i fönstret (testerna klickar med den)
-function toClient(x, y) { return [(offX + (x + 0.5) * scale) / dpr, (offY + (y + 0.5) * scale) / dpr]; }
-function toGame(e) { return [Math.floor(((e.clientX * dpr) - offX) / scale), Math.floor(((e.clientY * dpr) - offY) / scale)]; }
+function frame(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.fillStyle = '#1d1520'; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ui.begin(); ui.markScrolls();
+  if (G.menus.open && G.sim) G.sim.paused = true;
+  G.scene?.draw(ctx, dt, layers);
+  layers.ui((c) => {
+    G.menus.draw(c);
+    if (G.flash) {
+      G.flash.life -= dt;
+      if (G.flash.life <= 0) G.flash = null;
+      else { const w0 = tw(G.flash.s) + 16; c.fillStyle = '#2b1d2e'; c.fillRect((ui.W - w0) >> 1, ui.H - 30, w0, 13); uiText(c, G.flash.s, ui.W >> 1, ui.H - 26, { align: 'center', color: '#ffd95c' }); }
+    }
+  });
+  // efter första dagen med vinst: skolans egen fråga om påminnelser (sedan Apples ruta om spelaren säger ja)
+  if (G.notisAsk && !G.menus.open && G.sceneName === 'game' && G.gameCalm?.()) { G.notisAsk = false; G.menus.show('notis'); }
+  if (!G.menus.open && G.sim && G.wasMenu) { G.sim.paused = false; }
+  G.wasMenu = !!G.menus.open;
+  requestAnimationFrame(frame);
+}
 
 // ---------- inmatning ----------
-let downRegion = null;
+const pts = new Map();
+let pinch0 = 0, pinched = false;
+const toUi = (e) => [Math.floor(e.clientX * dpr / S), Math.floor(e.clientY * dpr / S)];
 canvas.addEventListener('pointerdown', (e) => {
   unlockAudio();
-  e.preventDefault();
-  const [x, y] = toGame(e);
-  const r = ui.hit(x, y);
-  if (r) { downRegion = r; ui.press(r.id); return; }
-  downRegion = null;
-  if (!overlay()) G.scene?.down?.(x, y);
+  canvas.setPointerCapture?.(e.pointerId);
+  const [x, y] = toUi(e);
+  pts.set(e.pointerId, { x, y, sx: x, sy: y });
+  if (pts.size === 2) { const [a, b] = [...pts.values()]; pinch0 = Math.hypot(a.x - b.x, a.y - b.y); pinched = false; return; }
+  const r = ui.pointerDown(x, y);
+  pts.get(e.pointerId).ui = !!r;
+  pts.get(e.pointerId).scroll = ui.scrollAt(x, y);
+  if (pts.get(e.pointerId).scroll) pts.get(e.pointerId).sy0 = pts.get(e.pointerId).scroll.y;
+  if (!r && !G.menus.open) G.scene?.pointerDown?.(x, y);
 });
-window.addEventListener('pointerup', (e) => {
-  const [x, y] = toGame(e);
-  if (downRegion) {
-    const r = ui.hit(x, y);
-    if (r && r.id === downRegion.id) { const o = overlay(); if (o) o.click(r); else G.scene?.click?.(r); }
-    downRegion = null; ui.release();
+canvas.addEventListener('pointermove', (e) => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const [x, y] = toUi(e); p.x = x; p.y = y;
+  if (pts.size === 2) {
+    const [a, b] = [...pts.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y);
+    if (!pinched && pinch0 && Math.abs(d - pinch0) > 25) { G.scene?.pinch?.(d - pinch0); pinched = true; }
+    return;
   }
+  if (p.scroll) { if (Math.abs(y - p.sy) > 3) p.scrolled = true; p.scroll.y = Math.max(0, Math.min(p.scroll.max, p.sy0 - (y - p.sy))); return; }
+  if (!p.ui && !G.menus.open) G.scene?.pointerMove?.(x, y);
 });
-canvas.addEventListener('pointermove', (e) => { const [x, y] = toGame(e); G.scene?.move?.(x, y); });
-const KEYMAP = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
+function up(e) {
+  const p = pts.get(e.pointerId); if (!p) return;
+  pts.delete(e.pointerId);
+  if (pinched) { if (!pts.size) pinched = false; return; }
+  const [x, y] = toUi(e);
+  const moved = Math.abs(x - p.sx) + Math.abs(y - p.sy) > 5;
+  if (p.scroll && p.scrolled) return;
+  if (p.ui) { if (!moved || p.scroll) ui.tap(p.sx, p.sy); ui.pointerDown(-1, -1); return; }
+  if (!G.menus.open) G.scene?.pointerUp?.(x, y);
+  ui.pointerDown(-1, -1);
+}
+canvas.addEventListener('pointerup', up);
+canvas.addEventListener('pointercancel', (e) => { pts.delete(e.pointerId); ui.pointerDown(-1, -1); });
+canvas.addEventListener('wheel', (e) => { e.preventDefault(); const [x, y] = toUi(e); const s = ui.scrollAt(x, y); if (s) { s.y = Math.max(0, Math.min(s.max, s.y + e.deltaY * 0.3)); return; } G.scene?.wheel?.(e.deltaY); }, { passive: false });
 window.addEventListener('keydown', (e) => {
-  if (document.activeElement?.id === 'namein') return;
-  unlockAudio();
-  if (KEYMAP[e.code]) { G.keys[KEYMAP[e.code]] = true; e.preventDefault(); return; }
-  if (e.code === 'Space') e.preventDefault();
-  const o = overlay();
-  if (o) o.key?.(e.code); else G.scene?.key?.(e.code);
+  if (e.key === 'Escape') { if (G.menus.open) G.menus.hide(); else if (G.sceneName === 'game') G.openPause(); }
+  if (e.key === ' ' && G.sim) G.sim.paused = !G.sim.paused;
 });
-window.addEventListener('keyup', (e) => { if (KEYMAP[e.code]) G.keys[KEYMAP[e.code]] = false; });
-window.addEventListener('blur', () => { for (const k in G.keys) G.keys[k] = false; });
-document.addEventListener('visibilitychange', () => { last = performance.now(); });
 
-// ---------- ritning ----------
-const view = document.createElement('canvas');
-view.width = W; view.height = H;
-const vctx = view.getContext('2d');
-vctx.imageSmoothingEnabled = false;
-function drawFrame() {
-  // mörk pixelram runt spelbilden: schackrutor i 4×4 spelpixlar
-  if (!frameBg) {
-    frameBg = document.createElement('canvas'); frameBg.width = canvas.width; frameBg.height = canvas.height;
-    const f = frameBg.getContext('2d'), q = 4 * scale;
-    for (let y = 0; y < canvas.height; y += q) for (let x = 0; x < canvas.width; x += q) {
-      f.fillStyle = (((x - offX) / q + (y - offY) / q) & 1) ? '#140e0c' : '#1a1210'; f.fillRect(x, y, q, q);
-    }
-    f.fillStyle = '#000'; f.fillRect(offX - scale, offY - scale, W * scale + 2 * scale, H * scale + 2 * scale);
-  }
-  ctx.drawImage(frameBg, 0, 0);
-}
-let last = performance.now();
-function loop(now) {
-  const dt = Math.min(0.05, (now - last) / 1000) * G.speed;
-  last = now;
-  try {
-    // flera små steg när tiden snabbas upp (testerna), så att inget hoppar över ett mål
-    const n = Math.max(1, Math.ceil(G.speed));
-    const paused = !!overlay() || G.paused;
-    for (let i = 0; i < n; i++) if (!paused || G.scene?.name !== 'day') G.scene?.update?.(dt / n);
-    G.menus.update(dt); G.butik.update(dt);
-    ui.begin();
-    vctx.setTransform(1, 0, 0, 1, 0, 0);
-    vctx.fillStyle = '#241a16'; vctx.fillRect(0, 0, W, H);
-    G.scene?.draw?.(vctx);
-    G.butik.draw(vctx, performance.now() / 1000);
-    G.menus.draw(vctx);
-  } catch (err) { console.error(err); }
-  ctx.imageSmoothingEnabled = false;
-  drawFrame();
-  ctx.drawImage(view, 0, 0, W, H, offX, offY, W * scale, H * scale);
-  requestAnimationFrame(loop);
-}
-G.goto('start');
-requestAnimationFrame(loop);
+// ---------- appen kommer fram / går undan ----------
+document.addEventListener('visibilitychange', () => { if (document.hidden) G.persist(); });
 window.addEventListener('pagehide', () => G.persist());
-void play;
+// speldagar (betygsfrågan kräver några)
+{
+  const d = new Date(), k = `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+  if (!prog.days.includes(k)) { prog.days.push(k); if (prog.days.length > 90) prog.days.shift(); writeJSON(PROG, prog); }
+}
+
+// ---------- start ----------
+try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); } catch { /* ingen statistik */ }
+startNotify(G);
+startShop(() => { G.persist(); });
+loadAssets().then(() => {
+  G.goto('start');
+  requestAnimationFrame((n) => { last = n; frame(n); });
+});
+// testerna
+window.__st.newGame = (i = 0) => G.playLevel(i, true);

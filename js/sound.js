@@ -4,7 +4,7 @@
 let ac = null, master = null, sfxBus = null, musicBus = null, muted = false;
 const MASTER = 0.9;
 // ljud och musik av/på var för sig (inställningarna) – sparas i telefonen
-const LJUD_KEY = 'cafetycoon.ljud', MUSIK_KEY = 'cafetycoon.musik';
+const LJUD_KEY = 'toytycoon.ljud', MUSIK_KEY = 'toytycoon.musik';
 let musicOff = false;
 try { muted = localStorage.getItem(LJUD_KEY) === 'av'; musicOff = localStorage.getItem(MUSIK_KEY) === 'av'; } catch { /* ingen lagring */ }
 
@@ -12,35 +12,27 @@ try { muted = localStorage.getItem(LJUD_KEY) === 'av'; musicOff = localStorage.g
 // spelets namn → { f: fil i audio/sfx/, v: volym 0..1, j: slumpad tonhöjd ±, med: [[annat ljud, fördröjning s]] }
 const SFX = {
   click: { f: 'klick', v: 0.45, j: 0.04 },        // knappar och val
-  tap: { f: 'tick', v: 0.4, j: 0.05 },            // små steg i designern
-  open: { f: 'oppna', v: 0.45, j: 0.03 },         // en ruta öppnas (butiken, inställningarna)
-  tab: { f: 'bokstav', v: 0.5, j: 0.06 },         // flikar på filttavlan (en plastbokstav trycks fast)
-  fel: { f: 'fel', v: 0.55, j: 0.03 },            // går inte / slut i lagret
-  grind: { f: 'kvarn', v: 0.55, j: 0.04 },        // kaffekvarnen
-  brew: { f: 'brygg', v: 0.5, j: 0.04 },          // espresso rinner
-  steam: { f: 'anga', v: 0.45, j: 0.05 },         // mjölken ångas
-  pour: { f: 'hall', v: 0.5, j: 0.06 },           // te/kakao hälls
-  pump: { f: 'pump', v: 0.5, j: 0.06 },           // sirapspumpen
-  spray: { f: 'gradde', v: 0.5, j: 0.05 },        // gräddsifonen
-  sprinkle: { f: 'kanel', v: 0.5, j: 0.06 },      // kanel strös
-  slide: { f: 'disk', v: 0.5, j: 0.05 },          // koppen sköljs i disken
-  cup: { f: 'kopp', v: 0.5, j: 0.05 },            // kopp ställs på disken
-  ok: { f: 'klar', v: 0.5, j: 0 },                // ett steg klart
-  register: { f: 'kassa', v: 0.5, j: 0.02 },      // gästen betalar
-  cash: { f: 'kassa', v: 0.5, j: 0.02 },
-  coin: { f: 'mynt', v: 0.5, j: 0.05 },           // dricks
+  tap: { f: 'tick', v: 0.4, j: 0.05 },            // små steg, flytta rummet
+  open: { f: 'oppna', v: 0.45, j: 0.03 },         // en ruta öppnas
+  fel: { f: 'fel', v: 0.55, j: 0.03 },            // går inte
+  build: { f: 'bygg', v: 0.55, j: 0.04 },         // ett rum byggs (hammare)
+  place: { f: 'stall', v: 0.5, j: 0.06 },         // en sak ställs ut (kartong)
+  riv: { f: 'riv', v: 0.5, j: 0.04 },             // rivs
+  hire: { f: 'anstall', v: 0.5, j: 0.02 },        // någon anställs
+  cash: { f: 'kassa', v: 0.5, j: 0.02 },          // pengar in
+  coin: { f: 'mynt', v: 0.45, j: 0.05 },
   buy: { f: 'mynt', v: 0.5, j: 0.03, med: [['cash', 0.05]] },
-  bell: { f: 'klocka', v: 0.5, j: 0.02 },         // dörrklockan vid stängning
-  door: { f: 'klocka', v: 0.4, j: 0.06 },         // en gäst kommer in
-  chirp: { f: 'hej', v: 0.4, j: 0.08 },           // gästen beställer
-  happy: { f: 'glad', v: 0.45, j: 0.03 },
-  sad: { f: 'sur', v: 0.5, j: 0.04 },
-  miss: { f: 'sur', v: 0.5, j: 0.04 },
+  bell: { f: 'pip', v: 0.4, j: 0 },               // fika och lunch börjar
+  cure: { f: 'klar', v: 0.5, j: 0.03 },           // barnpanelen har testat klart, leksaken är redo
+  truck: { f: 'dorr', v: 0.4, j: 0.05 },          // lastbilen lastar vid porten
+  research: { f: 'forskning', v: 0.5, j: 0 },     // något är färdigforskat
+  report: { f: 'betyg', v: 0.55, j: 0 },          // julhandelns rapport (trumvirvel)
+  star: { f: 'stjarna', v: 0.55, j: 0 },          // en stjärna i banan (jubel)
   gift: { f: 'gava', v: 0.55, j: 0 },             // dagens belöning
-  fanfare: { f: 'niva', v: 0.55, j: 0 },          // ny lokal, anställd
+  fanfare: { f: 'niva', v: 0.55, j: 0 },          // ny fabrik upplåst
 };
-const LOOPS = { anga: { f: 'anga_slinga', v: 0.25 } };
-const MUSIC = { dag: { f: 'dag', v: 0.3 }, kvall: { f: 'kvall', v: 0.34 }, start: { f: 'kvall', v: 0.3 } };
+const LOOPS = {};
+const MUSIC = { dag: { f: 'dag', v: 0.3 }, meny: { f: 'meny', v: 0.32 } };
 
 // ---------- laddning ----------
 const buf = {};            // nyckel → AudioBuffer (null = gick inte att ladda)
@@ -120,31 +112,26 @@ function noise(dur, vol = 0.3, hp = 800, delay = 0) {
 const SYNTH = {
   click: () => tone(660, 520, 0.05, 'square', 0.25),
   tap: () => tone(880, 880, 0.03, 'square', 0.18),
-  open: () => { tone(523, 784, 0.08, 'triangle', 0.22); },
-  tab: () => { noise(0.03, 0.18, 2500); tone(1200, 1100, 0.03, 'square', 0.12); },
+  open: () => { noise(0.05, 0.12, 3000); tone(523, 784, 0.08, 'triangle', 0.2); },
   fel: () => { tone(220, 200, 0.12, 'square', 0.3); tone(170, 150, 0.16, 'square', 0.3, 0.1); },
-  grind: () => { noise(0.45, 0.22, 1200); tone(90, 110, 0.4, 'sawtooth', 0.06); },
-  brew: () => { noise(0.5, 0.12, 400); tone(300, 260, 0.3, 'sine', 0.08); },
-  steam: () => noise(0.6, 0.16, 4000),
-  pour: () => { noise(0.3, 0.16, 600); tone(400, 600, 0.3, 'sine', 0.06); },
-  pump: () => { tone(300, 200, 0.06, 'triangle', 0.25); noise(0.05, 0.1, 1500, 0.05); },
-  spray: () => noise(0.25, 0.2, 2500),
-  sprinkle: () => noise(0.12, 0.18, 2500),
-  slide: () => { noise(0.2, 0.2, 800); tone(600, 500, 0.08, 'sine', 0.1); },
-  cup: () => { tone(2200, 2150, 0.06, 'sine', 0.15); noise(0.03, 0.12, 2000); },
-  ok: () => { tone(880, 880, 0.07, 'square', 0.25); tone(1320, 1320, 0.1, 'square', 0.25, 0.07); },
-  register: () => { tone(1320, 1320, 0.1, 'square', 0.18); tone(1760, 1760, 0.3, 'triangle', 0.2, 0.08); },
+  build: () => { [0, 0.12, 0.24].forEach((d) => { noise(0.05, 0.3, 300, d); tone(180, 120, 0.06, 'square', 0.2, d); }); },
+  place: () => { noise(0.04, 0.2, 600); tone(300, 220, 0.06, 'triangle', 0.2); },
+  riv: () => { noise(0.35, 0.3, 200); tone(200, 60, 0.3, 'sawtooth', 0.12); },
+  hire: () => { tone(523, 523, 0.07, 'square', 0.2); tone(659, 659, 0.07, 'square', 0.2, 0.07); tone(784, 784, 0.12, 'square', 0.2, 0.14); },
   cash: () => { tone(1320, 1320, 0.1, 'square', 0.18); tone(1760, 1760, 0.3, 'triangle', 0.2, 0.08); },
-  coin: () => { tone(988, 988, 0.06, 'square', 0.25); tone(1319, 1319, 0.14, 'square', 0.25, 0.06); noise(0.05, 0.1, 5000, 0.02); },
+  coin: () => { tone(988, 988, 0.06, 'square', 0.25); tone(1319, 1319, 0.14, 'square', 0.25, 0.06); },
   buy: () => { tone(523, 523, 0.05, 'square', 0.22); tone(784, 784, 0.08, 'square', 0.22, 0.05); },
-  bell: () => { tone(1760, 1700, 0.35, 'sine', 0.35); tone(2640, 2600, 0.25, 'sine', 0.12); },
-  door: () => { tone(1568, 1568, 0.15, 'sine', 0.2); tone(1976, 1976, 0.2, 'sine', 0.15, 0.08); },
-  chirp: () => { tone(700, 900, 0.06, 'triangle', 0.15); tone(900, 800, 0.06, 'triangle', 0.15, 0.07); },
-  happy: () => { tone(784, 784, 0.07, 'triangle', 0.22); tone(1175, 1175, 0.12, 'triangle', 0.22, 0.07); },
-  sad: () => tone(330, 150, 0.25, 'sawtooth', 0.22),
-  miss: () => tone(330, 150, 0.25, 'sawtooth', 0.22),
+  bell: () => { for (let i = 0; i < 6; i++) { tone(1568, 1500, 0.09, 'square', 0.12, i * 0.09); } },
+  cure: () => { tone(784, 784, 0.07, 'triangle', 0.22); tone(1175, 1175, 0.12, 'triangle', 0.22, 0.07); tone(1568, 1568, 0.16, 'triangle', 0.18, 0.15); },
+  sick: () => { tone(500, 380, 0.15, 'triangle', 0.15); tone(420, 300, 0.2, 'triangle', 0.15, 0.12); },
+  research: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, f, 0.1, 'triangle', 0.22, i * 0.07)),
+  report: () => [392, 523, 659, 784].forEach((f, i) => tone(f, f, 0.14, 'square', 0.2, i * 0.1)),
+  star: () => { tone(1047, 1047, 0.08, 'square', 0.22); tone(1568, 1568, 0.2, 'triangle', 0.22, 0.08); },
   gift: () => [659, 784, 988, 1319].forEach((f, i) => tone(f, f, 0.14, 'triangle', 0.25, i * 0.09)),
   fanfare: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.16, 'square', 0.25, i * 0.12)),
+  // rastvaktens visselpipa och slagsmålsmolnet (bara syntljud, lågt)
+  whistle: () => { tone(2350, 2500, 0.12, 'triangle', 0.08); tone(2500, 2300, 0.18, 'triangle', 0.08, 0.13); },
+  fight: () => { [0, 0.09, 0.2, 0.3].forEach((d) => noise(0.05, 0.12, 500, d)); tone(180, 120, 0.08, 'square', 0.06, 0.15); },
 };
 
 // ---------- effekter ----------
@@ -207,7 +194,7 @@ function quietLoops() { for (const n in loops) loop(n, 0); }
 // ---------- musik ----------
 let want = null, cur = null, curName = null, token = 0;
 const FADE = 1.2;
-// music('dag') i kaféet, music('kvall') på kvällsmenyn; byter med övertoning och slingar utan glapp
+// music('dag') i skolan, music('meny') i menyerna; byter med övertoning och slingar utan glapp
 export function music(name) {
   if (name && !MUSIC[name]) name = null;
   quietLoops();            // ny scen: slingorna tystnar

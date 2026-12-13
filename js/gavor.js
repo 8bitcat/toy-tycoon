@@ -1,12 +1,12 @@
-// DAGENS BELÖNING och sviten (streak). Sju kort, ett per kalenderdag man öppnar kaféet: dag 1–4 kronor,
-// dag 5 en mysterielåda, dag 6 kronor och dag 7 den stora (kronor + ett bageripaket). En missad dag tar inte
+// DAGENS BELÖNING och sviten (streak). Sju kort, ett per kalenderdag man öppnar fabriken: dag 1–4 kronor,
+// dag 5 en mysterielåda, dag 6 kronor och dag 7 den stora (kronor + rykte). En missad dag tar inte
 // bort något: kortserien fortsätter där man var. Sviten (dagar i rad) är en bonus ovanpå, +10 % per dag och högst
 // +100 %; en missad dag nollar bara bonusen. Dagen räknas på telefonens lokala datum.
-// Läget sparas för sig (cafetycoon.gavor), så att «Börja om» inte tar bort sviten.
-const KEY = 'cafetycoon.gavor';
+// Läget sparas för sig (toytycoon.gavor), så att «Börja om» inte tar bort sviten.
+const KEY = 'toytycoon.gavor';
 export const CARDS = [
-  { kind: 'kr', kr: 100 }, { kind: 'kr', kr: 150 }, { kind: 'kr', kr: 200 }, { kind: 'kr', kr: 250 },
-  { kind: 'mystery' }, { kind: 'kr', kr: 300 }, { kind: 'big', kr: 600, bulle: 12 },
+  { kind: 'kr', kr: 500 }, { kind: 'kr', kr: 750 }, { kind: 'kr', kr: 1000 }, { kind: 'kr', kr: 1250 },
+  { kind: 'mystery' }, { kind: 'kr', kr: 1500 }, { kind: 'big', kr: 3000, rep: 3 },
 ];
 function read() { try { return { ix: 0, last: '', streak: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ix: 0, last: '', streak: 0 }; } }
 export const gv = read();
@@ -28,11 +28,11 @@ export function preview(now = Date.now()) {
   if (card.kind === 'mystery') {
     let h = 0; for (const c of dayKey(now)) h = (h * 31 + c.charCodeAt(0)) >>> 0;
     const roll = h % 3;
-    if (roll === 0) return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(500 * (1 + b)), mystery: 'kr' };
-    if (roll === 1) return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(250 * (1 + b)), bulle: 12, mystery: 'bulle' };
-    return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(250 * (1 + b)), happy: 5, mystery: 'happy' };
+    if (roll === 0) return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(2500 * (1 + b)), mystery: 'kr' };
+    if (roll === 1) return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(1000 * (1 + b)), rep: 4, mystery: 'rep' };
+    return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(1000 * (1 + b)), happy: 10, mystery: 'happy' };
   }
-  return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(card.kr * (1 + b)), bulle: card.bulle || 0 };
+  return { card, ix: gv.ix % 7, streak: st, bonus: b, kr: Math.round(card.kr * (1 + b)), rep: card.rep || 0 };
 }
 // tar emot dagens kort och lägger det i sparfilen → vad som gavs, eller null om det redan är taget i dag
 export function claim(save, now = Date.now()) {
@@ -41,8 +41,8 @@ export function claim(save, now = Date.now()) {
   gv.streak = p.streak; gv.last = dayKey(now); gv.ix = (gv.ix + 1) % 7; gv.best = Math.max(gv.best || 0, gv.streak);
   persist();
   save.cash += p.kr;
-  if (p.bulle) save.stock.bulle = (save.stock.bulle || 0) + p.bulle;
-  if (p.happy) save.happyTotal += p.happy;
+  if (p.rep) save.rep = Math.min(100, save.rep + p.rep);
+  if (p.happy) for (const s of save.staff || []) s.energy = 1;
   return p;
 }
 export const _gavor = { gv, persist };

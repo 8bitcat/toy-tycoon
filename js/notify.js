@@ -1,17 +1,16 @@
 // Notiserna (Carls grundregler: notiser som får folk att komma tillbaka + push från vår egen server).
-// - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: «kaféet väntar» nästa dag, påminnelse
-//   om sviten (dagar i rad) på kvällen, «du har råd att bygga om» och en sista efter 3 dagar.
-// - Pushkoden skickas till cafetycoon.8bitcat.io (server/), som skickar en «gästerna saknar dig»-push till den som
+// - Lokala notiser schemaläggs i telefonen när appen går i bakgrunden: «fabriken väntar» nästa dag, påminnelse
+//   om sviten (dagar i rad) på kvällen, «julhandeln närmar sig» och en sista efter 3 dagar.
+// - Pushkoden skickas till toytycoon.8bitcat.io (server/), som skickar en «fabriken saknar dig»-push till den som
 //   inte öppnat spelet på 6 dagar (högst var 4:e dag, aldrig 21–08 i telefonens tid, inget efter 3 veckor).
 // Regler (som Santa Surfer): högst 2 lokala per dag, inga 21–08, lov frågas efter första dagen med vinst (inte vid
 // start), efter 14 dagar utan appen kommer inget mer lokalt.
-// Läget sparas för sig (cafetycoon.notis), så att «Börja om» inte frågar om lov igen.
+// Läget sparas för sig (toytycoon.notis), så att «Börja om» inte frågar om lov igen.
 import { t, LANG } from './i18n.js';
-import { stageReady } from './state.js';
 import { streakNow, giftReady } from './gavor.js';
 
-const KEY = 'cafetycoon.notis';
-export const SERVER = 'https://cafetycoon.8bitcat.io';
+const KEY = 'toytycoon.notis';
+export const SERVER = 'https://toytycoon.8bitcat.io';
 const plugins = () => { try { return window.Capacitor?.isNativePlatform?.() ? window.Capacitor.Plugins || {} : {}; } catch { return {}; } };
 const TESTN = (() => { try { return new URLSearchParams(location.search).has('testnotis'); } catch { return false; } })();
 const LN = () => plugins().LocalNotifications || (TESTN ? { checkPermissions: async () => ({ display: 'prompt' }), requestPermissions: async () => ({ display: 'granted' }) } : null);
@@ -34,6 +33,7 @@ function allowed(ms) {
   return d.getTime();
 }
 const at = (daysAhead, h, m = 0) => { const d = new Date(); d.setDate(d.getDate() + daysAhead); d.setHours(h, m, 0, 0); return d.getTime(); };
+const MON = ['januari', 'februari', 'mars', 'april', 'maj', 'juni', 'juli', 'augusti', 'september', 'oktober', 'november', 'december'];
 const usualHour = () => Math.min(20, Math.max(9, new Date().getHours()));
 
 // alla notiser som borde ligga i kö just nu: [{ id, prio, t, body }]
@@ -41,12 +41,12 @@ export function plan(save, now = Date.now()) {
   const out = [];
   if (!save) return out;
   const ss = streak(now);
-  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 0, t: at(1, 18, 30), body: t('Håll sviten vid liv: {0} dagar i rad. Öppna kaféet i kväll!', ss.n) });
-  out.push({ id: IDS.tomorrow, prio: 1, t: at(1, usualHour()), body: save.day > 1 ? t('Espressomaskinen är varm. Dag {0} väntar!', save.day) : t('Kaféet väntar - gästerna vill ha kaffe!') });
-  const rd = stageReady(save);
-  if (rd && rd.cashOk && rd.happyOk) out.push({ id: IDS.upgrade, prio: 2, t: now + 20 * H, body: t('Du har råd att flytta till {0}!', t(rd.stage.name)) });
-  out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: t('Dagens belöning väntar i kaféet!') });
-  for (const n of out) { n.t = allowed(n.t); n.title = 'Cafe Tycoon'; }
+  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 0, t: at(1, 18, 30), body: t('Håll sviten vid liv: {0} dagar i rad. Öppna fabriken i kväll!', ss.n) });
+  const ready = (save.projects || []).filter((p) => p.stage === 'ready').length;
+  out.push({ id: IDS.tomorrow, prio: 1, t: at(1, usualHour()), body: ready ? t('En ny leksak är klar att lansera. Barnen väntar!') : t('Fabriken öppnar! {0} {1} väntar på nya leksaker.', MON[save.month || 0], save.year || '') });
+  if ((save.month || 0) >= 9) out.push({ id: IDS.upgrade, prio: 2, t: now + 20 * H, body: t('Julhandeln närmar sig. Vem gör årets julklapp?') });
+  out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: t('Dagens belöning väntar i fabriken!') });
+  for (const n of out) { n.t = allowed(n.t); n.title = 'Toy Tycoon'; }
   const perDay = new Map(), keep = [];
   for (const n of out.sort((a, b) => a.prio - b.prio)) { const d = new Date(n.t).toDateString(), c = perDay.get(d) || 0; if (c < 2) { perDay.set(d, c + 1); keep.push(n); } }
   return keep.filter((n) => n.t > now && n.t < now + 14 * DAY).sort((a, b) => a.t - b.t);
@@ -99,7 +99,7 @@ export function startNotify(G) {
   G.dayDone = (row) => {
     const k = dayKey();
     if (!N.days.includes(k)) { N.days.push(k); if (N.days.length > 60) N.days.splice(0, N.days.length - 60); persistN(); }
-    // först kaféets egen ruta i kvällsmenyn (varför), sedan Apples ruta (askOnce) om spelaren säger ja
+    // först spelets egen ruta (varför), sedan Apples ruta (askOnce) om spelaren säger ja
     if (row?.profit > 0 && !N.asked && LN()) G.notisAsk = true;
   };
   const ln = LN(), pn = PN();
@@ -114,7 +114,7 @@ export function startNotify(G) {
   clearLocal();
   tellServer();
 }
-// «Inte nu» i kaféets ruta: frågan ställs inte igen (kan slås på i inställningarna)
+// «Inte nu» i spelets ruta: frågan ställs inte igen (kan slås på i inställningarna)
 export function declineAsk() { N.asked = true; persistN(); st8('notis_nej'); }
 export const notisOn = () => N.asked && N.on !== false;
 // inställningarna: notiser på/av (av = inga lokala och servern skickar inget)

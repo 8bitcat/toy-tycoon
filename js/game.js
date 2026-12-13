@@ -1,0 +1,827 @@
+// Spelskärmen: företaget, HUD:en (kassa, rykte, datum, fart), nästa steg på en prislapp, knapparna längst ner
+// (Bygg, Inred, Personal, Forska, Designa, Leksaker, Mål) och deras rutor. Byggläget: rummet dras på plats med fingret.
+// Designern (designer.js) och lanseringen öppnas ovanpå spelet.
+import { ROOMS, ROOM_ORDER, DECOR, DECOR_ORDER, ROLES, ROLE_ORDER, TRAITS, LEVELS, GOAL_TEXT, periodAt, ECON, MACHINES, MACHINE_NAME } from './data.js';
+import { LINES, MARKETING, AUD, trendsIn, CLASSICS, MATERIALS } from './toys.js';
+import { appeal, appealStars, fairPrice, nicePrice, unitCost, rating } from './design.js';
+import { T, canPlaceRoom, buildRoom, demolishRoom, placeDecor, roomAt, inMap, idx, removeObj, doorSide, turnRoom, moveObj, rotateObj } from './world.js';
+import { drawWorld, drawGhost, drawTileCursor } from './render.js';
+import { ui, text, tw, para, wrap, fit, button, iconButton, paperPanel, chalkPanel, notePanel, bar, stars, icon, fmt, C, nine, box, isDown } from './ui.js';
+import { t } from './i18n.js';
+import { play, music } from './sound.js';
+import { owns } from './kop.js';
+import { objImg, charImg } from './assets.js';
+import { drawToy, drawPack } from './toyart.js';
+import { makeDesigner } from './designer.js';
+
+const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
+const STAGE = { design: 'Ritas', proto: 'Prototyp byggs', test: 'Barntest', ready: 'Redo att lansera!' };
+const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
+
+export function makeGame(G) {
+  const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
+  const cam = { x: 0, y: 0, z: 1 };
+  const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
+  G.gameCalm = () => !st.report && !st.star && !st.mode && !st.designer && !st.launch;
+  const game = { cam, st, sim };
+  music('dag');
+
+  // ---------- kameran ----------
+  function view() { return { w: ui.W / cam.z, h: ui.H / cam.z }; }
+  function clampCam() {
+    const v = view(), mw = w.W * T, mh = w.H * T;
+    cam.x = mw <= v.w ? (mw - v.w) / 2 : Math.max(-20, Math.min(mw - v.w + 20, cam.x));
+    cam.y = mh <= v.h ? (mh - v.h) / 2 : Math.max(-24, Math.min(mh - v.h + 34, cam.y));
+  }
+  function centerOn(tx, ty) { const v = view(); cam.x = tx * T + 12 - v.w / 2; cam.y = ty * T + 12 - v.h / 2; clampCam(); }
+  centerOn(w.bx + w.bw / 2 - 0.5, w.by + w.bh / 2);
+  game.centerOn = centerOn;
+  const toWorld = (ux, uy) => [ux / cam.z + cam.x, uy / cam.z + cam.y];
+  const toTile = (ux, uy) => { const [wx, wy] = toWorld(ux, uy); return [Math.floor(wx / T), Math.floor(wy / T)]; };
+
+  // ---------- meddelanden ----------
+  sim.hooks.onMsg = (txt, kind, at) => { st.ticker.unshift({ txt, kind, at, life: 7 }); if (st.ticker.length > 3) st.ticker.length = 3; };
+  const has = (type) => [...w.rooms.values()].some((r) => r.type === type);
+  const hasRole = (role) => S.staff.some((p) => p.role === role);
+
+  // ---------- nästa steg (introduktionen) och målen ----------
+  function nextStep() {
+    const ready = S.projects.find((p) => p.stage === 'ready');
+    if (!has('design')) return { txt: t('Bygg en designstudio'), go: () => openPanel('build') };
+    if (!hasRole('designer')) return { txt: t('Anställ en designer'), go: () => openPanel('staff', 'designer') };
+    if (!S.projects.length && !S.products.length) return { txt: t('Designa din första leksak!'), go: () => openDesigner() };
+    if (!has('proto')) return { txt: t('Bygg en prototypverkstad'), go: () => openPanel('build') };
+    if (!hasRole('builder')) return { txt: t('Anställ en prototypbyggare'), go: () => openPanel('staff', 'builder') };
+    if (!has('factory')) return { txt: t('Bygg ett fabriksgolv'), go: () => openPanel('build') };
+    if (!hasRole('worker')) return { txt: t('Anställ en fabriksarbetare'), go: () => openPanel('staff', 'worker') };
+    if (ready) return { txt: t('Lansera «{0}»!', ready.d.name), go: () => openLaunch(ready) };
+    const miss = S.products.find((p) => p.active && !sim.canMake(p));
+    if (miss) return { txt: t('Köp {0} till fabriken', t(sim.machineFor(miss.need))), go: () => openPanel('decor', 'mach') };
+    if (S.stats.released && !has('staff')) return { txt: t('Bygg ett personalrum'), go: () => openPanel('build') };
+    if (S.stats.released && !has('toilet')) return { txt: t('Bygg toaletter'), go: () => openPanel('build') };
+    if (sim.stockTotal() > ECON.stockNoWarehouse * 0.6 && !has('warehouse')) return { txt: t('Bygg ett lager'), go: () => openPanel('build') };
+    if (w.litter.size > 5 && !hasRole('janitor')) return { txt: t('Anställ en vaktmästare'), go: () => openPanel('staff', 'janitor') };
+    if (S.stats.released && !has('lab')) return { txt: t('Bygg ett forskningslabb'), go: () => openPanel('build') };
+    if (has('lab') && !hasRole('researcher')) return { txt: t('Anställ en forskare'), go: () => openPanel('staff', 'researcher') };
+    if (hasRole('researcher') && !S.research.cur && sim.availableResearch().length) return { txt: t('Välj vad labbet ska forska på'), go: () => openPanel('research') };
+    if (S.stats.released >= 2 && !has('play')) return { txt: t('Bygg ett lekrum: barnen testar'), go: () => openPanel('build') };
+    if (has('play') && !hasRole('tester')) return { txt: t('Anställ en testledare'), go: () => openPanel('staff', 'tester') };
+    if (!S.projects.some((p) => p.stage === 'design')) return { txt: t('Designa nästa leksak'), go: () => openDesigner() };
+    const i = S.stars.findIndex((s) => !s);
+    if (i >= 0) { const g = L.goals[i]; return { txt: t(GOAL_TEXT[g.t], fmt(g.n)) + ` (${fmt(Math.min(g.n, sim.goalValue(g)))})`, go: () => openPanel('goals') }; }
+    return { txt: t('Alla stjärnor! Prova nästa tomt.'), go: () => G.goto('map') };
+  }
+
+  // ---------- rutorna ----------
+  function openPanel(p, tab = null) { st.panel = p; st.tab = tab; st.mode = null; st.ghost = null; st.sel = null; ui.resetScroll(p); play('open'); }
+  game.openPanel = openPanel;
+  game.startBuild = (type) => startBuild(type);
+  function closePanel() { st.panel = null; }
+  function openDesigner(tpl = null) {
+    st.panel = null; st.sel = null; st.mode = null;
+    st.designer = makeDesigner(G, sim, {
+      tpl,
+      onClose: () => { st.designer = null; },
+      onStart: (d) => {
+        const res = sim.startProject(d);
+        if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return false; }
+        st.designer = null; play('build'); G.persist();
+        toast(t('Designstudion börjar rita «{0}»!', d.name));
+        return true;
+      },
+    });
+    play('open');
+  }
+  game.openDesigner = openDesigner;
+  function openLaunch(pr) {
+    st.panel = null; st.sel = null;
+    const avail = MARKETING.filter((m) => sim.marketingOk(m));
+    st.launch = { pr, mkt: Math.min(1, avail.length - 1), price: pr.d.price || fairPrice(pr.d, S.year) };
+    play('open');
+  }
+  game.openLaunch = openLaunch;
+  sim.hooks.onReady = (pr) => { toast(t('«{0}» är redo att lanseras!', pr.d.name), 3.5); };
+
+  // ---------- bygga rum ----------
+  function startBuild(type) {
+    const def = ROOMS[type];
+    const v = view();
+    const cx = Math.floor((cam.x + v.w / 2) / T), cy = Math.floor((cam.y + v.h / 2) / T);
+    const [sw, sh] = def.start || def.min;
+    st.ghost = { type, x: cx - (sw >> 1), y: cy - (sh >> 1), w: sw, h: sh, side: null };
+    if (def.start && !findSpot(type, sw, sh, cx, cy)) { st.ghost.w = def.min[0]; st.ghost.h = def.min[1]; }
+    st.ghost.x = Math.max(w.bx, Math.min(w.bx + w.bw - st.ghost.w, st.ghost.x));
+    st.ghost.y = Math.max(w.by, Math.min(w.by + w.bh - st.ghost.h, st.ghost.y));
+    const best = findSpot(type, st.ghost.w, st.ghost.h, cx, cy);
+    if (best) { st.ghost.x = best[0]; st.ghost.y = best[1]; }
+    st.mode = 'build'; st.panel = null;
+    refreshGhost();
+  }
+  function findSpot(type, gw, gh, cx, cy) {
+    let best = null, bd = 1e9;
+    for (let y = w.by; y <= w.by + w.bh - gh; y++) for (let x = w.bx; x <= w.bx + w.bw - gw; x++) {
+      const d = Math.abs(x + gw / 2 - cx) + Math.abs(y + gh / 2 - cy) + (y === w.by ? -2 : 0);
+      if (d >= bd) continue;
+      if (canPlaceRoom(w, type, x, y, gw, gh).ok) { bd = d; best = [x, y]; }
+    }
+    return best;
+  }
+  function refreshGhost() { const g = st.ghost; if (!g) return; g.chk = canPlaceRoom(w, g.type, g.x, g.y, g.w, g.h, g.side); g.door = g.chk.door; }
+  function confirmBuild() {
+    const g = st.ghost;
+    if (!g.chk.ok) { play('fel'); return; }
+    if (S.cash < g.chk.cost) { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+    const r = buildRoom(w, g.type, g.x, g.y, g.w, g.h, g.side);
+    if (!r) { play('fel'); return; }
+    S.cash -= g.chk.cost;
+    sim.float(g.x + g.w / 2 - 0.5, g.y + 1, '-' + fmt(g.chk.cost), '#d9493d');
+    play('build');
+    try { window.stats8?.h('rum_' + g.type); } catch { /* ingen statistik */ }
+    sim.afterBuild();
+    G.persist();
+    st.mode = null; st.ghost = null;
+    const role = ROOMS[r.type].staff;
+    if (role && ROLES[role] && !S.staff.some((p) => p.role === role)) setTimeout(() => { if (!st.panel && !st.designer) openPanel('staff', role); }, 350);
+  }
+  function turnGhost() {
+    const g = st.ghost, cur = g.door ? doorSide(g.door) : (g.side ?? 0);
+    for (let k = 1; k <= 4; k++) {
+      const side = (cur + k) % 4, chk = canPlaceRoom(w, g.type, g.x, g.y, g.w, g.h, side);
+      if (chk.ok && doorSide(chk.door) === side) { g.side = side; refreshGhost(); play('tap'); return; }
+    }
+    play('fel'); toast(t('Dörren får inte plats på någon annan vägg här'));
+  }
+  game.turnGhost = () => turnGhost();
+
+  // ---------- flytta och vrida inredning ----------
+  function startMove(o) { st.mode = 'move'; st.moveId = o.id; st.panel = null; st.cursor = null; }
+  const roomNeed = (d) => t('Står i: {0}', t(ROOMS[d.room].name));
+  function tryMoveAt(tx, ty) {
+    const o = w.objs.get(st.moveId); if (!o) { st.mode = null; return; }
+    const d = DECOR[o.deco];
+    if (d.room && roomAt(w, tx, ty)?.type !== d.room) { play('fel'); toast(roomNeed(d)); return; }
+    const n = moveObj(w, o, tx, ty);
+    if (!n) { play('fel'); st.cursor = { x: tx, y: ty, ok: false, life: 0.6 }; return; }
+    play('place'); st.cursor = { x: tx, y: ty, ok: true, life: 0.4 };
+    sim.afterBuild(); G.persist();
+    st.mode = null; st.sel = { kind: 'obj', id: n.id };
+  }
+  function turnObj(o) {
+    const n = rotateObj(w, o);
+    if (!n) { play('fel'); toast(t('Får inte plats om den vrids här')); return; }
+    play('place'); sim.afterBuild(); G.persist(); st.sel = { kind: 'obj', id: n.id };
+  }
+  game.startMove = (o) => startMove(o); game.tryMoveAt = (x, y) => tryMoveAt(x, y); game.turnObj = (o) => turnObj(o);
+
+  // ---------- inreda ----------
+  const decorLock = (d) => (d.y && d.y > S.year ? t('År {0}', d.y) : d.need && !sim.researchDone(d.need) ? t('Forska fram') : null);
+  function startDecor(key) { st.decor = key; st.mode = 'decor'; st.panel = null; st.cursor = null; }
+  function tryDecorAt(tx, ty) {
+    const d = DECOR[st.decor];
+    const price = d.iap ? 0 : d.price;
+    if (d.iap && !owns(d.iap)) { G.openShop(d.iap); return; }
+    if (d.iap && [...w.objs.values()].some((o) => o.deco === st.decor)) { toast(t('Finns redan')); play('fel'); return; }
+    if (S.cash < price) { toast(t('Inte tillräckligt med pengar')); play('fel'); return; }
+    if (d.room && roomAt(w, tx, ty)?.type !== d.room) { toast(roomNeed(d)); play('fel'); return; }
+    const o = placeDecor(w, st.decor, tx, ty);
+    if (!o) { play('fel'); st.cursor = { x: tx, y: ty, ok: false, life: 0.6 }; return; }
+    S.cash -= price; play('place');
+    if (price) sim.float(tx, ty, '-' + price, '#d9493d');
+    if (d.rep) S.rep = Math.min(100, S.rep + d.rep);
+    st.cursor = { x: tx, y: ty, ok: true, life: 0.4 };
+    sim.afterBuild(); G.persist();
+    if (d.iap) st.mode = null;
+  }
+
+  // ---------- markera i världen ----------
+  const OUT_NAME = { tree: 'Träd', bush: 'Buske', flowerbed: 'Rabatt' };
+  function pickAt(ux, uy) {
+    const [wx, wy] = toWorld(ux, uy);
+    let best = null, bd = 16;
+    for (const a of sim.agents.values()) {
+      const ax = a.x * T + 12, ay = a.y * T + 2, d = Math.hypot(ax - wx, ay - wy);
+      if (d < bd) { bd = d; best = a; }
+    }
+    if (best) return { kind: 'agent', id: best.id };
+    const tx = Math.floor(wx / T), ty = Math.floor(wy / T);
+    if (!inMap(w, tx, ty)) return null;
+    const oid = w.occ[idx(w, tx, ty)];
+    const o = oid && w.objs.get(oid);
+    if (o && (o.deco || MACHINES[o.key] || (o.out && OUT_NAME[o.key]))) return { kind: 'obj', id: o.id };
+    for (const ob of w.objs.values()) if (ob.wall && ob.deco && ob.y === ty && tx >= ob.x && tx < ob.x + ob.fw) return { kind: 'obj', id: ob.id };
+    const r = roomAt(w, tx, ty);
+    if (r) return { kind: 'room', id: r.id };
+    return null;
+  }
+
+  // ---------- inmatning ----------
+  let drag = null;
+  game.pointerDown = (ux, uy) => {
+    if (st.designer) { st.designer.pointerDown?.(ux, uy); return; }
+    drag = { sx: ux, sy: uy, cx: cam.x, cy: cam.y, moved: false, what: 'pan' };
+    if (st.mode === 'build' && st.ghost) {
+      const [wx, wy] = toWorld(ux, uy), g = st.ghost;
+      const hx = (g.x + g.w) * T, hy = (g.y + g.h) * T;
+      if (Math.abs(wx - hx) < 16 / Math.min(cam.z, 1.5) && Math.abs(wy - hy) < 16 / Math.min(cam.z, 1.5)) drag.what = 'resize';
+      else if (wx >= g.x * T && wx < hx && wy >= g.y * T && wy < hy) drag.what = 'move';
+      drag.g = { ...g };
+    }
+  };
+  game.pointerMove = (ux, uy) => {
+    if (st.designer) { st.designer.pointerMove?.(ux, uy); return; }
+    if (!drag) return;
+    const dx = ux - drag.sx, dy = uy - drag.sy;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+    if (!drag.moved) return;
+    if (drag.what === 'pan') { cam.x = drag.cx - dx / cam.z; cam.y = drag.cy - dy / cam.z; clampCam(); return; }
+    const g = st.ghost, def = ROOMS[g.type];
+    const tdx = Math.round(dx / cam.z / T), tdy = Math.round(dy / cam.z / T);
+    const before = `${g.x},${g.y},${g.w},${g.h}`;
+    if (drag.what === 'move') {
+      g.x = Math.max(w.bx, Math.min(w.bx + w.bw - g.w, drag.g.x + tdx));
+      g.y = Math.max(w.by, Math.min(w.by + w.bh - g.h, drag.g.y + tdy));
+    } else {
+      g.w = Math.max(def.min[0], Math.min(def.max[0], drag.g.w + tdx, w.bx + w.bw - g.x));
+      g.h = Math.max(def.min[1], Math.min(def.max[1], drag.g.h + tdy, w.by + w.bh - g.y));
+    }
+    if (before !== `${g.x},${g.y},${g.w},${g.h}`) { refreshGhost(); play('tap'); }
+  };
+  game.pointerUp = (ux, uy) => {
+    if (st.designer) { st.designer.pointerUp?.(ux, uy); return; }
+    const d = drag; drag = null;
+    if (!d || d.moved) return;
+    if (st.mode === 'decor') { const [tx, ty] = toTile(ux, uy); tryDecorAt(tx, ty); return; }
+    if (st.mode === 'move') { const [tx, ty] = toTile(ux, uy); tryMoveAt(tx, ty); return; }
+    if (st.mode === 'build') return;
+    const p = pickAt(ux, uy);
+    st.sel = p;
+    if (p) play('tap');
+  };
+  // zoom: 1 eller 2 (24-pixelsrutorna är stora nog utan mer)
+  game.wheel = (dy) => { if (st.designer) return; const v0 = view(); const cx = cam.x + v0.w / 2, cy = cam.y + v0.h / 2; cam.z = dy < 0 ? Math.min(2, cam.z + 1) : Math.max(1, cam.z - 1); const v = view(); cam.x = cx - v.w / 2; cam.y = cy - v.h / 2; clampCam(); };
+  game.pinch = (dir) => game.wheel(dir > 0 ? -1 : 1);
+  game.onResize = () => clampCam();
+
+  // ---------- toast ----------
+  function toast(txt, life = 2.6) { st.toast = { txt, life }; }
+  game.toast = toast;
+  sim.hooks.onToast = (txt) => toast(txt, 3.2);
+
+  // månadens slut, lanseringar och stjärnor (från sim)
+  sim.hooks.onDayEnd = (sum) => {
+    const profit = sum.revenue - sum.salaries - sum.upkeep;
+    toast(t('{0}: sålt {1} st för {2} kr · löner {3} kr', sim.monthName(sum.month), fmt(sum.sold), fmt(sum.revenue), fmt(sum.salaries)), 3.5);
+    if (sum.revenue > 0) play('coin');
+    if (sum.month === 11 && (sum.sold > 0 || sum.xmas)) { st.report = sum; st.panel = null; st.mode = null; play('report'); }
+    G.dayDone?.({ profit });
+    G.persist();
+  };
+  sim.hooks.onLaunch = (prod, r, hit) => { if (hit) G.happy?.('tidsandetraff'); else if (r.score >= 8) G.happy?.('bra_betyg'); G.persist(); };
+  sim.hooks.onStar = (i) => { st.star = { i, life: 0 }; play('star'); G.onStar(i); G.persist(); };
+
+  // ---------- ritning ----------
+  game.draw = (ctx, dt, layers) => {
+    sim.update(dt);
+    if (st.toast) { st.toast.life -= dt; if (st.toast.life <= 0) st.toast = null; }
+    for (const m of st.ticker) m.life -= dt;
+    st.ticker = st.ticker.filter((m) => m.life > 0);
+    if (st.cursor) { st.cursor.life -= dt; if (st.cursor.life <= 0) st.cursor = null; }
+    layers.world(cam, (wctx) => {
+      const selAgent = st.sel?.kind === 'agent' ? st.sel.id : null, selObj = st.sel?.kind === 'obj' ? st.sel.id : null;
+      drawWorld(wctx, sim, cam, view(), { selAgent, selObj, showWork: true });
+      if (st.sel?.kind === 'room') { const r = w.rooms.get(st.sel.id); if (r) { wctx.strokeStyle = C.gold; wctx.lineWidth = 1; wctx.strokeRect(r.x * T + 0.5, r.y * T + 0.5, r.w * T - 1, r.h * T - 1); } }
+      if (st.mode === 'build' && st.ghost) drawGhost(wctx, st.ghost, st.ghost.chk.ok, sim.t);
+      if (st.cursor) drawTileCursor(wctx, st.cursor.x, st.cursor.y, 1, st.cursor.ok, sim.t);
+    });
+    layers.ui((c) => drawHud(c, dt));
+  };
+
+  function drawHud(c, dt) {
+    const W = ui.W, H = ui.H, L0 = ui.safeL + 3, R0 = W - ui.safeR - 3;
+    if (st.designer) { st.designer.draw(c, dt); if (st.toast) drawToast(c); return; }
+    // ---- översta raden ----
+    chip(c, L0, 3, 'coin', fmt(S.cash) + ' kr', S.cash < 0 ? C.red : C.ink);
+    chip(c, L0 + 82, 3, 'star', t('Rykte') + ' ' + Math.floor(S.rep));
+    const per = periodAt(S.min);
+    const perName = { arrive: t('Morgon'), work: t('Arbete'), fika: t('Fika'), lunch: t('Lunch'), home: t('Kväll') }[per.kind];
+    chip(c, L0 + 156, 3, 'calendar', `${sim.dateText()}  ${hhmm(S.min)} ${perName}`, S.month === 11 ? C.red : C.ink, 128);
+    iconButton(c, R0 - 20, 2, 20, 'gear', () => G.openPause());
+    iconButton(c, R0 - 42, 2, 20, 'bag', () => G.openShop());
+    iconButton(c, R0 - 70, 2, 20, sim.paused ? 'play' : 'pause', () => { sim.paused = !sim.paused; });
+    iconButton(c, R0 - 92, 2, 20, 'fast', () => { sim.speed = sim.speed >= 3 ? 1 : sim.speed + 1; sim.paused = false; }, { badge: sim.speed + 'x' });
+    // ---- nästa steg (prislapp) ----
+    if (!st.mode) {
+      const ns = nextStep();
+      const nw = Math.min(190, tw(ns.txt) + 14);
+      notePanel(c, L0, 24, nw, 16);
+      text(c, fit(ns.txt, nw - 10), L0 + 6, 30, { color: C.ink });
+      ui.hit(L0, 24, nw, 16, ns.go);
+      stars(c, L0 + nw + 4, 24, S.stars.filter(Boolean).length, 3, 12);
+      ui.hit(L0 + nw + 4, 24, 40, 14, () => openPanel('goals'));
+      // projekten i arbete: små kort under
+      let y = 43;
+      for (const pr of S.projects.slice(0, 3)) {
+        const s = `${fit(pr.d.name, 70)}: ${t(STAGE[pr.stage])}`;
+        const ww = Math.min(170, tw(s) + 26);
+        c.fillStyle = C.ink; c.fillRect(L0 - 1, y - 1, ww + 2, 14); c.fillStyle = pr.stage === 'ready' ? '#c8f0b0' : C.paper; c.fillRect(L0, y, ww, 12);
+        icon(c, 'pencil', L0, y - 2, 0);
+        text(c, s, L0 + 18, y + 3, { color: C.ink });
+        if (pr.stage !== 'ready') { c.fillStyle = C.green2; c.fillRect(L0, y + 11, Math.round(ww * Math.min(1, sim.projectProgress(pr))), 1); }
+        ui.hit(L0, y, ww, 12, () => (pr.stage === 'ready' ? openLaunch(pr) : openPanel('toys', 'projects')));
+        y += 14;
+      }
+    }
+    // ---- knapparna längst ner ----
+    if (!st.mode) {
+      const items = [['build', 'hammer', t('Bygg')], ['decor', 'heart', t('Inred')], ['staff', 'people', t('Personal')], ['research', 'flask', t('Forska')], ['design', 'pencil', t('Designa')], ['toys', 'teddy', t('Leksaker')], ['goals', 'trophy', t('Mål')]];
+      const bw = Math.min(70, Math.floor((R0 - L0 - (items.length - 1) * 2) / items.length)), bh = 20, y = H - bh - 3;
+      const total = items.length * bw + (items.length - 1) * 2;
+      let x = L0 + Math.floor((R0 - L0 - total) / 2);
+      for (const [id, ic, label] of items) {
+        const active = st.panel === id;
+        const dot = id === 'research' ? needsResearchDot() : id === 'staff' ? needsStaffDot() : id === 'toys' ? S.projects.some((p) => p.stage === 'ready') : id === 'design' ? designIdle() : false;
+        button(c, x, y, bw, bh, '', () => (id === 'design' ? openDesigner() : st.panel === id ? closePanel() : openPanel(id, id === 'staff' ? firstRole() : null)), { color: active ? 'green' : 'yellow' });
+        const inner = bw - 8, lw = tw(label), showL = 18 + lw <= inner;
+        const cx0 = x + 4 + ((inner - (showL ? 18 + lw : 16)) >> 1), pr = isDown(x, y, bw, bh) ? 1 : 0;
+        icon(c, ic, cx0, y + 2 + pr);
+        if (showL) text(c, label, cx0 + 18, y + 8 + pr, { color: active ? C.white : C.ink, shadow: active ? '#00000055' : null });
+        if (dot) { c.fillStyle = C.ink; c.fillRect(x + bw - 7, y - 1, 7, 7); c.fillStyle = C.red; c.fillRect(x + bw - 6, y, 5, 5); }
+        x += bw + 2;
+      }
+    }
+    // ---- meddelanden ----
+    if (!st.panel && !st.report && !st.launch) {
+      let y = H - 30 - 11 * st.ticker.length;
+      for (const m of st.ticker.slice().reverse()) {
+        const col = m.kind === 'good' ? C.green : m.kind === 'bad' ? C.red : m.kind === 'warn' ? '#a8323a' : C.ink;
+        const s = fit(m.txt, Math.min(280, R0 - L0 - 10));
+        const mw = tw(s) + 8;
+        const x = R0 - mw;
+        c.fillStyle = m.kind === 'warn' ? '#ffe680' : C.paper; c.fillRect(x, y, mw, 10); c.fillStyle = C.ink; c.fillRect(x, y + 10, mw, 1);
+        text(c, s, x + 4, y + 3, { color: col });
+        if (m.at) ui.hit(x, y, mw, 10, () => centerOn(m.at[0], m.at[1]));
+        y += 11;
+      }
+    }
+    if (st.mode === 'build') drawBuildBar(c);
+    if (st.mode === 'decor') drawDecorBar(c);
+    if (st.mode === 'move') drawMoveBar(c);
+    if (st.sel && !st.panel && !st.mode && !st.launch) drawSelCard(c);
+    if (st.panel) drawPanel(c);
+    if (st.launch) drawLaunch(c);
+    if (st.toast) drawToast(c);
+    if (st.report) drawReport(c);
+    else if (st.star) drawStar(c);
+    else if (sim.events?.card) drawCard(c);
+  }
+  function drawToast(c) {
+    const W = ui.W;
+    const s = st.toast.txt, mw = Math.min(W - 60, tw(s, true) + 16);
+    const lines = wrap(s, mw - 12, true).slice(0, 3), th = 8 + lines.length * 10;
+    // Över en öppen panel hamnar toasten ovanför nederlisten i stället för mitt i flikarna.
+    const y0 = (st.panel || st.launch || st.designer) ? ui.H - 34 - th : 46;
+    chalkPanel(c, (W - mw) >> 1, y0, mw, th);
+    lines.forEach((l, i) => text(c, l, W >> 1, y0 + 6 + i * 10, { big: true, align: 'center', color: C.chalk }));
+  }
+  function chip(c, x, y, ic, s, color = C.ink, w0 = 0) {
+    const w1 = w0 || tw(s) + 24;
+    nine(c, 'panel_box', x, y, w1, 18, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
+    icon(c, ic, x + 2, y + 1);
+    text(c, fit(s, w1 - 22), x + 20, y + 7, { color });
+  }
+  const firstRole = () => ROLE_ORDER.find((r) => ROLES[r].room && has(ROLES[r].room) && sim.roleCount(r) < sim.roleCap(r)) || ROLE_ORDER[0];
+  function needsStaffDot() { return ROLE_ORDER.some((r) => ROLES[r].room && has(ROLES[r].room) && !hasRole(r)); }
+  function needsResearchDot() { return has('lab') && !S.research.cur && sim.availableResearch().length > 0; }
+  function designIdle() { return hasRole('designer') && !S.projects.some((p) => p.stage === 'design'); }
+
+  // ---- byggläget: rad längst ner ----
+  function drawBuildBar(c) {
+    const g = st.ghost, W = ui.W, H = ui.H, def = ROOMS[g.type];
+    const y = H - 26;
+    const ok = g.chk.ok, cost = g.chk.cost || 0;
+    const msg = ok ? `${t(def.name)} ${g.w}x${g.h - 1}  ${fmt(cost)} kr` : t(g.chk.why);
+    const mw = Math.min(W - 160, tw(msg, true) + 16);
+    chalkPanel(c, (W - mw) >> 1, 26, mw, 18);
+    text(c, fit(msg, mw - 10, true), W >> 1, 32, { big: true, align: 'center', color: ok ? C.chalk : '#ff9a8a' });
+    { const hs = t('Dra rummet. Dra i hörnet för storlek. Vrid flyttar dörren.'), hw = tw(hs) + 10; c.fillStyle = '#2b1d2ecc'; c.fillRect((W - hw) >> 1, 45, hw, 11); text(c, hs, W >> 1, 48, { align: 'center', color: C.white }); }
+    const bx0 = (W >> 1) - 138;
+    button(c, bx0, y, 88, 22, t('Bygg'), confirmBuild, { color: 'green', icon: 'check', disabled: !ok || S.cash < cost });
+    button(c, bx0 + 92, y, 88, 22, t('Vrid'), turnGhost, { color: 'blue', sound: false });
+    button(c, bx0 + 184, y, 88, 22, t('Avbryt'), () => { st.mode = null; st.ghost = null; }, { color: 'red', icon: 'close' });
+  }
+  function drawDecorBar(c) {
+    const d = DECOR[st.decor], W = ui.W, H = ui.H;
+    const msg = `${t(d.name)} ${d.iap ? '' : fmt(d.price) + ' kr'}`;
+    const mw = Math.min(W - 160, tw(msg, true) + 16);
+    chalkPanel(c, (W - mw) >> 1, 26, mw, 18);
+    text(c, msg, W >> 1, 32, { big: true, align: 'center', color: C.chalk });
+    const hint = d.wall ? t('Tryck på en vägg för att hänga upp.') : d.room ? t('Tryck på golvet i: {0}', t(ROOMS[d.room].name)) : t('Tryck på golvet där den ska stå.');
+    text(c, hint, W >> 1, 48, { align: 'center', color: C.white, shadow: C.ink });
+    button(c, (W >> 1) - 44, H - 26, 88, 22, t('Klar'), () => { st.mode = null; }, { color: 'green', icon: 'check' });
+  }
+  function drawMoveBar(c) {
+    const o = w.objs.get(st.moveId), W = ui.W, H = ui.H;
+    if (!o) { st.mode = null; return; }
+    const msg = t('Flytta: {0}', t(DECOR[o.deco].name));
+    const mw = Math.min(W - 160, tw(msg, true) + 16);
+    chalkPanel(c, (W - mw) >> 1, 26, mw, 18);
+    text(c, fit(msg, mw - 10, true), W >> 1, 32, { big: true, align: 'center', color: C.chalk });
+    text(c, DECOR[o.deco].wall ? t('Tryck på en vägg för att hänga upp.') : t('Tryck på golvet där den ska stå.'), W >> 1, 48, { align: 'center', color: C.white, shadow: C.ink });
+    button(c, (W >> 1) - 44, H - 26, 88, 22, t('Avbryt'), () => { st.mode = null; }, { color: 'red', icon: 'close' });
+  }
+
+  // ---- rutan för det markerade ----
+  function drawSelCard(c) {
+    const s = st.sel, W = ui.W;
+    const x = W - ui.safeR - 154, y = 26, w0 = 150;
+    if (s.kind === 'agent') {
+      const a = sim.agents.get(s.id);
+      if (!a) { st.sel = null; return; }
+      if (a.kind === 'p') {
+        const p = a.ref, R = ROLES[p.role], tr = TRAITS.find((q) => q.id === p.trait);
+        const inner = paperPanel(c, x, y, w0, 92, null, () => { st.sel = null; });
+        text(c, p.name, inner.x, inner.y, { big: true });
+        text(c, t(R.name), inner.x, inner.y + 11, { color: C.ink2 });
+        stars(c, inner.x + inner.w - 52, inner.y - 2, p.skill, 5, 10);
+        text(c, fit(`${t(tr.name)}: ${t(tr.desc)}`, inner.w), inner.x, inner.y + 20, { color: C.ink2 });
+        text(c, t('Ork'), inner.x, inner.y + 30); bar(c, inner.x + 30, inner.y + 29, inner.w - 32, p.energy, p.energy > 0.35 ? C.green2 : C.red);
+        const doing = a.goal === 'work' ? t('Arbetar') : a.goal === 'rest' ? t('Fikar') : a.noSpot ? t('Saknar arbetsplats!') : t('Går runt');
+        text(c, doing, inner.x, inner.y + 40, { color: a.noSpot ? C.red : C.ink });
+        text(c, t('Lön {0} kr/mån', fmt(p.salary)), inner.x, inner.y + 49);
+        button(c, inner.x, inner.y + 58, inner.w, 16, t('Avskeda'), () => { sim.fire(p); st.sel = null; G.persist(); }, { color: 'red', sound: 'riv' });
+      } else {
+        const v = a.ref;
+        const inner = paperPanel(c, x, y, w0, 50, null, () => { st.sel = null; });
+        const name = a.kind === 'b' ? t('Du – chefen') : { kid: t('Testbarn'), parent: t('Förälder'), driver: t('Chaufför'), buyer: t('Inköpare') }[v.vk];
+        text(c, (v.name ? v.name + ' · ' : '') + name, inner.x, inner.y, { big: true });
+        const what = a.kind === 'b' ? t('Går runt och peppar personalen.') : { kid: t('Testar prototypen i lekrummet.'), parent: t('Väntar medan barnet leker.'), driver: t('Hämtar leksaker till butikerna.'), buyer: t('Från ett varuhus. Vill köpa in leksaker.') }[v.vk];
+        para(c, what, inner.x, inner.y + 12, inner.w, { color: C.ink2 });
+      }
+    } else if (s.kind === 'room') {
+      const r = w.rooms.get(s.id); if (!r) { st.sel = null; return; }
+      const def = ROOMS[r.type];
+      const inner = paperPanel(c, x, y, w0, 122, null, () => { st.sel = null; });
+      icon(c, def.icon, inner.x, inner.y - 3);
+      text(c, t(def.name), inner.x + 18, inner.y, { big: true });
+      let yy = inner.y + 14;
+      if (def.staff && ROLES[def.staff]) { text(c, t('{0}: {1} av {2} platser', t(ROLES[def.staff].plural), sim.roleCount(def.staff), sim.roleCap(def.staff)), inner.x, yy, { color: sim.roleCount(def.staff) ? C.ink : C.red }); yy += 9; }
+      if (r.type === 'factory') { const k = [...sim.machineKinds()].map((x0) => t(MACHINE_NAME[x0])).join(', '); para(c, k || t('Inga maskiner'), inner.x, yy, inner.w, { color: C.ink2 }); yy += 16; }
+      if (r.type === 'warehouse') { text(c, t('Lager: {0} av {1}', fmt(sim.stockTotal()), fmt(sim.stockCap())), inner.x, yy); yy += 9; }
+      para(c, t(def.desc), inner.x, yy, inner.w, { color: C.ink2 });
+      button(c, inner.x, inner.y + inner.h - 35, inner.w, 16, t('Vrid (flytta dörren)'), () => {
+        if (turnRoom(w, r)) { play('build'); sim.afterBuild(); G.persist(); }
+        else { play('fel'); toast(t('Dörren får inte plats på någon annan vägg här')); }
+      }, { color: 'blue', sound: false });
+      button(c, inner.x, inner.y + inner.h - 17, inner.w, 16, t('Riv (+{0} kr)', fmt(Math.round(r.cost * ECON.refund))), () => {
+        const back = demolishRoom(w, r); S.cash += back; play('riv'); st.sel = null;
+        sim.afterBuild(); G.persist();
+      }, { color: 'red', sound: false });
+    } else if (s.kind === 'obj' && OUT_NAME[w.objs.get(s.id)?.key] && !w.objs.get(s.id).deco) {
+      const o = w.objs.get(s.id);
+      const inner = paperPanel(c, x, y, w0, 50, null, () => { st.sel = null; });
+      text(c, t(OUT_NAME[o.key]), inner.x, inner.y, { big: true });
+      button(c, inner.x, inner.y + inner.h - 16, inner.w, 16, t('Ta bort (50 kr)'), () => {
+        if (S.cash < 50) { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+        removeObj(w, o); S.cash -= 50; play('riv'); st.sel = null; sim.afterBuild(); G.persist();
+      }, { color: 'red', sound: false });
+    } else if (s.kind === 'obj') {
+      const o = w.objs.get(s.id); if (!o) { st.sel = null; return; }
+      const d = DECOR[o.deco || o.key]; if (!d) { st.sel = null; return; }
+      const M = MACHINES[o.key];
+      const inner = paperPanel(c, x, y, w0, M ? 88 : 76, null, () => { st.sel = null; });
+      text(c, t(d.name), inner.x, inner.y, { big: true });
+      para(c, t(d.desc), inner.x, inner.y + 11, inner.w, { color: C.ink2 });
+      if (M) { const busy = o.spots.some((q) => q.taken && sim.agents.get(q.taken)?.goal === 'work'); text(c, busy ? t('Igång') : t('Står still – ingen arbetare'), inner.x, inner.y + 30, { color: busy ? C.green : C.red }); }
+      const half = (inner.w - 2) >> 1, by = inner.y + inner.h - 34;
+      button(c, inner.x, by, d.rot ? half : inner.w, 16, t('Flytta'), () => startMove(o), { color: 'blue', sound: 'tap' });
+      if (d.rot) button(c, inner.x + half + 2, by, inner.w - half - 2, 16, t('Vrid'), () => turnObj(o), { color: 'blue', sound: false });
+      button(c, inner.x, inner.y + inner.h - 16, inner.w, 16, d.iap ? t('Ta bort') : t('Sälj (+{0} kr)', Math.round(d.price * 0.5)), () => {
+        removeObj(w, o); if (!d.iap) S.cash += Math.round(d.price * 0.5); play('riv'); st.sel = null; sim.afterBuild(); G.persist();
+      }, { color: 'red', sound: false });
+    }
+  }
+
+  // ---- de stora rutorna ----
+  function drawPanel(c) {
+    const W = ui.W, H = ui.H;
+    const pw = Math.min(W - ui.safeL - ui.safeR - 12, 340), ph = H - 60;
+    const px = ((W - pw) >> 1), py = 30;
+    const titles = { build: t('Bygg'), decor: t('Inred'), staff: t('Personal'), research: t('Forskning'), toys: t('Leksaker'), goals: L.name ? t(L.name) : t('Mål') };
+    const inner = paperPanel(c, px, py, pw, ph, titles[st.panel], closePanel);
+    ({ build: panelBuild, decor: panelDecor, staff: panelStaff, research: panelResearch, toys: panelToys, goals: panelGoals })[st.panel](c, inner);
+  }
+  function list(c, id, r, rowH, n, drawRow) {
+    const s = ui.scroll(id, r.x, r.y, r.w, r.h, n * rowH); ui.liveScroll(id);
+    ui.clip(c, r.x - 2, r.y, r.w + 4, r.h);
+    const first = Math.max(0, Math.floor(s.y / rowH)), last = Math.min(n - 1, Math.ceil((s.y + r.h) / rowH));
+    for (let i = first; i <= last; i++) drawRow(i, r.y + i * rowH - s.y);
+    ui.unclip(c);
+    if (s.max > 0) { const sh = Math.max(10, r.h * r.h / (n * rowH)); c.fillStyle = C.grey; c.fillRect(r.x + r.w + 1, r.y + (r.h - sh) * (s.y / s.max), 2, sh); }
+  }
+  function tabs(c, r, items, cur, onPick) {
+    const tabW = Math.floor((r.w + 8) / items.length) - 2;
+    items.forEach(([id, ic, label], i) => {
+      const x = r.x - 4 + i * (tabW + 2), on = id === cur;
+      nine(c, on ? 'tab_on' : 'tab', x, r.y, tabW, 16, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, on ? C.gold : C.paper2, C.ink));
+      if (label && tabW > 40) { icon(c, ic, x + 2, r.y); text(c, fit(label, tabW - 22), x + 19, r.y + 5, { color: C.ink }); } else icon(c, ic, x + ((tabW - 16) >> 1), r.y);
+      ui.hit(x, r.y, tabW, 16, () => onPick(id));
+    });
+  }
+  function panelBuild(c, r) {
+    const all = ROOM_ORDER;
+    const cols = r.w >= 260 ? 3 : 2, cw = Math.floor((r.w - (cols - 1) * 4) / cols), ch = 40;
+    const rows = Math.ceil(all.length / cols);
+    list(c, 'build', r, ch + 4, rows, (row, y) => {
+      for (let k = 0; k < cols; k++) {
+        const i = row * cols + k; if (i >= all.length) break;
+        const type = all[i], def = ROOMS[type], x = r.x + k * (cw + 4);
+        const exists = def.unique && has(type);
+        nine(c, 'panel_note', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.note, '#b8774f'));
+        icon(c, def.icon, x + 3, y + 3);
+        text(c, fit(t(def.name), cw - 24), x + 21, y + 5, { big: true });
+        const minCost = def.base + def.min[0] * def.min[1] * ECON.tilePrice;
+        text(c, exists ? t('Finns redan') : t('från {0} kr', fmt(minCost)), x + 21, y + 16, { color: exists ? C.grey : (S.cash >= minCost ? C.green : C.red) });
+        para(c, t(def.desc), x + 3, y + 25, cw - 6, { color: C.ink2, lh: 6 });
+        if (!exists) ui.hit(x, y, cw, ch, () => startBuild(type));
+      }
+    });
+  }
+  function panelDecor(c, r) {
+    const tab = st.tab || 'work';
+    tabs(c, r, [['work', 'pencil', t('Arbete')], ['mach', 'factory', t('Maskiner')], ['fun', 'heart', t('Trivsel')]], tab, (id) => { st.tab = id; ui.resetScroll('decor'); });
+    const keys = DECOR_ORDER.filter((k) => DECOR[k].tab === tab);
+    const rowH = 24, lr = { x: r.x, y: r.y + 20, w: r.w, h: r.h - 20 };
+    list(c, 'decor', lr, rowH, keys.length, (i, y) => {
+      const k = keys[i], d = DECOR[k];
+      const iapLock = d.iap && !owns(d.iap), lock = decorLock(d);
+      const im = objImg(d.obj);
+      if (im) { const sc = Math.min(1, 22 / im.height, 32 / im.width); c.drawImage(im, r.x, y + 1 + (22 - im.height * sc), Math.round(im.width * sc), Math.round(im.height * sc)); }
+      text(c, t(d.name), r.x + 36, y + 3, { big: true, color: lock ? C.grey : C.ink });
+      const where = d.room ? ' · ' + t(ROOMS[d.room].name) : '';
+      text(c, fit(t(d.desc) + where, r.w - 110), r.x + 36, y + 13, { color: C.ink2 });
+      if (lock) { icon(c, 'lock', r.x + r.w - 62, y + 3); text(c, lock, r.x + r.w - 44, y + 8, { color: C.grey }); return; }
+      const label = iapLock ? '' : d.iap ? t('Gratis') : fmt(d.price) + ' kr';
+      button(c, r.x + r.w - 62, y + 2, 60, 18, label, () => (iapLock ? G.openShop(d.iap) : startDecor(k)), { color: iapLock ? 'blue' : 'green', icon: iapLock ? 'lock' : null, big: false });
+    });
+  }
+  function panelStaff(c, r) {
+    const roles = ROLE_ORDER;
+    const role = st.tab && roles.includes(st.tab) ? st.tab : roles[0];
+    tabs(c, r, roles.map((ro) => [ro, ROLE_ICON[ro], null]), role, (id) => { st.tab = id; ui.resetScroll('staff'); });
+    const R = ROLES[role];
+    text(c, t(R.plural), r.x, r.y + 20, { big: true });
+    const capS = R.room ? t('{0} av {1} platser', sim.roleCount(role), sim.roleCap(role)) : '';
+    text(c, capS, r.x + r.w, r.y + 21, { align: 'right', color: sim.roleCount(role) >= sim.roleCap(role) && R.room ? C.red : C.ink2 });
+    text(c, fit(t(R.desc), r.w), r.x, r.y + 31, { color: C.ink2 });
+    const mine = S.staff.filter((p) => p.role === role);
+    const cands = sim.candidates(role);
+    if (G.recruitBoost() && !cands.some((q) => q.skill === 5)) { cands[cands.length - 1].skill = 5; cands[cands.length - 1].salary = ROLES[role].salary + ROLES[role].per * 4; }
+    const lr = { x: r.x, y: r.y + 40, w: r.w, h: r.h - 40 };
+    if (R.room && !has(R.room)) { para(c, t('Bygg först: {0}', t(ROOMS[R.room].name)), lr.x, lr.y + 4, lr.w, { big: true, color: C.red }); button(c, lr.x, lr.y + 24, 130, 20, t('Bygg'), () => startBuild(R.room), { color: 'green', icon: 'hammer' }); return; }
+    const rows = [...cands.map((q) => ({ cand: q })), ...(mine.length ? [{ head: t('Anställda ({0})', mine.length) }] : []), ...mine.map((p) => ({ staff: p }))];
+    list(c, 'staff', lr, 30, rows.length, (i, y) => {
+      const row = rows[i];
+      if (row.head) { text(c, row.head, r.x, y + 16, { big: true, color: C.ink2 }); return; }
+      const p = row.cand || row.staff, tr = TRAITS.find((q) => q.id === p.trait);
+      const im = charImg(p.sprite);
+      if (im) c.drawImage(im, 0, 0, 24, 30, r.x - 2, y, 24, 30);
+      else { c.fillStyle = C.ink; c.fillRect(r.x + 4, y + 4, 12, 24); c.fillStyle = '#f6c9a3'; c.fillRect(r.x + 5, y + 5, 10, 9); }
+      text(c, p.name, r.x + 24, y + 5, { big: true });
+      stars(c, r.x + 24 + tw(p.name, true) + 4, y + 2, p.skill, 5, 9);
+      text(c, fit(`${t(tr.name)} – ${t(tr.desc)} · ${fmt(p.salary)} kr/${t('mån')}`, r.w - 100), r.x + 24, y + 16, { color: C.ink2 });
+      if (row.cand) {
+        const cost = sim.hireCost(p);
+        const full = R.room && sim.roleCount(role) >= sim.roleCap(role);
+        button(c, r.x + r.w - 72, y + 4, 70, 20, full ? t('Fullt') : t('Anställ'), () => {
+          const res = sim.hire(p);
+          if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); }
+          else if (res === 'ok') { toast(t('{0} är anställd!', p.name.split(' ')[0])); G.persist(); }
+        }, { color: 'green', disabled: S.cash < cost, sub: fmt(cost) + ' kr', big: false, sound: false });
+        if (full) text(c, t('Köp fler arbetsplatser i Inred'), r.x + 24, y + 25, { color: C.red });
+      } else {
+        button(c, r.x + r.w - 46, y + 4, 44, 20, t('Avsked'), () => { sim.fire(p); G.persist(); }, { color: 'red', big: false, sound: 'riv' });
+      }
+    });
+  }
+  function panelResearch(c, r) {
+    if (!has('lab')) { para(c, t('Bygg ett forskningslabb och anställ forskare. De tar fram nya delar, material, delbyten (som dockhuvuden på hjältar) och ritningarna till tidens stora klassiker.'), r.x, r.y + 4, r.w, { big: true }); button(c, r.x, r.y + 54, 140, 20, t('Bygg labbet'), () => startBuild('lab'), { color: 'green', icon: 'hammer' }); return; }
+    const av = sim.availableResearch();
+    // klassikerna först (tidsandan), sedan det nyaste
+    const order = (n) => (n.kind === 'classic' ? 0 : n.kind === 'mix' ? 1 : 2);
+    const ids = av.slice().sort((a, b) => order(a) - order(b) || b.y - a.y || a.fp - b.fp);
+    const rate = sim.researchRate();
+    text(c, t('{0} färdiga · labbet: {1} poäng/tim', S.research.done.length, Math.round(rate * 60)), r.x, r.y + 2, { color: C.ink2 });
+    const lr = { x: r.x, y: r.y + 12, w: r.w, h: r.h - 12 };
+    list(c, 'research', lr, 26, Math.max(1, ids.length), (i, y) => {
+      const n = ids[i];
+      if (!n) { text(c, t('Allt är forskat i år. Nya saker kommer nästa år!'), r.x, y + 8, { color: C.ink2 }); return; }
+      const cur = S.research.cur === n.id;
+      if (cur) { c.fillStyle = '#fff3a8'; c.fillRect(r.x - 2, y, r.w + 4, 24); }
+      const hot = n.kind === 'classic' && S.year >= n.y && S.year < n.y + 3;
+      icon(c, n.kind === 'classic' ? 'sparkle' : n.kind === 'mix' ? 'idea' : n.kind === 'mach' ? 'factory' : n.kind === 'mkt' ? 'megaphone' : 'flask', r.x, y + 3);
+      text(c, fit(t(n.name), r.w - 96), r.x + 18, y + 3, { big: true, color: hot ? '#a8323a' : C.ink });
+      text(c, fit((hot ? t('TIDSANDAN NU! ') : '') + t(n.desc || ''), r.w - 96), r.x + 18, y + 14, { color: C.ink2 });
+      if (cur) { bar(c, r.x + r.w - 72, y + 6, 70, S.research.pts / n.fp, C.green2, 7); text(c, `${Math.floor(S.research.pts)}/${n.fp}`, r.x + r.w - 37, y + 16, { align: 'center', color: C.ink2 }); }
+      else button(c, r.x + r.w - 72, y + 3, 70, 18, t('Forska'), () => { sim.setResearch(n.id); G.persist(); }, { color: 'blue', big: false, sub: `${n.fp} p` });
+    });
+  }
+  // Leksaker: projekten, sortimentet, museet och nyheterna
+  function panelToys(c, r) {
+    const tab = st.tab || (S.projects.length ? 'projects' : 'shop');
+    tabs(c, r, [['projects', 'pencil', t('Projekt')], ['shop', 'box', t('I butik')], ['museum', 'museum', t('Museum')], ['news', 'news', t('Nyheter')]], tab, (id) => { st.tab = id; ui.resetScroll('toys'); });
+    const lr = { x: r.x, y: r.y + 20, w: r.w, h: r.h - 20 };
+    if (tab === 'projects') {
+      if (!S.projects.length) { para(c, t('Inga leksaker i arbete. Tryck på Designa!'), lr.x, lr.y + 4, lr.w, { big: true }); button(c, lr.x, lr.y + 22, 120, 20, t('Designa'), () => openDesigner(), { color: 'green', icon: 'pencil' }); return; }
+      list(c, 'toys', lr, 44, S.projects.length, (i, y) => {
+        const pr = S.projects[i];
+        nine(c, 'panel_note', r.x, y, r.w, 42, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.note, '#b8774f'));
+        drawToy(c, pr.d, r.x + 20, y + 40, 0.5);
+        text(c, pr.d.name, r.x + 40, y + 4, { big: true });
+        text(c, t(STAGE[pr.stage]) + ' · ' + t(LINES[pr.d.line].name), r.x + 40, y + 15, { color: pr.stage === 'ready' ? C.green : C.ink2 });
+        if (pr.stage !== 'ready') { bar(c, r.x + 40, y + 26, r.w - 130, sim.projectProgress(pr), C.green2, 6); text(c, stageHelp(pr), r.x + 40, y + 34, { color: C.ink2 }); }
+        if (pr.stage === 'ready') button(c, r.x + r.w - 84, y + 10, 80, 22, t('Lansera!'), () => openLaunch(pr), { color: 'green', icon: 'sparkle' });
+        else button(c, r.x + r.w - 84, y + 10, 80, 18, t('Avbryt'), () => { sim.cancelProject(pr); G.persist(); }, { color: 'red', big: false, sound: 'riv' });
+      });
+      return;
+    }
+    if (tab === 'shop') {
+      const act = S.products.filter((p) => p.active || p.stock > 0);
+      if (!act.length) { para(c, t('Inga leksaker i butikerna än.'), lr.x, lr.y + 4, lr.w, { big: true }); return; }
+      text(c, t('Lager {0} av {1}', fmt(sim.stockTotal()), fmt(sim.stockCap())), r.x + r.w, r.y + 21 - 2, { align: 'right', color: C.ink2 });
+      const lr2 = { x: lr.x, y: lr.y + 8, w: lr.w, h: lr.h - 8 };
+      list(c, 'toys', lr2, 46, act.length, (i, y) => {
+        const p = act[i];
+        nine(c, 'panel_box', r.x, y, r.w, 44, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
+        drawToy(c, p.d, r.x + 20, y + 42, 0.5);
+        text(c, fit(p.name, r.w - 150), r.x + 40, y + 4, { big: true });
+        text(c, `${p.score.toFixed(1)}/10`, r.x + r.w - 110, y + 4, { big: true, color: p.score >= 7 ? C.green : p.score < 5 ? C.red : C.ink });
+        if (p.hit) icon(c, 'sparkle', r.x + r.w - 128, y + 1);
+        text(c, t('Pris {0} kr · lager {1} · sålt {2}', p.price, fmt(p.stock), fmt(p.sold)), r.x + 40, y + 15, { color: C.ink2 });
+        const dem = sim.demandOf(p);
+        text(c, p.active ? t('Efterfrågan nu ca {0}/mån', fmt(dem)) + (p.missed > 0 ? ' · ' + t('missade {0}!', fmt(p.missed)) : '') : t('Utgången – säljs ut'), r.x + 40, y + 24, { color: p.missed > 0 ? C.red : C.ink2 });
+        if (p.active && !sim.canMake(p)) text(c, t('Saknar {0}!', t(sim.machineFor(p.need))), r.x + 40, y + 33, { color: C.red });
+        if (p.active) button(c, r.x + r.w - 80, y + 24, 76, 16, p.make ? t('Tillverkas') : t('Pausad'), () => { p.make = !p.make; G.persist(); }, { color: p.make ? 'green' : 'yellow', big: false });
+      });
+      return;
+    }
+    if (tab === 'museum') {
+      const all = S.products.slice().reverse();
+      if (!all.length) { para(c, t('Här samlas alla leksaker du har släppt.'), lr.x, lr.y + 4, lr.w, { big: true }); return; }
+      const cols = Math.max(3, Math.floor(r.w / 64)), cw = Math.floor(r.w / cols);
+      list(c, 'toys', lr, 70, Math.ceil(all.length / cols), (row, y) => {
+        for (let k = 0; k < cols; k++) {
+          const p = all[row * cols + k]; if (!p) break;
+          const x = r.x + k * cw;
+          drawToy(c, p.d, x + cw / 2, y + 48, 0.75);
+          if (p.hit) icon(c, 'sparkle', x + cw - 16, y);
+          if (S.xmasYears.length && p.name === S.lastMonth?.xmas?.name) icon(c, 'xmas', x, y);
+          text(c, fit(p.name, cw - 4), x + cw / 2, y + 52, { align: 'center' });
+          text(c, `${p.year} · ${p.score.toFixed(1)}`, x + cw / 2, y + 61, { align: 'center', color: C.ink2 });
+        }
+      });
+      return;
+    }
+    // nyheter
+    const news = S.news;
+    if (!news.length) { para(c, t('Inga nyheter än.'), lr.x, lr.y + 4, lr.w, { big: true }); return; }
+    const trends = trendsIn(S.year).map((x0) => t(x0.name)).join(', ');
+    text(c, fit(t('Trender {0}: {1}', S.year, trends || '–'), r.w), r.x, lr.y, { color: '#a8323a' });
+    list(c, 'toys', { ...lr, y: lr.y + 10, h: lr.h - 10 }, 22, news.length, (i, y) => {
+      const n = news[i];
+      text(c, `${t(sim.monthName(n.m)).slice(0, 3)} ${n.y}`, r.x, y + 2, { color: C.ink2 });
+      const lines = wrap(n.text, r.w - 50).slice(0, 2);
+      lines.forEach((l, k) => text(c, l, r.x + 46, y + 2 + k * 9, { color: n.kind === 'good' ? C.green : n.kind === 'bad' ? C.red : C.ink }));
+    });
+  }
+  function stageHelp(pr) {
+    if (pr.stage === 'design') return !hasRole('designer') ? t('Anställ en designer!') : t('Designerna ritar');
+    if (pr.stage === 'proto') return !has('proto') ? t('Bygg en prototypverkstad!') : !hasRole('builder') ? t('Anställ en prototypbyggare!') : t('Byggarna arbetar');
+    if (pr.stage === 'test') return !hasRole('tester') ? t('Anställ en testledare!') : t('{0} av {1} barn har testat', Math.floor(pr.tp), pr.tNeed);
+    return '';
+  }
+  function panelGoals(c, r) {
+    para(c, t(L.intro), r.x, r.y + 2, r.w, { color: C.ink2 });
+    let y = r.y + 34;
+    L.goals.forEach((g, i) => {
+      const v = sim.goalValue(g), done = S.stars[i];
+      icon(c, done ? 'star' : 'star_empty', r.x, y);
+      text(c, t(GOAL_TEXT[g.t], fmt(g.n)), r.x + 20, y + 2, { big: true, color: done ? C.green : C.ink });
+      bar(c, r.x + 20, y + 11, Math.min(160, r.w - 80), Math.min(1, v / g.n), done ? C.green2 : C.gold, 6);
+      text(c, `${fmt(Math.min(v, g.n))} / ${fmt(g.n)}`, r.x + 24 + Math.min(160, r.w - 80), y + 11, { color: C.ink2 });
+      y += 24;
+    });
+    text(c, t('En stjärna låser upp nästa tomt.'), r.x, y + 2, { color: C.ink2 });
+    text(c, t('Släppta {0} · sålda {1} · tidsandeträffar {2} · julklappar {3}', S.stats.released, fmt(S.stats.sold), S.stats.hits, S.stats.xmas), r.x, y + 12, { color: C.ink2 });
+    button(c, r.x, r.y + r.h - 20, 110, 20, t('Alla tomter'), () => G.goto('map'), { color: 'blue', icon: 'trophy' });
+  }
+
+  // ---- lanseringen: reklam, pris och betyget ----
+  function drawLaunch(c) {
+    const L1 = st.launch, pr = L1.pr, d = pr.d, W = ui.W, H = ui.H;
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - 20, 400), ph = H - 30, px = (W - pw) >> 1, py = 20;
+    const r = paperPanel(c, px, py, pw, ph, t('Lansera «{0}»', d.name), () => { st.launch = null; });
+    // vänster: leksaken i sin förpackning
+    const lw = 110;
+    drawPack(c, d, r.x + 6, r.y + 4, lw - 12, 82);
+    drawToy(c, d, r.x + lw / 2, r.y + 82, 1);
+    const q = sim.quality(pr), sc = rating(d, S, q).score;
+    const exact = pr.tested;
+    // texterna hålls inom vänsterspalten (engelskan är längre och rann in i priset)
+    const head = exact ? t('Barnpanelen: {0}/10', sc.toFixed(1)) : t('Väntat betyg ca {0}', Math.round(sc));
+    const headBig = tw(head, true) <= lw - 4;
+    text(c, headBig ? head : fit(head, lw - 4), r.x + lw / 2, r.y + 92, { big: headBig, align: 'center', color: sc >= 7 ? C.green : sc < 5 ? C.red : C.ink });
+    const hint = exact ? [] : wrap(t('(ett lekrum ger exakt betyg)'), lw - 4).slice(0, 2);
+    hint.forEach((l, i) => text(c, l, r.x + lw / 2, r.y + 103 + i * 8, { align: 'center', color: C.ink2 }));
+    const ay = r.y + 112 + Math.max(0, hint.length - 1) * 8;
+    const ap = appeal(d, S.year);
+    AUD.forEach((a, i) => { icon(c, a.icon || 'aud_' + a.id, r.x + 2, ay + i * 14); stars(c, r.x + 20, ay + 2 + i * 14, appealStars(ap[i]), 5, 9); });
+    // höger: reklam och pris
+    const rx = r.x + lw + 6, rw = r.w - lw - 6;
+    text(c, t('Reklam'), rx, r.y + 2, { big: true });
+    const avail = MARKETING.filter((m) => sim.marketingOk(m));
+    avail.forEach((m, i) => {
+      const y = r.y + 13 + i * 14, on = L1.mkt === i, cost = sim.mktCost(m);
+      c.fillStyle = on ? C.gold : C.paper2; c.fillRect(rx, y, rw, 12); c.fillStyle = C.ink; c.fillRect(rx, y + 12, rw, 1);
+      text(c, t(m.name), rx + 4, y + 3, { color: C.ink });
+      text(c, cost ? fmt(cost) + ' kr' : '', rx + rw - 4, y + 3, { align: 'right', color: S.cash >= cost ? C.ink2 : C.red });
+      ui.hit(rx, y, rw, 12, () => { L1.mkt = i; play('tap'); });
+    });
+    let y = r.y + 16 + avail.length * 14;
+    const cost = unitCost(d, S.year), fair = fairPrice(d, S.year);
+    text(c, t('Pris till butikerna'), rx, y, { big: true });
+    button(c, rx + rw - 96, y - 3, 22, 16, '-', () => { L1.price = nicePrice(Math.max(cost + 1, L1.price * 0.9)); }, { color: 'yellow' });
+    text(c, fmt(L1.price) + ' kr', rx + rw - 48, y + 1, { big: true, align: 'center' });
+    button(c, rx + rw - 22, y - 3, 22, 16, '+', () => { L1.price = nicePrice(L1.price * 1.1 + 1); }, { color: 'yellow' });
+    y += 15;
+    const pk = L1.price / fair;
+    text(c, t('Tillverkning {0} kr/st · rimligt pris {1} kr', cost, fair), rx, y, { color: C.ink2 }); y += 9;
+    text(c, pk > 1.25 ? t('Dyrt – färre köper') : pk < 0.85 ? t('Billigt – många köper, liten vinst') : t('Lagom pris'), rx, y, { color: pk > 1.25 ? C.red : pk < 0.85 ? '#a8323a' : C.green }); y += 11;
+    const hit = sim.CLASSIC && S.year && (() => { for (const cl of CLASSICS) if (cl.line === d.line && S.year >= cl.y && S.year < cl.y + 3 && !S.hits.includes(cl.id)) { const m = cl.match({ ...d, tagsAll: [] }); if (m >= 0.66) return cl; } return null; })();
+    if (hit) { icon(c, 'sparkle', rx, y - 3); text(c, t('Tidsandan! Barnen drömmer om just detta.'), rx + 18, y + 1, { color: '#a8323a' }); y += 12; }
+    if (!sim.canMake({ need: (MATERIALS.find((m0) => m0.id === d.parts.mat) || MATERIALS[0]).need })) { text(c, t('Fabriken saknar maskin för materialet!'), rx, y, { color: C.red }); y += 10; }
+    const m = avail[L1.mkt] || avail[0], mc = sim.mktCost(m);
+    button(c, rx + rw - 120, r.y + r.h - 24, 120, 24, t('Lansera!'), () => {
+      const res = sim.launch(pr, m.id, L1.price);
+      if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+      st.launch = null; play('star'); G.persist();
+    }, { color: 'green', icon: 'sparkle', disabled: S.cash < mc });
+  }
+
+  // ---- händelsekortet ----
+  function drawCard(c) {
+    const e = sim.events.card, W = ui.W, H = ui.H;
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.55)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - 40, 300), txt = t(e.text, ...e.v.map((x) => t(String(x))));
+    const lines = wrap(txt, pw - 24, true), bh = 24;
+    const ph = 44 + lines.length * 10 + e.opts.length * (bh + 4);
+    const px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
+    const r = paperPanel(c, px, py, pw, ph, t(e.title), null);
+    lines.forEach((l, i) => text(c, l, r.x, r.y + 4 + i * 10, { big: true }));
+    let y = r.y + 10 + lines.length * 10;
+    e.opts.forEach((o, i) => {
+      button(c, r.x, y, r.w, bh, t(o.label), () => { play('tap'); sim.events.choose(i); G.persist(); }, { color: i === 0 ? 'green' : 'yellow', sub: o.sub ? t(o.sub) : null, sound: false });
+      y += bh + 4;
+    });
+  }
+
+  // ---- julhandeln (decembers rapport) ----
+  function drawReport(c) {
+    const rep = st.report, W = ui.W, H = ui.H;
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - 30, 320), ph = H - 40, px = (W - pw) >> 1, py = 24;
+    const r = paperPanel(c, px, py, pw, ph, t('Julhandeln {0}', rep.year), null);
+    let y = r.y + 4;
+    if (rep.xmas) { icon(c, 'xmas', r.x, y - 2); text(c, t('ÅRETS JULKLAPP: «{0}»!', rep.xmas.name), r.x + 20, y + 2, { big: true, color: '#a8323a' }); y += 16; }
+    text(c, t('Sålt i december: {0} st för {1} kr', fmt(rep.sold), fmt(rep.revenue)), r.x, y, { big: true, color: C.green }); y += 14;
+    for (const tp of rep.top) { text(c, fit(`${tp.name}: ${fmt(tp.n)} st`, r.w - 80), r.x + 6, y, { color: C.ink }); if (tp.missed > 0) text(c, t('missade {0}', fmt(tp.missed)), r.x + r.w, y, { align: 'right', color: C.red }); y += 10; }
+    y += 4;
+    const yr = S.stats.months.filter((m) => m.y === rep.year);
+    const sum = yr.reduce((s, m) => s + m.rev, 0);
+    text(c, t('Hela året: {0} kr', fmt(sum)), r.x, y, { big: true }); y += 14;
+    // staplar per månad
+    const max = Math.max(1, ...yr.map((m) => m.rev)), bw = Math.floor((r.w - 4) / 12) - 2;
+    yr.forEach((m) => { const h = Math.round(30 * m.rev / max), x = r.x + 2 + m.m * (bw + 2); c.fillStyle = C.ink; c.fillRect(x - 1, y + 30 - h - 1, bw + 2, h + 2); c.fillStyle = m.m === 11 ? C.red : C.green2; c.fillRect(x, y + 30 - h, bw, h); });
+    button(c, r.x + r.w - 110, r.y + r.h - 22, 110, 22, t('Gott nytt år!'), () => { st.report = null; }, { color: 'green', icon: 'check' });
+  }
+  function drawStar(c) {
+    const s = st.star, W = ui.W, H = ui.H;
+    s.life += 1 / 60;
+    ui.block(0, 0, W, H, () => { st.star = null; });
+    c.fillStyle = 'rgba(29,21,32,0.55)'; c.fillRect(0, 0, W, H);
+    const pw = 220, ph = 96, px = (W - pw) >> 1, py = (H - ph) >> 1;
+    chalkPanel(c, px, py, pw, ph);
+    text(c, t('Ny stjärna!'), W >> 1, py + 10, { big: true, align: 'center', color: C.gold });
+    stars(c, (W >> 1) - 25, py + 24, S.stars.filter(Boolean).length, 3, 16);
+    text(c, t(GOAL_TEXT[L.goals[s.i].t], fmt(L.goals[s.i].n)), W >> 1, py + 46, { align: 'center', color: C.chalk });
+    const next = LEVELS[S.level + 1];
+    if (next && S.stars.filter(Boolean).length === 1) text(c, t('{0} är upplåst!', t(next.name)), W >> 1, py + 58, { align: 'center', color: C.chalk });
+    for (let i = 0; i < 30; i++) { const a = i * 2.4 + s.life * 2, rr = 20 + (s.life * 60 + i * 7) % 80; c.fillStyle = ['#ffd95c', '#d9493d', '#5fa8e0', '#6cc05a', '#f29bb5'][i % 5]; c.fillRect(Math.round((W >> 1) + Math.cos(a) * rr * 1.6), Math.round(py + 40 + Math.sin(a) * rr * 0.7 + s.life * 10), 2, 2); }
+    button(c, (W >> 1) - 40, py + ph - 26, 80, 20, t('Härligt!'), () => { st.star = null; }, { color: 'green' });
+  }
+
+  return game;
+}

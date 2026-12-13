@@ -1,0 +1,603 @@
+{
+ "tile": 24,
+ "floors": {
+  "corridor_a": "floors/corridor_a.png",
+  "corridor_b": "floors/corridor_b.png",
+  "lobby_a": "floors/lobby_a.png",
+  "lobby_b": "floors/lobby_b.png",
+  "wood_light_a": "floors/wood_light_a.png",
+  "wood_light_b": "floors/wood_light_b.png",
+  "lab_a": "floors/lab_a.png",
+  "lab_b": "floors/lab_b.png",
+  "workshop_a": "floors/workshop_a.png",
+  "workshop_b": "floors/workshop_b.png",
+  "playmat_a": "floors/playmat_a.png",
+  "playmat_b": "floors/playmat_b.png",
+  "factory_a": "floors/factory_a.png",
+  "factory_b": "floors/factory_b.png",
+  "warehouse_a": "floors/warehouse_a.png",
+  "warehouse_b": "floors/warehouse_b.png",
+  "carpet_red_a": "floors/carpet_red_a.png",
+  "carpet_red_b": "floors/carpet_red_b.png",
+  "staff_a": "floors/staff_a.png",
+  "staff_b": "floors/staff_b.png",
+  "tile_blue_a": "floors/tile_blue_a.png",
+  "tile_blue_b": "floors/tile_blue_b.png",
+  "carpet_blue_a": "floors/carpet_blue_a.png",
+  "carpet_blue_b": "floors/carpet_blue_b.png",
+  "grass_a": "floors/grass_a.png",
+  "grass_b": "floors/grass_b.png",
+  "grass_c": "floors/grass_c.png",
+  "paving_a": "floors/paving_a.png",
+  "paving_b": "floors/paving_b.png",
+  "asphalt_a": "floors/asphalt_a.png",
+  "asphalt_b": "floors/asphalt_b.png"
+ },
+ "walls": {
+  "wall_corridor": "walls/wall_corridor.png",
+  "wall_lobby": "walls/wall_lobby.png",
+  "wall_design": "walls/wall_design.png",
+  "wall_lab": "walls/wall_lab.png",
+  "wall_workshop": "walls/wall_workshop.png",
+  "wall_play": "walls/wall_play.png",
+  "wall_factory": "walls/wall_factory.png",
+  "wall_warehouse": "walls/wall_warehouse.png",
+  "wall_marketing": "walls/wall_marketing.png",
+  "wall_staff": "walls/wall_staff.png",
+  "wall_toilet": "walls/wall_toilet.png",
+  "wall_office": "walls/wall_office.png",
+  "wall_outer": "walls/wall_outer.png",
+  "wall_window": "walls/wall_window.png",
+  "wall_door_open": "walls/wall_door_open.png"
+ },
+ "objects": {
+  "reception_desk": {
+   "file": "objects/reception_desk.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "waiting_sofa": {
+   "file": "objects/waiting_sofa.png",
+   "w": 48,
+   "h": 30,
+   "fw": 2,
+   "fh": 1
+  },
+  "display_case": {
+   "file": "objects/display_case.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1
+  },
+  "drafting_table": {
+   "file": "objects/drafting_table.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "design_pc": {
+   "file": "objects/design_pc.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "clay_stand": {
+   "file": "objects/clay_stand.png",
+   "w": 24,
+   "h": 33,
+   "fw": 1,
+   "fh": 1
+  },
+  "mood_board": {
+   "file": "objects/mood_board.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "lab_bench": {
+   "file": "objects/lab_bench.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/lab_bench.png",
+    "objects/lab_bench_2.png"
+   ]
+  },
+  "research_pc": {
+   "file": "objects/research_pc.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1
+  },
+  "material_shelf": {
+   "file": "objects/material_shelf.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1
+  },
+  "test_rig": {
+   "file": "objects/test_rig.png",
+   "w": 24,
+   "h": 39,
+   "fw": 1,
+   "fh": 1,
+   "frames": [
+    "objects/test_rig.png",
+    "objects/test_rig_2.png"
+   ]
+  },
+  "whiteboard": {
+   "file": "objects/whiteboard.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "workbench": {
+   "file": "objects/workbench.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "lathe": {
+   "file": "objects/lathe.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/lathe.png",
+    "objects/lathe_2.png"
+   ]
+  },
+  "printer3d": {
+   "file": "objects/printer3d.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1,
+   "frames": [
+    "objects/printer3d.png",
+    "objects/printer3d_2.png"
+   ]
+  },
+  "tool_wall": {
+   "file": "objects/tool_wall.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "play_table": {
+   "file": "objects/play_table.png",
+   "w": 48,
+   "h": 30,
+   "fw": 2,
+   "fh": 1
+  },
+  "toy_chest": {
+   "file": "objects/toy_chest.png",
+   "w": 24,
+   "h": 30,
+   "fw": 1,
+   "fh": 1
+  },
+  "observer_desk": {
+   "file": "objects/observer_desk.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1
+  },
+  "beanbag": {
+   "file": "objects/beanbag.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 1
+  },
+  "ball_pit": {
+   "file": "objects/ball_pit.png",
+   "w": 48,
+   "h": 30,
+   "fw": 2,
+   "fh": 1
+  },
+  "mirror_window": {
+   "file": "objects/mirror_window.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "saw_bench": {
+   "file": "objects/saw_bench.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/saw_bench.png",
+    "objects/saw_bench_2.png"
+   ]
+  },
+  "sewing_station": {
+   "file": "objects/sewing_station.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/sewing_station.png",
+    "objects/sewing_station_2.png"
+   ]
+  },
+  "tin_press": {
+   "file": "objects/tin_press.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/tin_press.png",
+    "objects/tin_press_2.png"
+   ]
+  },
+  "injection_molder": {
+   "file": "objects/injection_molder.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/injection_molder.png",
+    "objects/injection_molder_2.png"
+   ]
+  },
+  "paint_booth": {
+   "file": "objects/paint_booth.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/paint_booth.png",
+    "objects/paint_booth_2.png"
+   ]
+  },
+  "packing_line": {
+   "file": "objects/packing_line.png",
+   "w": 48,
+   "h": 30,
+   "fw": 2,
+   "fh": 1,
+   "frames": [
+    "objects/packing_line.png",
+    "objects/packing_line_2.png"
+   ]
+  },
+  "robot_arm": {
+   "file": "objects/robot_arm.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1,
+   "frames": [
+    "objects/robot_arm.png",
+    "objects/robot_arm_2.png"
+   ]
+  },
+  "conveyor": {
+   "file": "objects/conveyor.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 1,
+   "frames": [
+    "objects/conveyor.png",
+    "objects/conveyor_2.png"
+   ]
+  },
+  "pallet_rack": {
+   "file": "objects/pallet_rack.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1
+  },
+  "pallet_rack_1": {
+   "file": "objects/pallet_rack_1.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1
+  },
+  "pallet_rack_2": {
+   "file": "objects/pallet_rack_2.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1
+  },
+  "pallet_rack_3": {
+   "file": "objects/pallet_rack_3.png",
+   "w": 48,
+   "h": 48,
+   "fw": 2,
+   "fh": 1
+  },
+  "pallet": {
+   "file": "objects/pallet.png",
+   "w": 24,
+   "h": 18,
+   "fw": 1,
+   "fh": 1
+  },
+  "forklift": {
+   "file": "objects/forklift.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "loading_door": {
+   "file": "objects/loading_door.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "marketing_desk": {
+   "file": "objects/marketing_desk.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "tv_camera": {
+   "file": "objects/tv_camera.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1
+  },
+  "easel": {
+   "file": "objects/easel.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1
+  },
+  "poster_board": {
+   "file": "objects/poster_board.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "sofa_staff": {
+   "file": "objects/sofa_staff.png",
+   "w": 48,
+   "h": 30,
+   "fw": 2,
+   "fh": 1
+  },
+  "coffee_machine": {
+   "file": "objects/coffee_machine.png",
+   "w": 24,
+   "h": 39,
+   "fw": 1,
+   "fh": 1
+  },
+  "fridge": {
+   "file": "objects/fridge.png",
+   "w": 24,
+   "h": 45,
+   "fw": 1,
+   "fh": 1
+  },
+  "staff_table": {
+   "file": "objects/staff_table.png",
+   "w": 48,
+   "h": 33,
+   "fw": 2,
+   "fh": 1
+  },
+  "foosball": {
+   "file": "objects/foosball.png",
+   "w": 48,
+   "h": 33,
+   "fw": 2,
+   "fh": 1
+  },
+  "toilet_stall": {
+   "file": "objects/toilet_stall.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1
+  },
+  "sink": {
+   "file": "objects/sink.png",
+   "w": 24,
+   "h": 30,
+   "fw": 1,
+   "fh": 1
+  },
+  "boss_desk": {
+   "file": "objects/boss_desk.png",
+   "w": 48,
+   "h": 36,
+   "fw": 2,
+   "fh": 1
+  },
+  "trophy_case": {
+   "file": "objects/trophy_case.png",
+   "w": 24,
+   "h": 42,
+   "fw": 1,
+   "fh": 1
+  },
+  "armchair": {
+   "file": "objects/armchair.png",
+   "w": 24,
+   "h": 30,
+   "fw": 1,
+   "fh": 1
+  },
+  "sales_chart": {
+   "file": "objects/sales_chart.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 0,
+   "wall": true
+  },
+  "plant": {
+   "file": "objects/plant.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1
+  },
+  "bench": {
+   "file": "objects/bench.png",
+   "w": 48,
+   "h": 24,
+   "fw": 2,
+   "fh": 1
+  },
+  "vending": {
+   "file": "objects/vending.png",
+   "w": 24,
+   "h": 45,
+   "fw": 1,
+   "fh": 1
+  },
+  "water_cooler": {
+   "file": "objects/water_cooler.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1
+  },
+  "trash_bin": {
+   "file": "objects/trash_bin.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 1
+  },
+  "gumball": {
+   "file": "objects/gumball.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1
+  },
+  "arcade": {
+   "file": "objects/arcade.png",
+   "w": 24,
+   "h": 45,
+   "fw": 1,
+   "fh": 1
+  },
+  "golden_teddy": {
+   "file": "objects/golden_teddy.png",
+   "w": 24,
+   "h": 36,
+   "fw": 1,
+   "fh": 1
+  },
+  "noticeboard": {
+   "file": "objects/noticeboard.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 0,
+   "wall": true
+  },
+  "clock": {
+   "file": "objects/clock.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 0,
+   "wall": true
+  },
+  "painting": {
+   "file": "objects/painting.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 0,
+   "wall": true
+  },
+  "tree": {
+   "file": "objects/tree.png",
+   "w": 48,
+   "h": 60,
+   "fw": 2,
+   "fh": 2
+  },
+  "bush": {
+   "file": "objects/bush.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 1
+  },
+  "flowerbed": {
+   "file": "objects/flowerbed.png",
+   "w": 24,
+   "h": 24,
+   "fw": 1,
+   "fh": 1
+  },
+  "company_sign": {
+   "file": "objects/company_sign.png",
+   "w": 48,
+   "h": 39,
+   "fw": 2,
+   "fh": 1
+  },
+  "lamp_post": {
+   "file": "objects/lamp_post.png",
+   "w": 24,
+   "h": 54,
+   "fw": 1,
+   "fh": 1
+  },
+  "truck": {
+   "file": "objects/truck.png",
+   "w": 72,
+   "h": 54,
+   "fw": 3,
+   "fh": 2
+  },
+  "bike_rack": {
+   "file": "objects/bike_rack.png",
+   "w": 48,
+   "h": 27,
+   "fw": 2,
+   "fh": 1
+  }
+ }
+}

@@ -1,0 +1,230 @@
+{
+ "tile": 24,
+ "chars": {
+  "boss": "chars/boss.png",
+  "designer_01": "chars/designer_01.png",
+  "designer_02": "chars/designer_02.png",
+  "designer_03": "chars/designer_03.png",
+  "researcher_01": "chars/researcher_01.png",
+  "researcher_02": "chars/researcher_02.png",
+  "builder_01": "chars/builder_01.png",
+  "builder_02": "chars/builder_02.png",
+  "worker_01": "chars/worker_01.png",
+  "worker_02": "chars/worker_02.png",
+  "worker_03": "chars/worker_03.png",
+  "worker_04": "chars/worker_04.png",
+  "tester_01": "chars/tester_01.png",
+  "tester_02": "chars/tester_02.png",
+  "marketer_01": "chars/marketer_01.png",
+  "marketer_02": "chars/marketer_02.png",
+  "stock_01": "chars/stock_01.png",
+  "janitor": "chars/janitor.png",
+  "kid_01": "chars/kid_01.png",
+  "kid_02": "chars/kid_02.png",
+  "kid_03": "chars/kid_03.png",
+  "kid_04": "chars/kid_04.png",
+  "kid_05": "chars/kid_05.png",
+  "kid_06": "chars/kid_06.png",
+  "kid_07": "chars/kid_07.png",
+  "kid_08": "chars/kid_08.png",
+  "kid_09": "chars/kid_09.png",
+  "kid_10": "chars/kid_10.png",
+  "parent_01": "chars/parent_01.png",
+  "parent_02": "chars/parent_02.png",
+  "parent_03": "chars/parent_03.png",
+  "parent_04": "chars/parent_04.png",
+  "parent_05": "chars/parent_05.png",
+  "parent_06": "chars/parent_06.png",
+  "driver": "chars/driver.png",
+  "buyer_01": "chars/buyer_01.png",
+  "buyer_02": "chars/buyer_02.png"
+ },
+ "charFrame": {
+  "w": 24,
+  "h": 36,
+  "cols": [
+   "stand",
+   "walk1",
+   "walk2",
+   "work"
+  ],
+  "rows": [
+   "south",
+   "north",
+   "east"
+  ]
+ },
+ "icons": {
+  "coin": "icons/coin.png",
+  "star": "icons/star.png",
+  "star_empty": "icons/star_empty.png",
+  "heart": "icons/heart.png",
+  "smile": "icons/smile.png",
+  "frown": "icons/frown.png",
+  "flask": "icons/flask.png",
+  "hammer": "icons/hammer.png",
+  "bulldoze": "icons/bulldoze.png",
+  "gear": "icons/gear.png",
+  "pause": "icons/pause.png",
+  "play": "icons/play.png",
+  "fast": "icons/fast.png",
+  "calendar": "icons/calendar.png",
+  "trophy": "icons/trophy.png",
+  "lock": "icons/lock.png",
+  "gift": "icons/gift.png",
+  "bag": "icons/bag.png",
+  "games": "icons/games.png",
+  "sound_on": "icons/sound_on.png",
+  "sound_off": "icons/sound_off.png",
+  "music": "icons/music.png",
+  "bell": "icons/bell.png",
+  "arrow_up": "icons/arrow_up.png",
+  "close": "icons/close.png",
+  "check": "icons/check.png",
+  "fire": "icons/fire.png",
+  "pencil": "icons/pencil.png",
+  "factory": "icons/factory.png",
+  "box": "icons/box.png",
+  "megaphone": "icons/megaphone.png",
+  "teddy": "icons/teddy.png",
+  "idea": "icons/idea.png",
+  "clock": "icons/clock.png",
+  "truck": "icons/truck.png",
+  "chart": "icons/chart.png",
+  "news": "icons/news.png",
+  "people": "icons/people.png",
+  "museum": "icons/museum.png",
+  "sparkle": "icons/sparkle.png",
+  "xmas": "icons/xmas.png",
+  "room_reception": "icons/room_reception.png",
+  "room_design": "icons/room_design.png",
+  "room_lab": "icons/room_lab.png",
+  "room_proto": "icons/room_proto.png",
+  "room_play": "icons/room_play.png",
+  "room_factory": "icons/room_factory.png",
+  "room_warehouse": "icons/room_warehouse.png",
+  "room_marketing": "icons/room_marketing.png",
+  "room_staff": "icons/room_staff.png",
+  "room_toilet": "icons/room_toilet.png",
+  "room_office": "icons/room_office.png",
+  "line_figure": "icons/line_figure.png",
+  "line_vehicle": "icons/line_vehicle.png",
+  "line_build": "icons/line_build.png",
+  "line_gadget": "icons/line_gadget.png",
+  "aud_toddler": "icons/aud_toddler.png",
+  "aud_kid": "icons/aud_kid.png",
+  "aud_tween": "icons/aud_tween.png",
+  "aud_collector": "icons/aud_collector.png"
+ },
+ "emotes": {
+  "e_anger": "emotes/e_anger.png",
+  "e_apple": "emotes/e_apple.png",
+  "e_ball": "emotes/e_ball.png",
+  "e_bball": "emotes/e_bball.png",
+  "e_bird_0": "emotes/e_bird_0.png",
+  "e_bird_1": "emotes/e_bird_1.png",
+  "e_book": "emotes/e_book.png",
+  "e_butterfly_0": "emotes/e_butterfly_0.png",
+  "e_butterfly_1": "emotes/e_butterfly_1.png",
+  "e_exclaim": "emotes/e_exclaim.png",
+  "e_fight_0": "emotes/e_fight_0.png",
+  "e_fight_1": "emotes/e_fight_1.png",
+  "e_fight_2": "emotes/e_fight_2.png",
+  "e_fight_3": "emotes/e_fight_3.png",
+  "e_hand": "emotes/e_hand.png",
+  "e_heart": "emotes/e_heart.png",
+  "e_idea": "emotes/e_idea.png",
+  "e_note": "emotes/e_note.png",
+  "e_plane": "emotes/e_plane.png",
+  "e_plus": "emotes/e_plus.png",
+  "e_puff_0": "emotes/e_puff_0.png",
+  "e_puff_1": "emotes/e_puff_1.png",
+  "e_puff_2": "emotes/e_puff_2.png",
+  "e_question": "emotes/e_question.png",
+  "e_rain": "emotes/e_rain.png",
+  "e_scribble": "emotes/e_scribble.png",
+  "e_sparkle_0": "emotes/e_sparkle_0.png",
+  "e_sparkle_1": "emotes/e_sparkle_1.png",
+  "e_steam_0": "emotes/e_steam_0.png",
+  "e_steam_1": "emotes/e_steam_1.png",
+  "e_sweat": "emotes/e_sweat.png",
+  "e_thumb": "emotes/e_thumb.png",
+  "e_whistle": "emotes/e_whistle.png",
+  "e_zzz": "emotes/e_zzz.png",
+  "e_gear_0": "emotes/e_gear_0.png",
+  "e_gear_1": "emotes/e_gear_1.png",
+  "e_toy": "emotes/e_toy.png",
+  "e_laugh_0": "emotes/e_laugh_0.png",
+  "e_laugh_1": "emotes/e_laugh_1.png"
+ },
+ "ui": {
+  "panel_box": {
+   "file": "ui/panel_box.png",
+   "slice": 8
+  },
+  "panel_dark": {
+   "file": "ui/panel_dark.png",
+   "slice": 8
+  },
+  "panel_note": {
+   "file": "ui/panel_note.png",
+   "slice": 8
+  },
+  "btn_yellow": {
+   "file": "ui/btn_yellow.png",
+   "slice": 8
+  },
+  "btn_yellow_down": {
+   "file": "ui/btn_yellow_down.png",
+   "slice": 8
+  },
+  "btn_green": {
+   "file": "ui/btn_green.png",
+   "slice": 8
+  },
+  "btn_green_down": {
+   "file": "ui/btn_green_down.png",
+   "slice": 8
+  },
+  "btn_red": {
+   "file": "ui/btn_red.png",
+   "slice": 8
+  },
+  "btn_red_down": {
+   "file": "ui/btn_red_down.png",
+   "slice": 8
+  },
+  "btn_blue": {
+   "file": "ui/btn_blue.png",
+   "slice": 8
+  },
+  "btn_blue_down": {
+   "file": "ui/btn_blue_down.png",
+   "slice": 8
+  },
+  "tab": {
+   "file": "ui/tab.png",
+   "slice": 8
+  },
+  "tab_on": {
+   "file": "ui/tab_on.png",
+   "slice": 8
+  },
+  "bubble": {
+   "file": "ui/bubble.png",
+   "slice": 5
+  },
+  "bar_bg": {
+   "file": "ui/bar_bg.png",
+   "slice": 2
+  },
+  "bar_fill": "ui/bar_fill.png",
+  "cursor_tile": "ui/cursor_tile.png",
+  "logo": {
+   "file": "ui/logo.png",
+   "w": 180,
+   "h": 56
+  },
+  "appicon": "ui/appicon.png"
+ }
+}

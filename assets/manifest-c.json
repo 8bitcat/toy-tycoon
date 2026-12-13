@@ -1,0 +1,303 @@
+{
+ "toys": {
+  "head_doll": "toys/head_doll.png",
+  "head_baby": "toys/head_baby.png",
+  "head_hero": "toys/head_hero.png",
+  "head_teddy": "toys/head_teddy.png",
+  "head_pony": "toys/head_pony.png",
+  "head_robot": "toys/head_robot.png",
+  "head_monster": "toys/head_monster.png",
+  "head_frog": "toys/head_frog.png",
+  "head_alien": "toys/head_alien.png",
+  "head_owl": "toys/head_owl.png",
+  "head_cat": "toys/head_cat.png",
+  "head_dino": "toys/head_dino.png",
+  "hair_long": "toys/hair_long.png",
+  "hair_curly": "toys/hair_curly.png",
+  "hair_ponytail": "toys/hair_ponytail.png",
+  "hair_short": "toys/hair_short.png",
+  "hair_mohawk": "toys/hair_mohawk.png",
+  "hair_bun": "toys/hair_bun.png",
+  "hat_crown": "toys/hat_crown.png",
+  "hat_knight": "toys/hat_knight.png",
+  "hat_space": "toys/hat_space.png",
+  "hat_cap": "toys/hat_cap.png",
+  "hat_cowboy": "toys/hat_cowboy.png",
+  "hat_pirate": "toys/hat_pirate.png",
+  "hat_wizard": "toys/hat_wizard.png",
+  "body_dress": "toys/body_dress.png",
+  "body_hero": "toys/body_hero.png",
+  "body_plush": "toys/body_plush.png",
+  "body_robot": "toys/body_robot.png",
+  "body_onesie": "toys/body_onesie.png",
+  "body_space": "toys/body_space.png",
+  "body_casual": "toys/body_casual.png",
+  "body_armor": "toys/body_armor.png",
+  "body_ninja": "toys/body_ninja.png",
+  "legs_doll": "toys/legs_doll.png",
+  "legs_hero": "toys/legs_hero.png",
+  "legs_plush": "toys/legs_plush.png",
+  "legs_robot": "toys/legs_robot.png",
+  "legs_wheels": "toys/legs_wheels.png",
+  "legs_tail": "toys/legs_tail.png",
+  "legs_horse": "toys/legs_horse.png",
+  "legs_jeans": "toys/legs_jeans.png",
+  "acc_sword": "toys/acc_sword.png",
+  "acc_shield": "toys/acc_shield.png",
+  "acc_wand": "toys/acc_wand.png",
+  "acc_bag": "toys/acc_bag.png",
+  "acc_raygun": "toys/acc_raygun.png",
+  "acc_mic": "toys/acc_mic.png",
+  "acc_ball": "toys/acc_ball.png",
+  "acc_flower": "toys/acc_flower.png",
+  "acc_book": "toys/acc_book.png",
+  "acc_guitar": "toys/acc_guitar.png",
+  "acc_bottle": "toys/acc_bottle.png",
+  "acc_comb": "toys/acc_comb.png",
+  "car_sedan": {
+   "file": "toys/car_sedan.png",
+   "wheels": [
+    [
+     15,
+     57
+    ],
+    [
+     48,
+     57
+    ]
+   ],
+   "driver": [
+    30,
+    43
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_racer": {
+   "file": "toys/car_racer.png",
+   "wheels": [
+    [
+     14,
+     57
+    ],
+    [
+     49,
+     57
+    ]
+   ],
+   "driver": [
+    28,
+    45
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_truck": {
+   "file": "toys/car_truck.png",
+   "wheels": [
+    [
+     14,
+     57
+    ],
+    [
+     49,
+     57
+    ]
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_bus": {
+   "file": "toys/car_bus.png",
+   "wheels": [
+    [
+     15,
+     57
+    ],
+    [
+     48,
+     57
+    ]
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_train": {
+   "file": "toys/car_train.png",
+   "wheels": [
+    [
+     14,
+     57
+    ],
+    [
+     30,
+     57
+    ],
+    [
+     46,
+     57
+    ]
+   ],
+   "wheel": "wheel_tin"
+  },
+  "car_plane": {
+   "file": "toys/car_plane.png",
+   "wheels": [
+    [
+     38,
+     57
+    ]
+   ],
+   "driver": [
+    30,
+    38
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_rocket": {
+   "file": "toys/car_rocket.png",
+   "wheels": [
+    [
+     18,
+     57
+    ],
+    [
+     44,
+     57
+    ]
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_monster": {
+   "file": "toys/car_monster.png",
+   "wheels": [
+    [
+     16,
+     54
+    ],
+    [
+     47,
+     54
+    ]
+   ],
+   "wheel": "wheel_big"
+  },
+  "car_pram": {
+   "file": "toys/car_pram.png",
+   "wheels": [
+    [
+     18,
+     56
+    ],
+    [
+     42,
+     56
+    ]
+   ],
+   "driver": [
+    36,
+    38
+   ],
+   "wheel": "wheel_spoke"
+  },
+  "car_tractor": {
+   "file": "toys/car_tractor.png",
+   "wheels": [
+    [
+     16,
+     54
+    ],
+    [
+     48,
+     54
+    ]
+   ],
+   "driver": [
+    20,
+    38
+   ],
+   "wheel": "wheel_big"
+  },
+  "car_fire": {
+   "file": "toys/car_fire.png",
+   "wheels": [
+    [
+     15,
+     57
+    ],
+    [
+     48,
+     57
+    ]
+   ],
+   "driver": [
+    44,
+    39
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "car_jeep": {
+   "file": "toys/car_jeep.png",
+   "wheels": [
+    [
+     16,
+     57
+    ],
+    [
+     47,
+     57
+    ]
+   ],
+   "driver": [
+    29,
+    41
+   ],
+   "wheel": "wheel_rubber"
+  },
+  "wheel_wood": "toys/wheel_wood.png",
+  "wheel_tin": "toys/wheel_tin.png",
+  "wheel_rubber": "toys/wheel_rubber.png",
+  "wheel_big": "toys/wheel_big.png",
+  "wheel_spoke": "toys/wheel_spoke.png",
+  "build_house": "toys/build_house.png",
+  "build_castle": "toys/build_castle.png",
+  "build_rocket": "toys/build_rocket.png",
+  "build_car": "toys/build_car.png",
+  "build_robot": "toys/build_robot.png",
+  "build_ship": "toys/build_ship.png",
+  "build_dollhouse": "toys/build_dollhouse.png",
+  "build_city": "toys/build_city.png",
+  "build_dino": "toys/build_dino.png",
+  "bricks_wood": "toys/bricks_wood.png",
+  "bricks_click": "toys/bricks_click.png",
+  "bricks_magnet": "toys/bricks_magnet.png",
+  "gad_yoyo": "toys/gad_yoyo.png",
+  "gad_top": "toys/gad_top.png",
+  "gad_hoop": "toys/gad_hoop.png",
+  "gad_ball": "toys/gad_ball.png",
+  "gad_disc": "toys/gad_disc.png",
+  "gad_cube": "toys/gad_cube.png",
+  "gad_coil": "toys/gad_coil.png",
+  "gad_kite": "toys/gad_kite.png",
+  "gad_jumprope": "toys/gad_jumprope.png",
+  "gad_marbles": "toys/gad_marbles.png",
+  "gad_drawboard": "toys/gad_drawboard.png",
+  "gad_clay": "toys/gad_clay.png",
+  "gad_spinner": "toys/gad_spinner.png",
+  "gad_popit": "toys/gad_popit.png",
+  "gad_slime": "toys/gad_slime.png",
+  "gad_petegg": "toys/gad_petegg.png",
+  "gad_owl": "toys/gad_owl.png",
+  "gad_robodog": "toys/gad_robodog.png",
+  "gad_handheld": "toys/gad_handheld.png",
+  "gad_horse": "toys/gad_horse.png",
+  "gad_duck": "toys/gad_duck.png",
+  "gad_scooter": "toys/gad_scooter.png",
+  "gad_cards": "toys/gad_cards.png",
+  "gad_surprise": "toys/gad_surprise.png",
+  "gad_blindbox": "toys/gad_blindbox.png",
+  "gad_rock": "toys/gad_rock.png",
+  "gad_memory": "toys/gad_memory.png",
+  "gad_loom": "toys/gad_loom.png",
+  "gad_skates": "toys/gad_skates.png",
+  "gad_drum": "toys/gad_drum.png",
+  "gad_xylophone": "toys/gad_xylophone.png",
+  "gad_tea": "toys/gad_tea.png"
+ }
+}

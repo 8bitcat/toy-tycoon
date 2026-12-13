@@ -12,14 +12,14 @@ fs.mkdirSync(path.dirname(UT), { recursive: true });
 const srv = await startServer(PORT);
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 736, height: 414 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true });
-  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('cafetycoon.lang', 'en'); } catch { /* */ } });
+  const page = await browser.newPage({ viewport: { width: 736, height: 414 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, locale: 'en-US' });
+  await page.addInitScript(() => { try { localStorage.clear(); localStorage.setItem('toytycoon.lang', 'en'); } catch { /* */ } });
   await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
   await page.goto(`http://127.0.0.1:${PORT}/index.html?testkop=1`);
-  await page.waitForFunction(() => window.__pp?.scene?.name === 'start');
-  // ett spel på gång (kassan syns i butiken), sedan butiken från kvällsmenyn
-  await page.evaluate(() => { const G = window.__pp.G; G.newGame(); G.save.phase = 'evening'; G.save.day = 4; G.save.cash = 1460; G.goto('evening'); G.butik.show('kvall'); });
-  await page.waitForTimeout(600);
+  await page.waitForFunction(() => window.__st?.scene === 'start');
+  // ett spel på gång bakom butiken
+  await page.evaluate(() => { const G = window.__st.G; G.persist = () => {}; G.playLevel(0, true); G.game.st.toast = null; G.openShop(); });
+  await page.waitForTimeout(800);
   await page.screenshot({ path: UT, type: 'jpeg', quality: 92 });
   console.log('✓', UT);
 } finally { await browser.close(); srv.close?.(); }
