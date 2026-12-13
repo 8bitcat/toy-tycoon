@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Lägger upp Cafe Tycoon som SwiftPM-projekt för xtool i WSL
+# Lägger upp Toy Tycoon som SwiftPM-projekt för xtool i WSL
 # (~/xt/<APPNAMN>, se variant.sh). Mallen är ios-linux/mall/ (@BUNDLE@, @APPNAMN@ … byts här).
 # Före: på Windows i repot  cd app && npm ci && node build.mjs && npx cap sync ios
 # (bygg.sh gör allt i ordning).
-#   bash ios-linux/forbered.sh <version> <byggnummer> [cafetycoon]      (t.ex. 1.0 1)
+#   bash ios-linux/forbered.sh <version> <byggnummer> [toytycoon]      (t.ex. 1.0 1)
 set -euo pipefail
 VERSION=${1:?version}
 BUILD=${2:?byggnummer}
 HAR=$(cd "$(dirname "$0")" && pwd)
-. "$HAR/variant.sh" "${3:-cafetycoon}"
+. "$HAR/variant.sh" "${3:-toytycoon}"
 REPO=$(cd "$HAR/.." && pwd)
 APP="$REPO/app"
 UT="${UT:-$HOME/xt/$APPNAMN}"

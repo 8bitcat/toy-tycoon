@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # Gör xtools .app till en App Store-ipa: asset-katalog (accord i stället för actool), Info.plist-nycklar som Xcode
 # sätter (DT*), App Store-profil, entitlements och signering med distributionscertifikatet (rcodesign).
-#   bash ios-linux/paketera.sh <signmapp med cert.der + profil.mobileprovision> <privat nyckel (PEM)> [cafetycoon]
-# Skriver ~/xt/ut/<APPNAMN>.ipa (variant.sh; CafeTycoon). Nyckeln läses bara av rcodesign,
+#   bash ios-linux/paketera.sh <signmapp med cert.der + profil.mobileprovision> <privat nyckel (PEM)> [toytycoon]
+# Skriver ~/xt/ut/<APPNAMN>.ipa (variant.sh; ToyTycoon). Nyckeln läses bara av rcodesign,
 # skrivs aldrig ut eller kopieras. accord och rcodesign ligger i ~/bin (PATH via env.sh).
 set -euo pipefail
 SIGN=${1:?signmapp}
 NYCKEL=${2:?nyckel}
 HAR=$(cd "$(dirname "$0")" && pwd)
-. "$HAR/variant.sh" "${3:-cafetycoon}"
+. "$HAR/variant.sh" "${3:-toytycoon}"
 REPO=$(cd "$HAR/.." && pwd)
 PROJ="${PROJ:-$HOME/xt/$APPNAMN}"
 UT="${UTMAPP:-$HOME/xt/ut-$APPNAMN}"  # en utmapp per app (två byggen samtidigt)
@@ -79,8 +79,10 @@ ent.update({
     'get-task-allow': False,
     'beta-reports-active': True,
 })
-for k in ent:
-    if k not in pe: print('VARNING: profilen tillåter inte', k)
+saknas = [k for k in ent if k not in pe]
+if saknas:  # ITMS-90163 (School Tycoon 13 dec): stoppa här i stället för att Apple avvisar bygget
+    sys.exit('STOPP: profilen tillåter inte ' + ', '.join(saknas) + ' – slå på kapabiliteten på app-id:t och skapa om profilen '
+             '(aps-environment = PUSH_NOTIFICATIONS), eller ta bort nyckeln ur App.entitlements. Se APPLE-FEL.md.')
 plistlib.dump(ent, open(sys.argv[3], 'wb'), fmt=plistlib.FMT_XML)
 print('entitlements:', sorted(ent), 'team', team, 'profil', prof['Name'])
 PY

@@ -1,6 +1,6 @@
-// Cafe Tycoon – servern (Cloudflare Worker + en SQLite-Durable Object + en cron, gratisnivån).
+// Toy Tycoon – servern (Cloudflare Worker + en SQLite-Durable Object + larm varje timme, gratisnivån).
 // Den gör en sak: kommer-tillbaka-push. Spelet (js/notify.js) skickar telefonens pushkod hit vid start och varje
-// gång appen kommer fram. Har en telefon inte hörts av på 6 dagar skickas «Gästerna saknar ditt kaffe» – högst
+// gång appen kommer fram. Har en telefon inte hörts av på 6 dagar skickas «Leksaksföretaget väntar på dig» – högst
 // var 4:e dag, bara 17–19 i telefonens egen tid (aldrig 21–08), och inget alls efter 3 veckor. Inget konto, inget
 // namn: bara pushkoden, språket, tidszonen och när appen senast öppnades.
 //
@@ -21,8 +21,8 @@ const H = 3600e3, DAG = 24 * H;
 const TYST = 6 * DAG, MELLAN = 4 * DAG, SLUTA = 21 * DAG;
 
 const TEXT = {
-  sv: 'Gästerna saknar ditt kaffe. Öppna kaféet en dag till! ☕',
-  en: 'The guests miss your coffee. Open the café for another day! ☕',
+  sv: 'Leksaksföretaget väntar på dig. Kom och ta fram nästa succé! 🧸',
+  en: 'Your toy company is waiting. Come back and invent the next hit! 🧸',
 };
 // telefonens lokala timme: tz = Date.getTimezoneOffset() (minuter, UTC − lokal)
 const lokalTimme = (nu, tz) => new Date(nu - (tz || 0) * 60000).getUTCHours();
@@ -50,7 +50,7 @@ async function skickaPush(env, token, body) {
       authorization: `bearer ${await apnsJwt(env)}`, 'apns-topic': env.TOPIC, 'apns-push-type': 'alert', 'apns-priority': '5',
       'apns-expiration': String(Math.floor(Date.now() / 1000) + 6 * 3600), 'apns-collapse-id': 'tillbaka', 'content-type': 'application/json',
     },
-    body: JSON.stringify({ aps: { alert: { title: 'Cafe Tycoon', body }, sound: 'default' }, typ: 'tillbaka' }),
+    body: JSON.stringify({ aps: { alert: { title: 'Toy Tycoon', body }, sound: 'default' }, typ: 'tillbaka' }),
   });
   if (r.status === 200) return { status: 200 };
   const f = await r.json().catch(() => ({}));
@@ -58,9 +58,9 @@ async function skickaPush(env, token, body) {
 }
 const borta = (r) => r.status === 410 || /BadDeviceToken|DeviceTokenNotForTopic|Unregistered/.test(r.reason || '');
 
+const TIMME = 3600 * 1000;
 const hubOf = (env) => env.HUB.get(env.HUB.idFromName('hub'));
-async function tillbaka(env, nu = Date.now()) {
-  const hub = hubOf(env);
+async function tillbaka(env, nu = Date.now(), hub = hubOf(env)) {
   const lista = await hub.plan(nu);
   const res = await Promise.all(lista.map((p) => skickaPush(env, p.token, TEXT[p.lang] || TEXT.en).catch((e) => ({ status: 0, reason: String(e) }))));
   await hub.skickat(lista.filter((p, i) => res[i].status === 200).map((p) => p.token), nu);
@@ -73,7 +73,7 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (req.method === 'OPTIONS') return new Response(null, { headers: CORS });
-    if (req.method === 'GET' && url.pathname === '/') return svar({ ok: true, tjanst: 'Cafe Tycoon', koder: await hubOf(env).antal() });
+    if (req.method === 'GET' && url.pathname === '/') return svar({ ok: true, tjanst: 'Toy Tycoon', koder: await hubOf(env).antal() });
     if (req.method !== 'POST') return svar({ ok: false, fel: 'bara POST' }, 405);
     let d;
     try { d = await req.json(); } catch { return svar({ ok: false, fel: 'trasig JSON' }, 400); }
@@ -114,8 +114,15 @@ export class Hub extends DurableObject {
     this.sql.exec(`CREATE TABLE IF NOT EXISTS koder (token TEXT PRIMARY KEY, lang TEXT NOT NULL, tz INTEGER NOT NULL, sedd INTEGER NOT NULL, skickat INTEGER);
       CREATE INDEX IF NOT EXISTS koder_sedd ON koder (sedd);`);
   }
+  async alarm() {
+    try { await tillbaka(this.env, Date.now(), this); }
+    finally { if (this.antal() > 0) await this.ctx.storage.setAlarm(Date.now() + TIMME); }
+  }
   antal() { return this.sql.exec('SELECT COUNT(*) AS n FROM koder').one().n; }
-  spara(token, lang, tz, nu) {
+  async spara(token, lang, tz, nu) {
+    // Kontots fem gratis cron-triggers är slut (Cloudflare 10072, 13 dec), så hubben väcker sig själv med ett
+    // Durable Object-larm varje timme i stället – gratis och utan cron. Larmet sätts när första koden kommer.
+    if ((await this.ctx.storage.getAlarm()) == null) await this.ctx.storage.setAlarm(Date.now() + TIMME);
     this.sql.exec(`INSERT INTO koder (token, lang, tz, sedd) VALUES (?, ?, ?, ?)
       ON CONFLICT(token) DO UPDATE SET lang = excluded.lang, tz = excluded.tz, sedd = excluded.sedd`, token, lang, tz, nu);
   }
