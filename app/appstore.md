@@ -1,58 +1,48 @@
-# Cafe Tycoon – App Store-texter (svenska)
+# Toy Tycoon – App Store-texter (svenska)
 
-Läses av `node app/tools/asc-app.mjs info|version` (kodblocken under de fetstilta rubrikerna). Granskningsanteckningen
-(Notes) och copyright tas från appstore-en.md.
+Läses av `node app/tools/asc-app.mjs info|version` (kodblocken under de fetstilta rubrikerna).
+Utkast 2026-12-13 från KONCEPT.md v2.
 
 **Name**
 ```
-Cafe Tycoon
+Toy Tycoon
 ```
 
 **Subtitle**
 ```
-Brygg kaffe och driv ditt kafé
+Leksaker från 1950 till i dag
 ```
 
 **Promotional Text**
 ```
-Börja i en liten kaffelucka och gör varje kopp själv. Designa egna drycker, håll gästerna nöjda och väx till ett riktigt hörnkafé med kassör.
+Året är 1950. Bygg ditt leksaksföretag rum för rum, forska fram nya delar i labbet och rita leksakerna del för del. Träffa tidsandan så blir din leksak årets julklapp!
 ```
 
 **Description**
 ```
-Cafe Tycoon är ett mysigt kaféspel i pixelgrafik. Du hyr en liten kaffelucka i ett trapphus, med en gammal espressomaskin där bara ena gruppen fungerar – och gör varenda kopp själv.
+Toy Tycoon är ett livligt leksaksföretag i pixelgrafik. Du börjar 1950 i ett tomt fabrikshus vid järnvägen – bygg det rum för rum, anställ personalen och uppfinn leksakerna under sju decennier.
 
-GÖR VARJE KOPP STEG FÖR STEG
-Mala bönorna, brygg espresso, ånga mjölken, lägg i sirap och avsluta med lattekonst, vispgrädde eller kanel. Varm choklad och te också. Varje gäst visar sin beställning i en pratbubbla – en del vill ha en kanelbulle ur montern också. Snabb och rätt service ger dricks.
+BYGG ETT LIVLIGT LEKSAKSFÖRETAG
+Designstudio, forskningslabb, prototypverkstad, lekrum, fabriksgolv, lager, marknadsavdelning, personalrum och ditt eget kontor. Personalen kommer på morgonen och går hem på kvällen, testbarn kommer med sina föräldrar, lastbilen hämtar lådor vid lagret och maskinerna smattrar.
 
-DESIGNA EGNA DRYCKER
-Välj bas, mjölk, sirap och topping, döp drycken och sätt priset. Smakprofilen visar hur söt, besk, krämig, kryddig och lyxig den är, och studenter, kontorsfolk, familjer och pensionärer ger den var sitt betyg. Kör en provsmakning med tre gäster innan den hamnar på tavlan.
+RITA LEKSAKER DEL FÖR DEL
+Figurer, fordon, byggsatser och prylar – välj huvud, kropp, ben, hår, tillbehör, hjul, motor, material, färger, mönster och förpackning. Varje val ändrar bilden, styckkostnaden och vad varje köpargrupp tycker. Blanda delar mellan familjerna när labbet har forskat fram det: ett dockhuvud på en äventyrshjälte, eller en förare i racerbilen.
 
-DRIV KAFÉET PÅ KVÄLLEN
-Efter stängning ser du dagens gäster, dricks, kostnader, vinst och ett betyg i stjärnor. Fyll på hos grossisten och bageriet, ändra menyn och planera nästa dag.
+ÅRET STYR ALLT
+Varje del, material och funktion har ett uppfinningsår, och barnen förväntar sig årets teknik. Klassiska leksakstyper dyker upp genom historien – klickklossar, modedockor, vridkuber, bilrobotar, fickdjur, fingersnurror – och du släpper dem under egna namn. Släpp i rätt år så blir det en tidsandeträff.
 
-FRÅN KAFFELUCKA TILL HÖRNKAFÉ
-Alla börjar själva. Spara ihop pengar och tillräckligt många nöjda gäster för att flytta till Hörnkaféet: stora fönster, växter, tre platser vid disken, två espressogrupper, sirap, grädde och tårtor. När kassan och gästerna räcker anställer du en kassör som sköter montern och tar betalt medan du gör drycker. Nästa mål syns alltid högst upp på skärmen.
+FORSKA, TESTA OCH SÄLJ
+Labbet låser upp delar, maskiner och delbyten. Prototypverkstaden och lekrummet putsar leksaken före lanseringen. Försäljningen rullar in varje månad, och december är julhandeln – blir din leksak årets julklapp?
 
 VARJE DAG
-Hämta dagens belöning, håll sviten vid liv och få en påminnelse när kaféet väntar (bara om du vill).
+Hämta dagens gåva, håll sviten vid liv och få en påminnelse när fabriken väntar (bara om du vill).
 
-Inget konto och ingen reklam. Frivilliga engångsköp – allt går att nå utan att betala. På svenska och engelska.
+Inget konto och ingen reklam. Frivilliga engångsköp – allt går att nå utan att betala. Svenska och engelska.
 
 Gjort av 8bitcat.
 ```
 
 **Keywords**
 ```
-kaffe,barista,espresso,latte,kafé,fika,laga mat,restaurang,simulator,företag,butik,retro,pixel,mys
-```
-
-**Support URL**
-```
-https://8bitcat.github.io/cafe-tycoon/privacy.html
-```
-
-**Marketing URL**
-```
-https://8bitcat.github.io/cafe-tycoon/
+leksaker,leksak,fabrik,företag,uppfinnare,designer,management,simulator,affär,pixel,retro,bygga,labb
 ```

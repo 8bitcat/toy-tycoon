@@ -17,7 +17,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6846571408';   // Toy Tycoon
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // butiken i spelet, iPhone 2208×1242 (tools/iap-bild.mjs)
-const REVIEW = 'Open the shop with SHOP on the start screen, or the bag button at the top right during the game. Everything: Starter Pack + Gourmet Syrup + More Menu Slots in one purchase. Starter Pack: 1,500 kr in-game cash + a golden cup that stands on the counter (cosmetic). Gourmet Syrup: gingerbread syrup in the drink designer and at the wholesaler (from the Corner Cafe). More Menu Slots: +2 drinks on the menu in every cafe. Cash bags add in-game cash (kr) to the current game. Non-consumables can be restored with RESTORE PURCHASES at the bottom of the shop. Everything in the game can also be reached without buying. No account needed.';
+const REVIEW = 'Open the shop with SHOP on the start screen, or the bag button at the top right during the game. Everything: Starter Pack + Research Grant + Top Candidates in one purchase. Starter Pack: 15,000 kr in-game cash + the Golden Teddy statue in the office (cosmetic). Research Grant: the research lab works 50 % faster. Top Candidates: the job applicants always include one with five stars. Cash boxes add in-game cash (kr) to the current game. Non-consumables can be restored with RESTORE PURCHASES at the bottom of the shop. Everything in the game can also be reached without buying. No account needed.';
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -44,19 +44,19 @@ const tyst404 = (pr) => pr.catch((e) => { if (e.status === 404) return null; thr
 const PFX = 'io.eightbitcat.toytycoon.';
 const PRODUKTER = [
   { sku: PFX + 'allt', typ: 'NON_CONSUMABLE', usd: 3.99, loc: {
-    'en-US': ['Everything', 'Starter Pack, gourmet syrup, +2 menu slots'], sv: ['Allt', 'Startpaketet, gourmetsirap, +2 menyplatser'] } },
+    'en-US': ['Everything', 'Starter Pack, research grant, top hires'], sv: ['Allt', 'Startpaket, forskningsbidrag, toppkandidater'] } },
   { sku: PFX + 'starter', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
-    'en-US': ['Starter Pack', '1,500 kr cash and a golden cup'], sv: ['Startpaketet', '1 500 kr i kassan och en guldkopp'] } },
-  { sku: PFX + 'gourmet', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
-    'en-US': ['Gourmet Syrup', 'Gingerbread syrup for your drinks'], sv: ['Gourmetsirap', 'Pepparkakssirap till dina drycker'] } },
-  { sku: PFX + 'menu', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
-    'en-US': ['More Menu Slots', '+2 drinks on the menu in every cafe'], sv: ['Fler menyplatser', '+2 drycker på menyn i varje kafé'] } },
+    'en-US': ['Starter Pack', '15,000 kr and the Golden Teddy'], sv: ['Startpaketet', '15 000 kr och Guldnallen'] } },
+  { sku: PFX + 'research', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
+    'en-US': ['Research Grant', 'Your lab researches 50 % faster'], sv: ['Forskningsbidraget', 'Labbet forskar 50 % snabbare'] } },
+  { sku: PFX + 'recruit', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
+    'en-US': ['Top Candidates', 'Always a 5-star applicant to hire'], sv: ['Toppkandidater', 'Alltid en sökande med fem stjärnor'] } },
   { sku: PFX + 'kassa1', typ: 'CONSUMABLE', usd: 1.99, loc: {
-    'en-US': ['Small Cash Bag', '1,000 kr in your cafe till'], sv: ['Liten kassapåse', '1 000 kr i kaféets kassa'] } },
+    'en-US': ['Small Cash Box', '10,000 kr for your toy company'], sv: ['Liten kassa', '10 000 kr till leksaksföretaget'] } },
   { sku: PFX + 'kassa2', typ: 'CONSUMABLE', usd: 3.99, loc: {
-    'en-US': ['Cash Bag', '2,500 kr in your cafe till'], sv: ['Kassapåse', '2 500 kr i kaféets kassa'] } },
+    'en-US': ['Cash Box', '25,000 kr for your toy company'], sv: ['Kassa', '25 000 kr till leksaksföretaget'] } },
   { sku: PFX + 'kassa3', typ: 'CONSUMABLE', usd: 9.99, loc: {
-    'en-US': ['The Safe', '8,000 kr in your cafe till'], sv: ['Kassaskåpet', '8 000 kr i kaféets kassa'] } },
+    'en-US': ['The Vault', '80,000 kr for your toy company'], sv: ['Kassavalvet', '80 000 kr till leksaksföretaget'] } },
 ];
 for (const P of PRODUKTER) {
   P.namn = P.loc['en-US'][0];   // referensnamnet i App Store Connect
