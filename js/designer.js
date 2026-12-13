@@ -2,6 +2,7 @@
 // hår, kropp … färg, förpackning, namn och pris) och se leksaken växa fram i förhandsvisningen. Delar som inte finns
 // än (året), inte är forskade, inte passar stommen (delbyte) eller är en klassikers ritning visas låsta med skälet.
 // Spelet står still medan designern är öppen.
+import { guide } from './guide.js';
 import { LINES, LINE_ORDER, LISTS, AUD, CLASSICS, COLORS, SKINS, HAIRC, PATTERNS, partOf } from './toys.js';
 import {
   lockOf, colorOk, driverOk, stepList, newDesign, applyTemplate, fixFamily, unitCost, fairPrice, nicePrice, appeal,
@@ -105,13 +106,14 @@ export function makeDesigner(G, sim, opt = {}) {
       text(c, t(Li.name), x + cw / 2, y + 70, { big: true, align: 'center' });
       para(c, t(Li.desc), x + 4, y + 81, cw - 8, { color: C.ink2, lh: 6 });
       ui.hit(x, y, cw, ch, () => { start(line); play('tap'); });
+      if (i === 0) guide.mark('d:line0', x, y, cw, ch);
     });
     // ritningar
     const bps = LINE_ORDER.flatMap((l) => blueprints(l));
     const y0 = 26 + ch + 8;
     text(c, t('Ritningar från labbet'), L0, y0, { big: true, color: C.gold });
     if (!bps.length) { text(c, t('Forska fram en klassikers ritning i labbet – då kan du göra den här direkt.'), L0, y0 + 12, { color: C.chalkDim }); return; }
-    const bw = 96, cols = Math.max(1, Math.floor((R0 - L0 + 4) / (bw + 4)));
+    const cols = Math.max(1, Math.min(6, Math.floor((R0 - L0 + 4) / 124))), bw = Math.floor((R0 - L0 + 4) / cols) - 4;   // bredare kort: engelskan klipptes
     bps.slice(0, cols * 2).forEach((cl, i) => {
       const x = L0 + (i % cols) * (bw + 4), y = y0 + 10 + Math.floor(i / cols) * 34;
       const isHot = hot(cl);
@@ -120,7 +122,7 @@ export function makeDesigner(G, sim, opt = {}) {
       const demo = newDesign(S, cl.line, tpl);
       drawToy(c, demo, x + 14, y + 31, 0.4);
       text(c, fit(t(cl.name), bw - 30), x + 28, y + 5, { color: C.ink });
-      text(c, isHot ? t('Tidsandan nu!') : S.year < cl.y ? t('Tidsandan {0}', cl.y) : t('Tidsandan har gått'), x + 28, y + 15, { color: isHot ? '#a8323a' : C.ink2 });
+      text(c, fit(isHot ? t('Tidsandan nu!') : S.year < cl.y ? t('Tidsandan {0}', cl.y) : t('Tidsandan har gått'), bw - 30), x + 28, y + 15, { color: isHot ? '#a8323a' : C.ink2 });
       ui.hit(x, y, bw, 32, () => { start(cl.line, tpl, t(cl.name)); play('tap'); });
     });
   }
@@ -153,9 +155,10 @@ export function makeDesigner(G, sim, opt = {}) {
     nine(c, 'panel_box', x, y, w, h, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, '#fbf2dc', C.ink));
     // en liten scen: hylla och skugga
     c.fillStyle = '#e8d6b0'; c.fillRect(x + 4, y + 108, w - 8, 6); c.fillStyle = '#c9a46a'; c.fillRect(x + 4, y + 114, w - 8, 2);
-    if (cur()?.id === 'pack') drawPack(c, d, x + (w >> 1) - 40, y + 6, 80, 104);
-    drawToy(c, d, x + (w >> 1), y + 112, cur()?.id === 'pack' ? 1 : 1.5);
-    text(c, fit(d.name, w - 8), x + (w >> 1), y + 3, { big: true, align: 'center' });
+    // förpackningen ritas med leksaken i (plast framför); under rubriken, så att de inte krockar
+    if (cur()?.id === 'pack') drawPack(c, d, x + (w >> 1) - 42, y + 14, 84, 96);
+    else drawToy(c, d, x + (w >> 1), y + 112, 1.5);
+    text(c, fit(d.name, w - 8, true), x + (w >> 1), y + 3, { big: true, align: 'center' });
     let yy = y + 120;
     const cost = unitCost(d, S.year);
     text(c, t('Tillverkning {0} kr/st', cost), x + 5, yy, { color: C.ink }); yy += 9;
@@ -188,6 +191,7 @@ export function makeDesigner(G, sim, opt = {}) {
     // bläddra
     const last = ds.step >= steps().length - 1;
     if (ds.step > 0) button(c, x + 4, y + h - 21, 60, 18, t('Förra'), () => { ds.step--; ui.resetScroll('dsgn-opts'); }, { color: 'yellow', big: false });
+    if (!last) guide.mark('d:next', x + w - 76, y + h - 21, 72, 18);
     if (!last) button(c, x + w - 76, y + h - 21, 72, 18, t('Nästa >'), () => { ds.step++; ui.resetScroll('dsgn-opts'); }, { color: 'green', big: false });
   }
   function drawGrid(c, r, s) {
@@ -216,7 +220,10 @@ export function makeDesigner(G, sim, opt = {}) {
         c.globalAlpha = 1;
         text(c, fit(t(p.name), cw - 4), cx + cw / 2, cy + ch - 8, { align: 'center', color: lock ? C.grey : C.ink });
       } else {
-        text(c, fit(t(p.name), cw - 8), cx + 4, cy + 4, { big: true, color: lock ? C.grey : C.ink });
+        // årtals-/låsbrickan uppe till vänster: namnet börjar efter den (förut ritades brickan över början av namnet)
+        const badge = lock ? t(LOCK_TEXT[lock](p)) : p.y >= S.year - 1 && p.y > 1900 ? t('NY') : '';
+        const nx = badge ? tw(badge) + 8 : 4, nr = lock ? 20 : 4;
+        text(c, fit(t(p.name), cw - nx - nr, true), cx + nx, cy + 4, { big: true, color: lock ? C.grey : C.ink });
         const extra = p.mul ? `×${p.mul}` : p.c ? `+${Math.round(p.c)} kr` : '';
         const ap = p.a ? ` ${'♥'.repeat(Math.max(0, Math.round((p.a[0] + p.a[1] + p.a[2] + p.a[3]) / 4)))}` : '';
         text(c, fit(`${extra}${p.tier != null ? ' · ' + t('nivå {0}', p.tier) : ''}${p.need ? ' · ' + t({ saw: 'sågbänk', sew: 'symaskin', press: 'plåtpress', mold: 'formspruta' }[p.need]) : ''}${ap}`, cw - 8), cx + 4, cy + 17, { color: C.ink2 });
@@ -278,7 +285,7 @@ export function makeDesigner(G, sim, opt = {}) {
     let y = r.y + 2;
     text(c, t('Namn'), r.x, y + 4, { color: C.ink });
     box(c, r.x + 34, y, r.w - 34 - 58, 14, '#fffaf0', C.ink);
-    text(c, fit(d.name, r.w - 100), r.x + 38, y + 4, { big: true });
+    text(c, fit(d.name, r.w - 100, true), r.x + 38, y + 4, { big: true });
     ui.hit(r.x + 34, y, r.w - 92, 14, () => {
       const n = typeof window !== 'undefined' && window.prompt ? window.prompt(t('Vad ska leksaken heta?'), d.name) : null;
       if (n && n.trim()) d.name = n.trim().slice(0, 24);
@@ -301,6 +308,7 @@ export function makeDesigner(G, sim, opt = {}) {
     text(c, t('Ungefär {0} + {1} månader med din personal', dd ?? '?', pd ?? '?'), r.x, y, { color: dd ? C.ink2 : C.red }); y += 12;
     const busy = S.projects.filter((p) => p.stage === 'design').length;
     if (busy) { text(c, t('{0} leksak(er) ritas redan – den här ställer sig i kö.', busy), r.x, y, { color: '#a8323a' }); y += 10; }
+    guide.mark('d:start', r.x + r.w - 150, r.y + r.h - 26, 150, 24);
     button(c, r.x + r.w - 150, r.y + r.h - 26, 150, 24, t('Starta ({0} kr)', fmt(devCost)), () => {
       if (!d.name.trim()) d.name = randomName(d.line);
       if (opt.onStart?.(d)) sim.paused = wasPaused;

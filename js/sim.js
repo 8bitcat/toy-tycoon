@@ -12,7 +12,7 @@ import { rating, classicHit, designNeed, protoNeed, testNeed, unitCost, fairPric
 import { makeLife } from './life.js';
 import { makeEvents } from './events.js';
 import {
-  makeWorld, serializeWorld, idx, inBuilding, inMap, findPath, roomsOf, randomCorridor, walkableBase, canStep, truckSpot,
+  makeWorld, serializeWorld, idx, inBuilding, inMap, findPath, roomsOf, randomCorridor, walkableBase, canStep, truckSpot, roomAt,
 } from './world.js';
 
 const WALK = 0.62;          // rutor per spelminut
@@ -421,13 +421,20 @@ export function makeSim(S, hooks = {}) {
     if (per.kind === 'home' && (S.min > DAY_END + 50 || ![...sim.agents.values()].length)) endDay();
   };
 
+  let srNow = 0;
   function tickAgents(dm, per) {
+    srNow = sim.staffRoomScore();
+    tickSocial(dm);
     for (const a of [...sim.agents.values()]) {
       if (a.kind === 'p') {
         const p = a.ref;
         p.toilet = (p.toilet || 0) + dm * 0.0012;
         if (a.goal === 'toilet' && !a.path) p.toilet = 0;
         const working = a.goal === 'work' && !a.path && atSpot(a);
+        // stress: växer av arbete (dubbelt utan personalrum), sjunker på rasten – mer ju bättre personalrummet är
+        if (working || a.goal === 'clean') p.stress = clamp((p.stress || 0) + dm * 0.0006 * (srNow < 0 ? 1.7 : 1) * (p.trait === 'lugn' ? 0.6 : p.trait === 'glad' ? 0.8 : 1), 0, 1);
+        else if (a.goal === 'rest' && !a.path) p.stress = clamp((p.stress || 0) - dm * (0.003 + Math.max(0, srNow) * 0.0018), 0, 1);
+        else if (!a.path && per.kind !== 'work') p.stress = clamp((p.stress || 0) - dm * 0.0005, 0, 1);
         if (a.goal === 'rest' && !a.path) p.energy = clamp(p.energy + dm * (0.006 + coffee() * 0.003), 0, 1);
         else if (working || a.goal === 'clean') p.energy = clamp(p.energy - dm * 0.0010 * (1 - fx(p, 'energy')) * (1 - Math.min(0.3, sim.comfort() * 0.03)), 0, 1);
         // fabriken sprider spån
@@ -476,10 +483,69 @@ export function makeSim(S, hooks = {}) {
     return clamp(d / n * 1.2 - w.litter.size / n * 2 + (roomsOf(w, 'toilet').length ? 0 : -4) + (roomsOf(w, 'staff').length ? 1 : -3), -6, 10);
   };
 
+  // ---------- stress, känslor och kompisar ----------
+  // Carl 13 dec: «de som jobbar i fabriken har känslor, kan bråka, bli kompisar, att de behöver ett personalrum, om deras
+  // stress blir för hög … ska de säga det och morra». p.stress 0–1 (växer av arbete, sjunker på rasten och över natten).
+  // S.rel['<id>-<id>']: −1 ovänner … +1 kompisar. Pratbubblorna ritas i life.js (chat).
+  if (!S.rel) S.rel = {};
+  const relKey = (a, b) => (a < b ? `${a}-${b}` : `${b}-${a}`);
+  sim.rel = (p, q) => S.rel[relKey(p.id, q.id)] || 0;
+  const bumpRel = (p, q, d) => { const k = relKey(p.id, q.id); S.rel[k] = clamp((S.rel[k] || 0) + d, -1, 1); return S.rel[k]; };
+  // vännerna och ovännerna (för personalkortet): [{ p, v }] sorterat, starkast först
+  sim.relations = (p) => S.staff.filter((q) => q !== p).map((q) => ({ p: q, v: sim.rel(p, q) })).filter((x) => Math.abs(x.v) >= 0.5).sort((a, b) => Math.abs(b.v) - Math.abs(a.v));
+  // personalrummet: kaffe, snacks, spel (biljard/fotbollsspel), tv med soffa eller stolar → 0–4. −1: inget personalrum.
+  sim.staffKeys = new Set();
+  sim.staffRoomScore = () => {
+    const rooms = roomsOf(w, 'staff');
+    if (!rooms.length) { sim.staffKeys = new Set(); return -1; }
+    const ids = new Set(rooms.map((r) => r.id)), k = new Set();
+    for (const o of w.objs.values()) if (ids.has(o.room)) k.add(o.key);
+    sim.staffKeys = k;
+    const seat = k.has('sofa_staff') || k.has('staff_table') || k.has('armchair') || k.has('beanbag');
+    return (k.has('coffee_machine') ? 1 : 0) + (k.has('vending') ? 1 : 0) + (k.has('billiard') || k.has('foosball') ? 1 : 0) + (k.has('tv_set') && seat ? 1 : 0);
+  };
+  sim.tvWorks = () => sim.staffKeys.has('tv_set') && ['sofa_staff', 'staff_table', 'armchair', 'beanbag'].some((x) => sim.staffKeys.has(x));
+  const first = (p) => p.name.split(' ')[0];
+  let socialT = 0;
+  function tickSocial(dm) {
+    socialT += dm;
+    if (socialT < 15) return;
+    socialT = 0;
+    const list = [...sim.agents.values()].filter((a) => a.kind === 'p' && !a.path && (a.goal === 'rest' || a.goal === 'work'));
+    const roomOf = (a) => roomAt(w, Math.round(a.x), Math.round(a.y));
+    for (const a of list) a.ref.mates = 0;
+    const busy = new Set();
+    for (let i = 0; i < list.length; i++) for (let j = i + 1; j < list.length; j++) {
+      const a = list[i], b = list[j], ra = roomOf(a);
+      if (!ra || ra !== roomOf(b)) continue;
+      const pa = a.ref, pb = b.ref, r = sim.rel(pa, pb);
+      // kompisar i samma rum jobbar lite bättre, ovänner lite sämre
+      if (a.goal === 'work' && b.goal === 'work') { const m = r >= 0.5 ? 0.05 : r <= -0.5 ? -0.05 : 0; pa.mates += m; pb.mates += m; }
+      if (busy.has(a.id) || busy.has(b.id) || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 5) continue;
+      const resting = a.goal === 'rest' && b.goal === 'rest';
+      if (rnd() > (resting ? 0.35 : 0.05)) continue;
+      busy.add(a.id); busy.add(b.id);
+      const sa = pa.stress || 0, sb = pb.stress || 0;
+      const pFight = clamp((sa + sb) / 2 - 0.45 + (r < -0.3 ? 0.25 : 0) - (r > 0.5 ? 0.3 : 0) + (srNow < 0 ? 0.1 : 0), 0, 0.8) * (resting ? 0.6 : 1);
+      if (rnd() < pFight) {
+        const v = bumpRel(pa, pb, -0.18);
+        pa.stress = clamp(sa + 0.05, 0, 1); pb.stress = clamp(sb + 0.05, 0, 1);
+        sim.life?.chat(a, b, 'fight', v);
+        if (v <= -0.5 && r > -0.5) say(sim.T('{0} och {1} har blivit osams! Ett bättre personalrum lugnar.', first(pa), first(pb)), 'warn', [a.x, a.y]);
+      } else {
+        const v = bumpRel(pa, pb, resting ? 0.12 : 0.05);
+        pa.stress = clamp(sa - 0.03, 0, 1); pb.stress = clamp(sb - 0.03, 0, 1);
+        sim.life?.chat(a, b, 'friend', v);
+        if (v >= 0.5 && r < 0.5) say(sim.T('{0} och {1} har blivit kompisar!', first(pa), first(pb)), 'good', [a.x, a.y]);
+      }
+    }
+  }
+
   // ---------- arbetet: design, prototyp, forskning, fabrik ----------
   // den som sitter på sin arbetsplats och arbetar → poäng per spelminut
   const workingAgents = (role) => [...sim.agents.values()].filter((a) => a.kind === 'p' && a.ref.role === role && a.goal === 'work' && !a.path && atSpot(a));
-  const workRate = (p) => (0.55 + p.skill * 0.18) * (1 + fx(p, 'speed')) * (p.energy < 0.3 ? 0.7 : 1) * (1 + Math.max(-0.1, Math.min(0.1, sim.comfort() * 0.012)));
+  const stressFx = (p) => ((p.stress || 0) > 0.9 ? 0.75 : (p.stress || 0) > 0.7 ? 0.88 : 1) * (1 + Math.max(-0.1, Math.min(0.1, p.mates || 0)));
+  const workRate = (p) => (0.55 + p.skill * 0.18) * (1 + fx(p, 'speed')) * (p.energy < 0.3 ? 0.7 : 1) * (1 + Math.max(-0.1, Math.min(0.1, sim.comfort() * 0.012))) * stressFx(p);
   sim.workRate = workRate;
   sim.designRate = () => workingAgents('designer').reduce((s, a) => s + workRate(a.ref) * (objOfSpot(a.spot)?.key === 'design_pc' ? 1.3 : 1), 0);
   sim.protoRate = () => workingAgents('builder').reduce((s, a) => s + workRate(a.ref) * ({ lathe: 1.15, printer3d: 1.4 }[objOfSpot(a.spot)?.key] || 1), 0);
@@ -739,7 +805,9 @@ export function makeSim(S, hooks = {}) {
   function startDay() {
     S.phase = 'day'; sim.night = 0; S.min = DAY_START; lastPeriod = null; truckDone = {}; buyerToday = 0; kidCool = 10;
     S.monthMade = 0; S.monthCost = 0;
-    for (const p of S.staff) { p.left = false; p.energy = clamp(p.energy + 0.6, 0, 1); p.toilet = rnd() * 0.3; }
+    const stressed = S.staff.filter((p) => (p.stress || 0) > 0.7).length, hasStaffRoom = roomsOf(w, 'staff').length > 0;
+    if (stressed && S.staff.length >= 2) say(hasStaffRoom ? sim.T('{0} i personalen är stressade. Kaffe, snacks, biljard eller tv i personalrummet hjälper.', stressed) : sim.T('Personalen är stressad och muttrar: bygg ett personalrum!'), 'warn');
+    for (const p of S.staff) { p.left = false; p.energy = clamp(p.energy + 0.6, 0, 1); p.toilet = rnd() * 0.3; p.stress = clamp((p.stress || 0) * (hasStaffRoom ? 0.55 : 0.85), 0, 1); }
     boss.left = false;
     if (S.research.cur == null && sim.availableResearch().length && roomsOf(w, 'lab').length && S.staff.some((p) => p.role === 'researcher')) say(sim.T('Labbet väntar: välj vad forskarna ska ta fram.'), 'warn');
     sim.events?.dayStart();

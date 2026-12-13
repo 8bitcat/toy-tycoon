@@ -707,3 +707,104 @@ def foosball():
     s.p(25, 12, W1)
     s.p(26, 12, W3)
     return s.outline()
+
+
+@obj('billiard', 2, 1, 'staff')
+def billiard():
+    """Biljardbord (Carl 13 dec: «billiarbord … ska göra det bättre personalrum»)."""
+    s = S(48, 33)
+    # ben
+    for x in (5, 39):
+        s.r(x, 23, x + 3, 31, T5)
+        s.vl(x, 23, 31, T4)
+        s.r(x - 1, 30, x + 4, 31, T6)
+    s.r(9, 23, 38, 25, T5)
+    s.hl(9, 38, 23, T4)
+    # sarg i mörkt trä
+    s.r(1, 5, 46, 22, T4)
+    s.hl(1, 46, 5, T3)
+    s.hl(1, 46, 22, T6)
+    s.vl(1, 5, 22, T3)
+    s.vl(46, 5, 22, T6)
+    s.hl(2, 45, 6, T2)
+    s.cl(1, 5)
+    s.cl(46, 5)
+    # filten
+    s.r(4, 8, 43, 19, G3)
+    s.hl(4, 43, 8, G4)
+    s.vl(4, 8, 19, G4)
+    s.r(5, 10, 42, 18, G3)
+    for (x, y) in ((8, 12), (17, 16), (30, 11), (38, 15), (24, 13)):
+        s.p(x, y, '#4a9a58')
+    # hål i hörn och mitt
+    for (x, y) in ((3, 7), (43, 7), (3, 19), (43, 19), (23, 7), (23, 19)):
+        s.r(x, y, x + 1, y + 1, K)
+    # diamanter på sargen
+    for x in (12, 18, 29, 35):
+        s.p(x, 6, W2)
+        s.p(x, 21, T2)
+    # bollarna: triangel + vit kula
+    tri = [(32, 12, Y2), (34, 11, R1), (34, 13, B3), (36, 10, P4), (36, 12, K), (36, 14, OR), (38, 11, G2), (38, 13, R2)]
+    for (x, y, c) in tri:
+        s.r(x, y, x + 1, y + 1, c)
+        s.p(x, y, W1 if c != K else W4)
+    s.r(13, 13, 14, 14, W1)
+    s.p(14, 14, W3)
+    # kön snett över bordet
+    s.ln(2, 16, 15, 14, T1)
+    s.ln(2, 17, 15, 15, T3)
+    s.p(15, 14, B2)
+    # kritbit
+    s.r(42, 4, 44, 5, B2)
+    return s.outline()
+
+
+@obj('tv_set', 1, 1, 'staff')
+def tv_set():
+    """Tv på ett lågt skåp – rutan lyser. Personalen tittar från soffan eller stolarna."""
+    s = S(24, 39)
+    # skåpet
+    s.r(2, 27, 21, 37, T3)
+    s.hl(2, 21, 27, T2)
+    s.hl(2, 21, 37, T5)
+    s.vl(21, 27, 37, T4)
+    s.vl(11, 29, 35, T5)
+    s.p(9, 32, Y3)
+    s.p(14, 32, Y3)
+    s.r(3, 38, 4, 38, T6)
+    s.r(19, 38, 20, 38, T6)
+    # tv-lådan
+    s.r(1, 8, 22, 26, T4)
+    s.hl(1, 22, 8, T3)
+    s.vl(1, 8, 26, T3)
+    s.hl(1, 22, 26, T6)
+    s.vl(22, 8, 26, T6)
+    # bildrutan (rundade hörn) som lyser blått
+    s.r(3, 10, 16, 24, K2)
+    s.r(4, 11, 15, 23, B3)
+    s.r(5, 12, 14, 22, B2)
+    s.hl(5, 14, 14, B1)
+    s.hl(6, 12, 18, B1)
+    s.r(7, 16, 9, 20, Y2)   # en figur på rutan
+    s.p(8, 15, S1)
+    s.p(5, 12, W1)
+    s.p(6, 12, W1)
+    s.p(5, 13, W1)
+    s.cl(3, 10)
+    s.cl(16, 10)
+    s.cl(3, 24)
+    s.cl(16, 24)
+    # rattarna
+    s.r(18, 12, 20, 14, W3)
+    s.p(19, 13, K2)
+    s.r(18, 17, 20, 19, W3)
+    s.p(19, 18, K2)
+    for y in (21, 23):
+        s.hl(18, 20, y, T6)
+    # antenn
+    s.ln(11, 7, 6, 1, M3)
+    s.ln(12, 7, 17, 1, M3)
+    s.r(10, 6, 13, 7, M4)
+    s.p(6, 1, R1)
+    s.p(17, 1, R1)
+    return s.outline()

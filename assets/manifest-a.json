@@ -427,6 +427,20 @@
    "fw": 2,
    "fh": 1
   },
+  "billiard": {
+   "file": "objects/billiard.png",
+   "w": 48,
+   "h": 33,
+   "fw": 2,
+   "fh": 1
+  },
+  "tv_set": {
+   "file": "objects/tv_set.png",
+   "w": 24,
+   "h": 39,
+   "fw": 1,
+   "fh": 1
+  },
   "toilet_stall": {
    "file": "objects/toilet_stall.png",
    "w": 24,

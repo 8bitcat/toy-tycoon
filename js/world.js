@@ -313,6 +313,7 @@ function spotsFor(w, o) {
     case 'staff_table': add(o.x, o.y, 'sit', 'right', 'rest'); add(o.x + 1, o.y, 'sit', 'left', 'rest'); break;
     case 'coffee_machine': case 'fridge': front('rest'); break;
     case 'foosball': add(o.x - 1, o.y, 'stand', 'right', 'rest'); add(o.x + 2, o.y, 'stand', 'left', 'rest'); break;
+    case 'billiard': add(o.x - 1, o.y, 'stand', 'right', 'rest'); add(o.x + 2, o.y, 'stand', 'left', 'rest'); add(o.x, o.y + 1, 'stand', 'up', 'rest'); break;
     case 'arcade': front('rest'); break;
     case 'toilet_stall': add(o.x, o.y, 'stand', 'up', 'toilet'); break;
     case 'reception_desk': below(0, 'stand', 'visit'); below(1, 'stand', 'visit'); break;

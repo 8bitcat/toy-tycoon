@@ -5,7 +5,7 @@ import { chromium } from 'playwright';
 import fs from 'node:fs';
 import { startServer } from './serve.mjs';
 
-const PORT = 8977;
+const PORT = 8000 + Math.floor(Math.random() * 900) + 100;   // slumpad: fasta portar krockade med andra sessioners servrar
 const months = +(process.argv[process.argv.indexOf('--months') + 1] || 14) || 14;
 fs.mkdirSync('shots', { recursive: true });
 const srv = await startServer(PORT);
@@ -85,7 +85,7 @@ for (let m = 0; m < months; m++) {
     if (window.__st.G.sim.events.card) window.__st.G.sim.events.choose(0);
     window.__st.G.game.st.report = null;
     const pr = S.projects[0];
-    return `${S.year}-${S.month + 1} kassa ${Math.round(S.cash)} rykte ${S.rep.toFixed(1)} proj ${pr ? pr.stage + ' ' + Math.round(sim.projectProgress(pr) * 100) + '%' : '-'} prod ${S.products.map((p) => p.name + ':' + p.stock + '/' + p.sold).join(',')} sålt ${S.lastMonth?.sold} intäkt ${S.lastMonth?.revenue}`;
+    return `${S.year}-${S.month + 1} kassa ${Math.round(S.cash)} rykte ${S.rep.toFixed(1)} proj ${pr ? pr.stage + ' ' + Math.round(sim.projectProgress(pr) * 100) + '%' : '-'} prod ${S.products.map((p) => p.name + ':' + p.stock + '/' + p.sold).join(',')} sålt ${S.lastMonth?.sold} intäkt ${S.lastMonth?.revenue} stress ${S.staff.map((p) => Math.round((p.stress || 0) * 100)).join('/')} kompisar ${Object.values(S.rel || {}).filter((v) => v >= 0.5).length} osams ${Object.values(S.rel || {}).filter((v) => v <= -0.5).length}`;
   });
   console.log(info);
   if (m === 2) { await page.waitForTimeout(800); await page.screenshot({ path: 'shots/prov-6-kontor.png' }); }

@@ -139,16 +139,112 @@ export function drawToy(ctx, d, cx, by, sc = 1) {
   ctx.drawImage(c, Math.round(cx - 32 * sc), Math.round(by - 64 * sc), 64 * sc, 64 * sc);
 }
 // förpackningen (enkel, ritad i kod): w × h runt leksaken
+// ---------- förpackningen, med leksaken i (Carl 13 dec: «en kartong … genomskinlig, så man ser att det är plast framför») ----------
+// Leksakens verkliga storlek mäts en gång per design (ritas på en dold duk), så att den passar i fönstret.
+const fitCache = new Map();
+function toyBounds(d) {
+  const key = JSON.stringify(d.parts) + d.c1 + d.c2 + (d.hc || '') + (d.skin || '') + d.line;
+  if (fitCache.has(key)) return fitCache.get(key);
+  let b = { x0: -20, x1: 20, y0: -60, y1: 0 };
+  try {
+    const cv = document.createElement('canvas'); cv.width = 240; cv.height = 240;
+    const cx = cv.getContext('2d'); cx.imageSmoothingEnabled = false;
+    drawToy(cx, d, 120, 220, 1);
+    const px = cx.getImageData(0, 0, 240, 240).data;
+    let x0 = 240, x1 = -1, y0 = 240, y1 = -1;
+    for (let yy = 0; yy < 240; yy++) for (let xx = 0; xx < 240; xx++) if (px[(yy * 240 + xx) * 4 + 3] > 20) { if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 >= 0) b = { x0: x0 - 120, x1: x1 + 1 - 120, y0: y0 - 220, y1: y1 + 1 - 220 };
+  } catch { /* ingen duk (test i node) */ }
+  if (fitCache.size > 200) fitCache.clear();
+  fitCache.set(key, b);
+  return b;
+}
+// ritar leksaken så att den fyller rutan (wx, wy, ww, wh) och står på dess botten, klippt till rutan
+function toyIn(ctx, d, wx, wy, ww, wh, max = 1.6) {
+  const b = toyBounds(d), bw = b.x1 - b.x0, bh = b.y1 - b.y0;
+  const sc = Math.max(0.3, Math.min(max, (ww - 4) / bw, (wh - 3) / bh));
+  const cx = wx + ww / 2 - ((b.x0 + b.x1) / 2) * sc, by = wy + wh - 1 - b.y1 * sc;
+  ctx.save(); ctx.beginPath(); ctx.rect(wx, wy, ww, wh); ctx.clip();
+  drawToy(ctx, d, Math.round(cx), Math.round(by), sc);
+  ctx.restore();
+}
+// genomskinlig plast: en blå ton, två diagonala glansränder och en ljus kant
+function plastic(ctx, x, y, w, h) {
+  ctx.fillStyle = 'rgba(190,225,245,0.22)'; ctx.fillRect(x, y, w, h);
+  ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  for (let k = 0; k < h + w; k++) { ctx.fillRect(x + k - Math.round(h * 0.6), y + h - k, 3, 1); ctx.fillRect(x + k - Math.round(h * 0.6) + 9, y + h - k, 1, 1); }
+  ctx.restore();
+  ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y, 1, h);
+  ctx.fillStyle = 'rgba(120,160,190,0.6)'; ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x + w - 1, y, 1, h);
+}
+// en tryckt logga: rad med små block i kontrastfärgen
+function logo(ctx, x, y, w, col) { ctx.fillStyle = col; for (let i = 0, cx = x; cx < x + w - 2; i++) { const bw = 3 + ((i * 7) % 4); ctx.fillRect(cx, y, bw, 3); cx += bw + 1; } }
+
 export function drawPack(ctx, d, x, y, w, h) {
   const pk = d.parts.pack || 'pk_box', c1 = colorOf(d.c1), c2 = colorOf(d.c2);
   const ink = '#2b1d2e';
-  ctx.fillStyle = ink; ctx.fillRect(x, y, w, h);
-  if (pk === 'pk_bag') { ctx.fillStyle = '#d9a066'; ctx.fillRect(x + 1, y + 1, w - 2, h - 2); ctx.fillStyle = '#b87a45'; ctx.fillRect(x + 1, y + 1, w - 2, 3); return; }
-  ctx.fillStyle = pk === 'pk_eco' ? '#c9a878' : c1[1]; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
-  ctx.fillStyle = c2[1]; ctx.fillRect(x + 1, y + 1, w - 2, Math.max(3, h >> 3));
-  if (pk === 'pk_window' || pk === 'pk_collector') { ctx.fillStyle = '#d8eef8'; ctx.fillRect(x + 4, y + (h >> 3) + 3, w - 8, h - (h >> 3) - 9); }
-  if (pk === 'pk_blister') { ctx.fillStyle = '#e8f6fc'; ctx.fillRect(x + (w >> 2), y + (h >> 3) + 4, w >> 1, h >> 1); }
-  if (pk === 'pk_collector') { ctx.fillStyle = '#ffd95c'; ctx.fillRect(x + 1, y + h - 5, w - 2, 4); }
-  if (pk === 'pk_surprise') { ctx.fillStyle = c2[0]; for (let i = 0; i < w; i += 6) ctx.fillRect(x + i, y + (h >> 1), 3, 3); }
+  x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
+  const shell = (fill, top = c2[1]) => {
+    ctx.fillStyle = ink; ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(x + w - 4, y + 1, 3, h - 2);     // sidan i skugga
+    if (top) { ctx.fillStyle = top; ctx.fillRect(x + 1, y + 1, w - 2, 10); logo(ctx, x + 5, y + 4, Math.min(34, w - 10), c1[0]); }
+  };
+  if (pk === 'pk_bag') {
+    // papperspåse: vikt överkant, leksaken syns inte – bara en stämpel
+    ctx.fillStyle = ink; ctx.fillRect(x + 2, y + 6, w - 4, h - 6);
+    ctx.fillStyle = '#d9a066'; ctx.fillRect(x + 3, y + 7, w - 6, h - 8);
+    ctx.fillStyle = '#b87a45'; for (let i = x + 3; i < x + w - 3; i += 4) ctx.fillRect(i, y + 7, 2, 3);
+    ctx.fillStyle = '#c48a52'; ctx.fillRect(x + 3, y + 14, w - 6, 2);
+    const r = Math.min(16, w >> 3), cx = x + (w >> 1), cy = y + (h >> 1) + 6;
+    ctx.fillStyle = c1[1]; ctx.fillRect(cx - r, cy - r + 2, r * 2, r * 2 - 4); ctx.fillRect(cx - r + 2, cy - r, r * 2 - 4, r * 2);
+    logo(ctx, cx - r + 3, cy - 1, r * 2 - 6, '#fff7e6');
+    return;
+  }
+  if (pk === 'pk_surprise') {
+    shell(c1[1]);
+    ctx.fillStyle = c2[0];
+    for (let yy = y + 18; yy < y + h - 10; yy += 16) for (let xx = x + 6 + ((yy / 16) % 2 ? 8 : 0); xx < x + w - 10; xx += 16) {
+      ctx.fillRect(xx, yy, 5, 2); ctx.fillRect(xx + 4, yy + 1, 2, 3); ctx.fillRect(xx + 2, yy + 4, 3, 2); ctx.fillRect(xx + 2, yy + 8, 2, 2);   // ett ?
+    }
+    return;
+  }
+  if (pk === 'pk_box') {
+    // vanlig kartong: stängd, med en tryckt bild av leksaken på framsidan
+    shell(c1[1]);
+    const px = x + 6, py = y + 15, pw = w - 13, ph = h - 26;
+    ctx.fillStyle = ink; ctx.fillRect(px - 1, py - 1, pw + 2, ph + 2);
+    ctx.fillStyle = '#fbf2dc'; ctx.fillRect(px, py, pw, ph);
+    ctx.fillStyle = c2[1]; ctx.fillRect(px, py + ph - 5, pw, 5);
+    toyIn(ctx, d, px + 2, py + 2, pw - 4, ph - 4, 1.2);
+    ctx.fillStyle = c2[1]; ctx.fillRect(x + 1, y + h - 9, w - 2, 8); logo(ctx, x + 5, y + h - 7, Math.min(26, w - 10), c1[0]);
+    return;
+  }
+  if (pk === 'pk_blister') {
+    // blisterkort: kort med hål att hänga i, plastbubbla över leksaken
+    shell(c1[1], null);
+    ctx.fillStyle = c2[1]; ctx.fillRect(x + 1, y + 1, w - 2, 14);
+    ctx.fillStyle = ink; ctx.fillRect(x + (w >> 1) - 6, y + 4, 12, 4); ctx.fillStyle = '#3a2a55'; ctx.fillRect(x + (w >> 1) - 5, y + 5, 10, 2);
+    logo(ctx, x + 5, y + 18, Math.min(30, w - 10), c2[0]);
+    const bx = x + 8, by = y + 25, bw = w - 16, bh = h - 31;
+    ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx, by, bw, bh);
+    toyIn(ctx, d, bx + 1, by + 1, bw - 2, bh - 2);
+    plastic(ctx, bx, by, bw, bh);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)'; ctx.fillRect(bx + 1, by - 1, bw - 2, 1); ctx.fillRect(bx - 1, by + 1, 1, bh - 2);
+    return;
+  }
+  // fönsterlåda, samlarbox och miljökartong: kartong med ett fönster (plast, utom miljökartongen)
+  const eco = pk === 'pk_eco', coll = pk === 'pk_collector';
+  shell(eco ? '#c9a878' : coll ? '#2b2440' : c1[1], eco ? '#7aa35a' : coll ? '#d4a017' : c2[1]);
+  const wx = x + 7, wy = y + 15, ww = w - 15, wh = h - (coll ? 31 : 25);
+  ctx.fillStyle = eco ? '#efe2c4' : '#f6f1e4'; ctx.fillRect(wx, wy, ww, wh);                 // lådans insida
+  ctx.fillStyle = 'rgba(0,0,0,0.08)'; ctx.fillRect(wx, wy, ww, 4); ctx.fillRect(wx, wy, 3, wh);
+  toyIn(ctx, d, wx + 2, wy + 3, ww - 4, wh - 3);
+  if (!eco) plastic(ctx, wx, wy, ww, wh);
+  ctx.fillStyle = ink; ctx.fillRect(wx - 1, wy - 1, ww + 2, 1); ctx.fillRect(wx - 1, wy + wh, ww + 2, 1); ctx.fillRect(wx - 1, wy - 1, 1, wh + 2); ctx.fillRect(wx + ww, wy - 1, 1, wh + 2);
+  if (coll) { ctx.fillStyle = '#d4a017'; ctx.fillRect(x + 1, y + h - 14, w - 2, 13); ctx.fillStyle = '#fff3a8'; for (let i = 0; i < 5; i++) { const sx = x + (w >> 1) - 20 + i * 9; ctx.fillRect(sx, y + h - 9, 5, 1); ctx.fillRect(sx + 2, y + h - 11, 1, 5); } }
+  else if (eco) { ctx.fillStyle = '#5e8a40'; const lx = x + w - 16, ly = y + h - 9; ctx.fillRect(lx, ly, 8, 4); ctx.fillRect(lx + 2, ly - 2, 5, 2); ctx.fillRect(lx - 2, ly + 3, 3, 1); }
+  else { ctx.fillStyle = c2[1]; ctx.fillRect(x + 1, y + h - 9, w - 2, 8); logo(ctx, x + 5, y + h - 7, Math.min(26, w - 10), c1[0]); }
 }
 export { COLORS };

@@ -8,16 +8,34 @@ const rnd = Math.random;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 
 const SAY = {
-  rest: ['Kaffe!', 'Mm, bulle', 'Har du sett tv?', 'Skönt…', 'Vilken vecka', 'Ha!', 'Fika!'],
-  design: ['Hmm…', 'En idé!', 'Lite rosa?', 'Större ögon!'],
-  build: ['Nästan!', 'Lim…', 'Så där!'],
-  research: ['Eureka!', 'Intressant', 'Prov 3…'],
-  test: ['Vad tycker du?', 'Bra lekt!'],
-  kid: ['Wow!', 'Min!', 'Igen!', 'Coolt!', 'Mer!'],
-  boss: ['Bra jobbat!', 'Fint!', 'Hur går det?'],
-  market: ['Slogan…', 'Köp nu!', 'Ny affisch!'],
-  buyer: ['Vi tar 500!', 'Fina saker', 'Till jul?'],
+  rest: ['Kaffe!', 'Mm, bulle', 'Skönt…', 'Vilken vecka', 'Ha!', 'Fika!', 'Påtår?', 'Vem tog sista kakan?', 'Fem minuter till…', 'Har du hört…', 'Min katt gjorde så här:', 'Snart helg!', 'Vilken leksak hade du som liten?'],
+  coffee: ['Kaffe = liv', 'Starkt!', 'Mer socker', 'Ahh…'],
+  snack: ['Chips!', 'Bara en till', 'Godis-dags', 'Knaper knaper'],
+  tv: ['Titta, vår reklam!', 'Vem vinner?', 'Höj ljudet!', 'Spännande!', 'Det där har jag sett'],
+  pool: ['Snyggt stöt!', 'Åtta i hörnet', 'Fusk!', 'Min tur!', 'Ajdå, vit kula'],
+  noroom: ['Grrr…', 'Var ska man fika?!', 'Vi behöver ett personalrum!', 'Mrrrr…', 'Jag orkar inte mer!', 'Inte ens en stol…', 'Morr!'],
+  stress: ['Puh!', 'Så mycket nu…', 'Andas…', 'Grr…', 'Jag behöver en paus', 'Hjälp!'],
+  happy: ['Vilket gäng!', 'Bästa jobbet!', 'Visslar…', 'Livet leker!'],
+  design: ['Hmm…', 'En idé!', 'Lite rosa?', 'Större ögon!', 'Fler hjul!', 'Den här blir hit!', 'Prickar eller ränder?', 'Barn älskar knappar'],
+  build: ['Nästan!', 'Lim…', 'Så där!', 'Aj, tummen!', 'Var är skruven?', 'Den håller!', 'Mät två gånger…'],
+  factory: ['Bang bang!', 'Nästa!', 'Rullar på', 'Hundra till!', 'Vem stängde av?', 'Packat!'],
+  research: ['Eureka!', 'Intressant', 'Prov 3…', 'Plast som studsar?', 'Det luktar bränt', 'Anteckna!'],
+  test: ['Vad tycker du?', 'Bra lekt!', 'Försiktigt!', 'Visa mig'],
+  kid: ['Wow!', 'Min!', 'Igen!', 'Coolt!', 'Mer!', 'Mamma, kolla!', 'Får jag behålla den?', 'Brrrm!'],
+  boss: ['Bra jobbat!', 'Fint!', 'Hur går det?', 'Till julhandeln!', 'Snyggt!'],
+  market: ['Slogan…', 'Köp nu!', 'Ny affisch!', 'Årets julklapp!', 'Hur låter: Supersnabb?'],
+  buyer: ['Vi tar 500!', 'Fina saker', 'Till jul?', 'Vad kostar den?'],
+  stock: ['Hit med pallen', 'Fullt här!', 'Truck kommer!'],
 };
+// två som pratar: A säger något, B svarar. Bråk: A anklagar, B fräser tillbaka.
+const CHAT = {
+  hi: ['Hej kompis!', 'Har du sett?', 'Ska vi äta ihop?', 'Snygg tröja!', 'Kul idé igår!', 'Vill du ha en bulle?'],
+  yes: ['Haha, ja!', 'Absolut!', 'Gärna!', 'Du är bäst', 'Precis!', 'Tack!'],
+  friends: ['Bästisar!', 'Vi är ett team', 'High five!'],
+  fight: ['Det var MIN idé!', 'Du tog min mugg!', 'Flytta på dig!', 'Sluta smaska!', 'Du är för långsam!', 'Vem lämnade disken?!'],
+  back: ['Nej, MIN!', 'Gjorde jag inte!', 'Själv då!', 'Hmpf!', 'Lägg av!', 'Grrr!'],
+};
+
 
 export function makeLife(sim) {
   const L = { t: 0, floats: [], fixed: [], later: [] };
@@ -29,6 +47,7 @@ export function makeLife(sim) {
   // huvudets mitt i pixlar (figurerna är 24 × 36)
   function head(a) { return [Math.round((a.x + (a.ox || 0)) * T) + 12, Math.round((a.y + (a.oy || 0)) * T) + T - 36 - Math.round(a.hop || 0) + 2]; }
 
+  const roomHasStaff = () => [...sim.w.rooms.values()].some((r) => r.type === 'staff');
   let tick = 0;
   function update(dt, per) {
     L.t += dt;
@@ -48,13 +67,26 @@ export function makeLife(sim) {
       const p = a.ref;
       if (a.kind === 'p') {
         if (p.energy < 0.3 && ch(0.08)) { emote(a, 'e_zzz'); continue; }
+        // stress: muttrar och morrar – värst utan personalrum
+        if ((p.stress || 0) > 0.72 && ch(0.05)) {
+          const none = !roomHasStaff();
+          say(a, pick(none ? SAY.noroom : SAY.stress)); emote(a, none ? 'e_anger' : 'e_sweat', 1.6);
+          continue;
+        }
         if (a.goal === 'rest') {
-          if (ch(0.05)) say(a, pick(SAY.rest));
+          const k = sim.staffKeys, opts = [SAY.rest];
+          if (k.has('coffee_machine')) opts.push(SAY.coffee);
+          if (k.has('vending')) opts.push(SAY.snack);
+          if (sim.tvWorks?.()) opts.push(SAY.tv);
+          if (k.has('billiard')) opts.push(SAY.pool);
+          if (ch(0.06)) say(a, pick(pick(opts)));
           else if (ch(0.05)) { const [x, y] = head(a); floatIcon(x + 6, y + 8, null, { name: 'e_steam', up: 8, life: 1.2 }); }
+          else if ((p.stress || 0) < 0.2 && ch(0.02)) { say(a, pick(SAY.happy)); emote(a, 'e_note', 1.4); }
           continue;
         }
         if (a.goal !== 'work') continue;
-        if (p.role === 'worker') { if (ch(0.12)) { const [x, y] = head(a); floatIcon(x + (rnd() - 0.5) * 20, y + 18, null, { name: 'e_sparkle', up: 6, life: 0.5 }); } if (ch(0.03)) emote(a, 'e_gear'); continue; }
+        if (p.role === 'worker') { if (ch(0.12)) { const [x, y] = head(a); floatIcon(x + (rnd() - 0.5) * 20, y + 18, null, { name: 'e_sparkle', up: 6, life: 0.5 }); } if (ch(0.03)) emote(a, 'e_gear'); else if (ch(0.012)) say(a, pick(SAY.factory)); continue; }
+        if (p.role === 'stock') { if (ch(0.01)) say(a, pick(SAY.stock)); continue; }
         if (p.role === 'designer' && sim.S.projects.some((q) => q.stage === 'design')) { if (ch(0.025)) emote(a, 'e_idea'); else if (ch(0.012)) say(a, pick(SAY.design)); continue; }
         if (p.role === 'builder' && sim.S.projects.some((q) => q.stage === 'proto')) { if (ch(0.03)) emote(a, 'e_gear'); else if (ch(0.01)) say(a, pick(SAY.build)); continue; }
         if (p.role === 'researcher' && sim.S.research.cur) { if (ch(0.025)) emote(a, rnd() < 0.5 ? 'e_idea' : 'e_sparkle'); else if (ch(0.008)) say(a, pick(SAY.research)); continue; }
@@ -65,6 +97,17 @@ export function makeLife(sim) {
         if (p.vk === 'buyer' && a.goal === 'meet' && ch(0.08)) say(a, pick(SAY.buyer));
       } else if (a.kind === 'b' && a.goal === 'inspect' && ch(0.04)) say(a, pick(SAY.boss));
     }
+  }
+  // två i samma rum har pratat (sim.js tickSocial): kind 'friend' eller 'fight', v = hur de står varandra nu
+  function chat(a, b, kind, v) {
+    if (!a || !b || a.bub || b.bub) return;
+    if (kind === 'fight') {
+      say(a, pick(CHAT.fight), false, 2.4); emote(a, 'e_anger', 1.8);
+      later(1.0, () => { say(b, pick(CHAT.back), false, 2.2); emote(b, v <= -0.5 ? 'e_fight' : 'e_anger', 1.8); });
+      return;
+    }
+    say(a, pick(CHAT.hi), false, 2.2);
+    later(1.0, () => { say(b, pick(v >= 0.5 ? CHAT.friends : CHAT.yes), false, 2.2); if (v >= 0.3) { emote(a, 'e_heart', 1.4); emote(b, 'e_heart', 1.4); } else emote(b, 'e_laugh', 1.2); });
   }
   function arrive(a) {
     if (a.goal === 'rest' && rnd() < 0.3) emote(a, 'e_heart', 1.2);
@@ -136,5 +179,5 @@ export function makeLife(sim) {
     ctx.fillStyle = C.ink; ctx.fillRect(cx - 3, by - 6, 7, 5); ctx.fillRect(cx - 2, by - 7, 5, 7);
     ctx.fillStyle = col; ctx.fillRect(cx - 2, by - 6, 5, 5); ctx.fillRect(cx - 1, by - 6, 3, 5);
   }
-  return { update, arrive, period, clear, ground, depth, top, bubbles, emote, say, floatIcon, L };
+  return { update, arrive, period, clear, ground, depth, top, bubbles, emote, say, floatIcon, chat, L };
 }

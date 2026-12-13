@@ -2,7 +2,7 @@
 import { chromium } from 'playwright';
 import { startServer } from './serve.mjs';
 import { bygg } from './foretag.mjs';
-const PORT = 8981;
+const PORT = 8000 + Math.floor(Math.random() * 900) + 100;   // slumpad: fasta portar krockade med andra sessioners servrar
 const srv = await startServer(PORT);
 const br = await chromium.launch();
 const page = await br.newPage({ viewport: { width: 956, height: 440 } });

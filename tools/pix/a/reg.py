@@ -16,7 +16,7 @@ SIZES = {
     'pallet': (24, 18), 'forklift': (48, 36), 'loading_door': (48, 24),
     'marketing_desk': (48, 36), 'tv_camera': (24, 42), 'easel': (24, 42), 'poster_board': (48, 24),
     'sofa_staff': (48, 30), 'coffee_machine': (24, 39), 'fridge': (24, 45), 'staff_table': (48, 33),
-    'foosball': (48, 33),
+    'foosball': (48, 33), 'billiard': (48, 33), 'tv_set': (24, 39),
     'toilet_stall': (24, 42), 'sink': (24, 30),
     'boss_desk': (48, 36), 'trophy_case': (24, 42), 'armchair': (24, 30), 'sales_chart': (48, 24),
     'plant': (24, 36), 'bench': (48, 24), 'vending': (24, 45), 'water_cooler': (24, 36),
