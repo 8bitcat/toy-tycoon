@@ -1,6 +1,6 @@
 {
-  "version": "0.0.0",
-  "title": "inget släppt än",
-  "zip": null,
-  "sha256": null
+  "version": "0.1.1",
+  "title": "Dela spelet med App Store-länken, Fler spel uppdateras av sig själv",
+  "zip": "app-paket/toytycoon-0.1.1.zip",
+  "sha256": "5170aeb48c783262ccd25a1d3dab2f0715cce51566cc9b4a8516929c7b0d924e"
 }
