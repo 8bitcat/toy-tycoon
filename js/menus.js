@@ -23,8 +23,9 @@ export function versionText() {
   return s;
 }
 
-// «Fler spel från 8bitcat»: allt som är ute i App Store (2026-12-13), namnen på svenska och engelska och ikonerna i
-// img/more/<id>.jpg (ligger i appen, fungerar utan nät). Appen själv står aldrig här. bara = visas bara på det språket.
+// «Fler spel från 8bitcat»: listan kommer från https://appar.8bitcat.io/flerspel (js/flerspel8.js, läser App Store
+// direkt, bara våra spel som är ute, appen själv borttagen, Apples ikoner). MORE är den inbyggda reservlistan som bara
+// används utan nät (ikonerna i img/more/<id>.jpg ligger i appen). bara = visas bara på det språket.
 export const MORE = [
   { id: '6818844405', sv: 'Pixelcity: Familj & husdjur', en: 'Pixelcity: Life Sim' },
   { id: '6844266864', sv: 'Add & Conquer', en: 'Add & Conquer' },
@@ -40,14 +41,39 @@ export const MORE = [
   { id: '6821125548', sv: 'Pixelskolan: Matte & läxor', bara: 'sv' },
   { id: '6842198520', sv: 'Elprisprognos: Elpris idag', bara: 'sv' },
 ].filter((g) => g.id !== APP_STORE_ID);
+export const BUNDLE = 'io.eightbitcat.toytycoon';
+const reserv = () => MORE.filter((g) => !g.bara || g.bara === LANG)
+  .map((g) => ({ id: g.id, namn: LANG === 'en' ? (g.en || g.sv) : g.sv, ikon: null, url: storeUrl(g.id) }));
+// listan som rutan visar: reserven direkt, sedan App Stores lista när den kommit (sparas 12 h i flerspel8)
+let flerLista = null, flerSprak = null, flerHamtar = false;
+export function hamtaFler() {
+  const F = window.flerspel8;
+  if (flerHamtar || !F) return;
+  flerHamtar = true; const sprak = LANG;
+  F.hamta({ app: 'toytycoon', bundle: BUNDLE, reserv: reserv() })
+    .then((l) => { if (Array.isArray(l) && l.length) { flerLista = l; flerSprak = sprak; } })
+    .catch(() => {}).finally(() => { flerHamtar = false; });
+}
+const flerNu = () => (flerLista && flerSprak === LANG ? flerLista : reserv()).filter((g) => g && g.id !== APP_STORE_ID && g.bundle !== BUNDLE);
 const iconCache = {};
-function moreIcon(id) {
-  if (iconCache[id] !== undefined) return iconCache[id];
-  iconCache[id] = null;
+function moreIcon(g) {
+  const k = g.ikon || g.id;
+  if (iconCache[k] !== undefined) return iconCache[k];
+  iconCache[k] = null;
   const img = new Image();
-  img.onload = () => { const c = document.createElement('canvas'); c.width = 24; c.height = 24; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 24, 24); iconCache[id] = c; };
-  img.src = `img/more/${id}.jpg`;
+  img.onload = () => { const c = document.createElement('canvas'); c.width = 24; c.height = 24; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, 24, 24); iconCache[k] = c; };
+  // Apples ikon; går den inte att hämta (utan nät) används appens egen om den finns
+  img.onerror = () => { if (g.ikon && img.src.indexOf('img/more/') < 0) img.src = `img/more/${g.id}.jpg`; };
+  img.src = g.ikon || `img/more/${g.id}.jpg`;
   return null;
+}
+// Dela spelet: alltid appens riktiga App Store-länk (flerspel8.dela), aldrig en webbsida
+export async function delaSpelet(G) {
+  const F = window.flerspel8;
+  if (!F) return;
+  const res = await F.dela({ id: APP_STORE_ID, titel: 'Toy Tycoon', text: t('Spela Toy Tycoon med mig! Bygg ett leksaksföretag från 1950 till i dag.') });
+  if (res === 'delad') G.st8('dela');
+  else if (res === 'kopierad') { G.st8('dela'); G.toast(t('Länken till App Store är kopierad')); }
 }
 export const storeUrl = (id) => `https://apps.apple.com/app/id${id}?pt=129555837&ct=toytycoon-flerspel&mt=8`;
 function openUrl(u) {
@@ -58,7 +84,8 @@ function openUrl(u) {
 // ---------- rutorna ovanpå (modal) ----------
 export function makeMenus(G) {
   const M = { open: null, data: null };
-  M.show = (kind, data = null) => { M.open = kind; M.data = data; ui.resetScroll('m:' + kind); play('open'); if (kind === 'more') G.st8('fler_spel'); };
+  setTimeout(hamtaFler, 2500); // listan ska finnas när rutan öppnas
+  M.show = (kind, data = null) => { M.open = kind; M.data = data; ui.resetScroll('m:' + kind); play('open'); if (kind === 'more') { G.st8('fler_spel'); hamtaFler(); } };
   M.hide = () => { M.open = null; M.data = null; };
 
   M.draw = (c) => {
@@ -70,13 +97,14 @@ export function makeMenus(G) {
   const panel = (w, h, title, close = true) => { const W = ui.W, H = ui.H; w = Math.min(w, W - ui.safeL - ui.safeR - 8); h = Math.min(h, H - 20); return paperPanel(ui.ctx, (W - w) >> 1, Math.max(12, (H - h) >> 1), w, h, title, close ? M.hide : null); };
 
   function drawPause(c) {
-    const r = panel(200, 170, t('Paus'));
+    const r = panel(200, 194, t('Paus'));
     const bw = r.w, bh = 20; let y = r.y + 2;
     const b = (label, ic, f, color = 'yellow') => { button(c, r.x, y, bw, bh, label, f, { icon: ic, color }); y += bh + 4; };
     b(t('Fortsätt'), 'play', M.hide, 'green');
     b(t('Alla tomter'), 'trophy', () => { M.hide(); G.goto('map'); });
     b(t('Inställningar'), 'gear', () => M.show('settings'));
     b(t('Fler spel'), 'games', () => M.show('more'));
+    b(t('Tipsa en vän'), 'megaphone', () => delaSpelet(G));
     b(t('Till start'), 'arrow_up', () => { M.hide(); G.goto('start'); }, 'blue');
   }
   function drawSettings(c) {
@@ -93,8 +121,10 @@ export function makeMenus(G) {
     button(c, r.x, y, (r.w >> 1) - 2, 18, t('Återställ köp'), async () => { const n = await restore(); G.toast(n === 'web' ? t('Köpen finns i appen') : n === 'error' ? t('Gick inte just nu') : t('Återställt: {0}', n)); }, { color: 'blue', big: false });
     button(c, r.x + (r.w >> 1) + 2, y, (r.w >> 1) - 2, 18, t('Betygsätt'), () => openUrl(`https://apps.apple.com/app/id${APP_STORE_ID}?action=write-review`), { color: 'blue', big: false, icon: 'star' });
     y += 22;
-    button(c, r.x, y, (r.w >> 1) - 2, 18, t('Integritet'), () => openUrl('https://8bitcat.github.io/toy-tycoon/privacy.html'), { color: 'yellow', big: false });
-    button(c, r.x + (r.w >> 1) + 2, y, (r.w >> 1) - 2, 18, t('Fler spel'), () => M.show('more'), { color: 'yellow', big: false, icon: 'games' });
+    const w3 = Math.floor((r.w - 6) / 3);
+    button(c, r.x, y, w3, 18, t('Integritet'), () => openUrl('https://8bitcat.github.io/toy-tycoon/privacy.html'), { color: 'yellow', big: false });
+    button(c, r.x + w3 + 3, y, w3, 18, t('Fler spel'), () => M.show('more'), { color: 'yellow', big: false });
+    button(c, r.x + 2 * (w3 + 3), y, r.w - 2 * (w3 + 3), 18, t('Dela'), () => delaSpelet(G), { color: 'green', big: false, icon: 'megaphone' });
     text(c, `Toy Tycoon · ${versionText()}`, r.x + (r.w >> 1), r.y + r.h - 6, { align: 'center', color: C.ink2 });
     if (APP.vantar) text(c, t('Version {0} är hämtad – starta om appen', APP.vantar), r.x + (r.w >> 1), r.y + r.h - 15, { align: 'center', color: C.green });
   }
@@ -151,18 +181,19 @@ export function makeMenus(G) {
   }
   function drawMore(c) {
     const r = panel(320, 210, t('Fler spel från 8bitcat'));
-    const list = MORE.filter((g) => !g.bara || g.bara === LANG);
+    const list = flerNu();
     const cols = 2, cw = Math.floor((r.w - 4) / cols), rowH = 30;
     const rows = Math.ceil(list.length / cols);
     const s = ui.scroll('m:more', r.x, r.y, r.w, r.h, rows * rowH); ui.liveScroll('m:more');
     ui.clip(c, r.x - 2, r.y, r.w + 4, r.h);
     list.forEach((g, i) => {
       const x = r.x + (i % cols) * (cw + 4), y = r.y + Math.floor(i / cols) * rowH - s.y;
-      const ic = moreIcon(g.id);
+      const ic = moreIcon(g);
       c.fillStyle = C.ink; c.fillRect(x, y + 1, 26, 26);
       if (ic) c.drawImage(ic, x + 1, y + 2);
-      para(c, LANG === 'en' ? (g.en || g.sv) : g.sv, x + 30, y + 6, cw - 34, { color: C.ink });
-      ui.hit(x, y, cw, rowH - 2, () => { G.st8('fler_spel_tryck'); openUrl(storeUrl(g.id)); });
+      if (g.genre) { text(c, fit(g.namn || '', cw - 34), x + 30, y + 6, { color: C.ink }); text(c, fit(g.genre, cw - 34), x + 30, y + 16, { color: C.ink2 }); }
+      else para(c, g.namn || '', x + 30, y + 6, cw - 34, { color: C.ink });
+      ui.hit(x, y, cw, rowH - 2, () => { G.st8('fler_spel_tryck'); openUrl(g.url || storeUrl(g.id)); });
     });
     ui.unclip(c);
   }
