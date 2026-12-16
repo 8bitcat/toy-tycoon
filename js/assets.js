@@ -2,7 +2,7 @@
 // menyer) och manifest-c.json (leksaksdelarna). Saknas en bild ritas en enkel reserv, så att spelet alltid går att köra.
 const A = { floors: {}, walls: {}, objects: {}, chars: {}, icons: {}, ui: {}, emotes: {}, yard: {}, toys: {}, ready: false };
 const img = (src) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = src; });
-async function json(src) { try { const r = await fetch(src, { cache: 'no-cache' }); return r.ok ? await r.json() : null; } catch { return null; } }
+async function json(src) { try { const r = await fetch(src, { cache: 'no-cache' }); return (r.ok || r.status === 0) ? await r.json() : null; } catch { return null; } }
 
 export async function loadAssets() {
   const [ma, mb, mc] = await Promise.all([json('assets/manifest-a.json'), json('assets/manifest-b.json'), json('assets/manifest-c.json')]);
