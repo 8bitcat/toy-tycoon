@@ -1,10 +1,14 @@
-# Överlämning – Toy Tycoon (2026-12-15)
+# Överlämning – Toy Tycoon (2026-12-16)
 
 ## Läget nu
 - **App Store:** 1.0 (bygge 2) är ute, READY_FOR_SALE sedan 14 dec. Apple ID 6846571408, bundle io.eightbitcat.toytycoon.
   Inget ligger hos Apple för granskning.
-- **Självuppdatering:** spelversion **0.1.1** är släppt (version.json på GitHub Pages, paket
-  `app-paket/toytycoon-0.1.1.zip`, sha256 5170aeb4…). Appen hämtar den vid nästa start och byter vid omstarten efter det.
+- **Självuppdatering:** spelversion **0.1.2** «Ljudet spelas nu på iPhone» är släppt 16 dec (version.json på GitHub
+  Pages, paket `app-paket/toytycoon-0.1.2.zip`, sha256 d4d15140…, kontrollerad mot Pages). Appen hämtar den vid nästa
+  start och byter vid omstarten efter det.
+- **Ljudfelet (16 dec):** Capacitors filserver ger status 0 på ljudfiler. sound.js (0efa79f) och manifesten i
+  assets.js (01210d7) godtar nu status 0. Prov: `node tools/ljud-prov.mjs` (20/20 ljud avkodas; `--gammal` visar
+  felet, 0/20). Kvar: lyssna på telefonen efter två starter (musik + effekter).
 
 ## Klart i den här sessionen (Kontrolltornet «Dela + Fler spel»)
 - **Dela:** knappen Dela i Inställningar och «Tipsa en vän» i Paus. Båda delar https://apps.apple.com/app/id6846571408
