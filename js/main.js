@@ -95,7 +95,7 @@ const G = {
     prog.last = i; writeJSON(PROG, prog);
     G.persist();
     G.goto('game');
-    if (!s.introShown) { s.introShown = true; G.game.toast(t(LEVELS[i].intro), 6); }
+    if (!s.introShown) { s.introShown = true; G.game.showIntro(i); }
   },
   goto(name) {
     G.menus?.hide();

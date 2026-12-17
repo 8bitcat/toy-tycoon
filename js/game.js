@@ -23,7 +23,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch;
+  G.gameCalm = () => !st.intro && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -104,13 +104,9 @@ export function makeGame(G) {
   const atTile = (x, y, label) => ({ tile: { x, y }, label });
   function tutBuild(type) {
     const name = t(ROOMS[type].name);
-    if (st.mode === 'build' && st.ghost?.type === type) {
-      const g = st.ghost;
-      if (!tut.drag) return atTile(g.x + g.w / 2 - 0.5, g.y + g.h / 2 - 0.5, t('Dra rummet dit du vill ha det'));
-      if (!tut.size) return atTile(g.x + g.w - 0.5, g.y + g.h - 0.25, t('Dra i hörnet: större eller mindre'));   // spetsen på hörnet
-      if (!tut.turn) return at('bb:turn', t('Vrid: dörren flyttas'));
-      return at('bb:ok', t('Tryck Bygg!'));
-    }
+    // Rummet står redan på en ledig plats. Att dra, ändra storlek och vrida är inga egna steg längre
+    // (rapporten 17 dec: 38 steg före första lanseringen), utan står i raden under rummets namn.
+    if (st.mode === 'build' && st.ghost?.type === type) return at('bb:ok', t('Tryck Bygg!'));
     if (st.mode === 'build') return at('bb:cancel', t('Avbryt – bygg {0} först', name));
     if (st.panel === 'build') return at('room:' + type, t('Välj {0}', name));
     return at('bar:build', t('Tryck Bygg'));
@@ -121,59 +117,38 @@ export function makeGame(G) {
     if (st.panel === 'staff') return at('tab:' + role, t('Välj {0}', name.toLowerCase()));
     return at('bar:staff', t('Tryck Personal'));
   }
+  // 12 steg till första lanseringen (rapporten 17 dec), numrerade i pilens ruta. Inreda, flytta och vrida kommer
+  // senare som tips när de behövs (tipStep).
+  const TUT_N = 12;
+  const step = (n, s) => (s ? { ...s, n } : null);
   function tutStep() {
-    if (tut.done) return null;
+    if (st.intro) return at('intro:go', t('Tryck här när du är redo'), true);   // underifrån: texten ovanför ska synas
+    if (tut.done) return tipStep();
     if (S.stats.released) { tut.done = 1; toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
     if (st.report || st.monthRep || st.star || sim.events?.card) return null;
     if (st.designer) {
       const ds = st.designer.ds;
-      if (!ds.d) return at('d:line0', t('Välj en leksakstyp'));
-      return guide.rect('d:next') ? at('d:next', t('Välj delar och tryck Nästa')) : at('d:start', t('Starta: designstudion börjar rita'));
+      if (!ds.d) return step(3, at('d:line0', t('Välj en leksakstyp')));
+      return guide.rect('d:next') ? step(4, at('d:next', t('Välj delar och tryck Nästa'))) : step(5, at('d:start', t('Starta: designstudion börjar rita')));
     }
-    if (st.launch) return at('launch:go', t('Lansera leksaken!'));
-    if (!has('design')) return tutBuild('design');
-    if (!hasRole('designer')) return tutHire('designer');
-    const dr = tutRoom('design');
-    if (!tut.decor) {
-      const k = tutDecorKey();
-      if (!k) { tut.decor = tut.move = -1; return null; }
-      if (st.mode === 'decor') { const p = freeTile(dr); return p ? atTile(p.x, p.y, t('Tryck på golvet där den ska stå')) : at('decor:done', t('Klar')); }
-      if (st.panel === 'decor' && (st.tab || 'work') === 'fun') return at('decor:' + k, t('Köp {0}', t(DECOR[k].name).toLowerCase()));
-      if (st.panel === 'decor') return at('tab:fun', t('Fliken Trivsel'));
-      return at('bar:decor', t('Inred: ställ ut något mysigt'));
-    }
-    if (st.mode === 'decor') return at('decor:done', t('Klar'));
-    if (!tut.move) {
-      const o = w.objs.get(tut.decor);
-      if (!o) { tut.move = -1; return null; }
-      if (st.mode === 'move') { const r = w.rooms.get(o.room) || dr, p = freeTile(r, o); return p ? atTile(p.x, p.y, t('Tryck där den ska stå i stället')) : at('move:cancel', t('Avbryt')); }
-      if (st.sel?.kind === 'obj' && st.sel.id === o.id) return at('sel:move', t('Flytta'));
-      return atTile(o.x, o.y, t('Tryck på saken för att flytta den'));
-    }
-    if (!tut.rot) {
-      const o = w.objs.get(tut.decor);
-      if (!o || !DECOR[o.deco]?.rot) { tut.rot = -1; return null; }
-      if (st.sel?.kind === 'obj' && st.sel.id === o.id) return at('sel:rot', t('Vrid den'));
-      return atTile(o.x, o.y, t('Tryck på saken igen'));
-    }
-    if (!tut.room) {
-      if (st.sel?.kind === 'room' && st.sel.id === dr.id) return at('sel:turnroom', t('Vrid rummet: dörren hamnar på en ny vägg'));
-      const p = freeTile(dr) || { x: dr.x + (dr.w >> 1), y: dr.y + 2 };
-      return atTile(p.x, p.y, t('Tryck på rummet'));
-    }
-    if (!S.projects.length && !S.products.length) return at('bar:design', t('Designa din första leksak!'));
-    if (!has('proto')) return tutBuild('proto');
-    if (!hasRole('builder')) return tutHire('builder');
-    if (!has('factory')) return tutBuild('factory');
-    if (!hasRole('worker')) return tutHire('worker');
-    if (st.panel === 'toys' && guide.rect('toys:launch')) return at('toys:launch', t('Lansera!'));
-    if (st.mode) return null;
-    if (st.panel) return at('bar:' + st.panel, t('Stäng rutan'));
+    if (st.launch) return step(12, at('launch:go', t('Lansera leksaken!')));
+    if (!has('design')) return step(1, tutBuild('design'));
+    if (!hasRole('designer')) return step(2, tutHire('designer'));
+    if (!S.projects.length && !S.products.length) return step(3, at('bar:design', t('Designa din första leksak!')));
+    if (!has('proto')) return step(6, tutBuild('proto'));
+    if (!hasRole('builder')) return step(7, tutHire('builder'));
+    if (!has('factory')) return step(8, tutBuild('factory'));
+    if (!hasRole('worker')) return step(9, tutHire('worker'));
     const pr = S.projects[0];
-    if (pr && pr.stage === 'ready') return at('proj0', t('Lansera!'));
-    if (pr) return at('proj0', t('Vänta: leksaken ritas och byggs'));
+    if (st.panel === 'toys' && guide.rect('toys:launch')) return step(11, at('toys:launch', t('Lansera!')));
+    if (st.mode) return null;
+    if (st.panel) return step(pr && pr.stage === 'ready' ? 11 : 10, at('bar:' + st.panel, t('Stäng rutan')));
+    if (pr && pr.stage === 'ready') return step(11, at('proj0', t('Lansera!')));
+    if (pr) return step(10, at('proj0', t('Vänta: leksaken ritas och byggs')));
     return at('note', t('Nästa steg står här'));
   }
+  // ---- tipsen efter guiden: inreda, flytta och vrida, första gången de behövs ----
+  function tipStep() { return null; }
   function drawTut(c, dt) {
     tm += dt;
     const s = tutStep();
@@ -197,8 +172,8 @@ export function makeGame(G) {
       if (s.id.startsWith('sel:')) up = false;   // kortet uppe till höger: ovanifrån, så att spetsen inte hamnar på Sälj/Riv
       x = r.x + r.w / 2; y = up ? r.y + r.h : r.y;
     }
-    game.tutAt = { x, y, up, label: s.label, id: s.id || 'tile', W: ui.W, H: ui.H };   // för provet (tools/guide-prov.mjs)
-    drawArrow(c, x, y, s.label, tm, ui.W, up);
+    game.tutAt = { x, y, up, label: s.label, n: s.n || 0, id: s.id || 'tile', W: ui.W, H: ui.H };   // för provet (tools/guide-prov.mjs)
+    drawArrow(c, x, y, s.label, tm, ui.W, up, s.n ? t('Steg {0} av {1}', s.n, TUT_N) : null);
   }
   game.tutStep = () => { const s = tutStep(); return s && { ...s }; };
 
@@ -323,7 +298,6 @@ export function makeGame(G) {
     const o = placeDecor(w, st.decor, tx, ty);
     if (!o) { play('fel'); st.cursor = { x: tx, y: ty, ok: false, life: 0.6 }; return; }
     S.cash -= price; play('place');
-    if (!tut.done && !tut.decor && !d.iap) { tut.decor = o.id; st.mode = null; }
     if (price) sim.float(tx, ty, '-' + price, '#d9493d');
     if (d.rep) S.rep = Math.min(100, S.rep + d.rep);
     st.cursor = { x: tx, y: ty, ok: true, life: 0.4 };
@@ -399,6 +373,27 @@ export function makeGame(G) {
   game.wheel = (dy) => { if (st.designer) return; const v0 = view(); const cx = cam.x + v0.w / 2, cy = cam.y + v0.h / 2; cam.z = dy < 0 ? Math.min(2, cam.z + 1) : Math.max(1, cam.z - 1); const v = view(); cam.x = cx - v.w / 2; cam.y = cy - v.h / 2; clampCam(); };
   game.pinch = (dir) => game.wheel(dir > 0 ? -1 : 1);
   game.onResize = () => clampCam();
+
+  // ---------- introrutan (rapporten 17 dec: introbandet låg kvar över rutorna i flera steg) ----------
+  game.showIntro = (lv) => {
+    const L1 = LEVELS[lv];
+    st.intro = lv === 0
+      ? { title: t('År {0}', L1.year), lines: [t('Ett tomt fabrikshus och en dröm om leksaker.'), '', '1. ' + t('Bygg en designstudio'), '2. ' + t('Rita din första leksak'), '3. ' + t('Bygg verkstad och fabrik och lansera den')] }
+      : { title: t('År {0}', L1.year), lines: [t(L1.intro)] };
+  };
+  function drawIntro(c) {
+    const W = ui.W, H = ui.H, I = st.intro;
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.55)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 20, 260);
+    const lines = I.lines.flatMap((l) => (l ? wrap(l, pw - 24, true) : ['']));
+    const ph = 30 + lines.length * 10 + 30, px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
+    const r = paperPanel(c, px, py, pw, ph, I.title, null);
+    lines.forEach((l, i) => text(c, l, r.x + 4, r.y + 4 + i * 10, { big: true }));
+    const bx = (W >> 1) - 55, by = r.y + r.h - 22;
+    guide.mark('intro:go', bx, by, 110, 22);
+    button(c, bx, by, 110, 22, t('Kör igång!'), () => { st.intro = null; }, { color: 'green', icon: 'play' });
+  }
 
   // ---------- toast ----------
   function toast(txt, life = 2.6) { st.toast = { txt, life }; }
@@ -522,7 +517,8 @@ export function makeGame(G) {
     if (st.panel) drawPanel(c);
     if (st.launch) drawLaunch(c);
     if (st.toast) drawToast(c);
-    if (st.report) drawReport(c);
+    if (st.intro) drawIntro(c);
+    else if (st.report) drawReport(c);
     else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
     else if (sim.events?.card) drawCard(c);

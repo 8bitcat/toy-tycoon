@@ -1167,4 +1167,10 @@ export const EN = {
   'Vinst': 'Profit',
   'Gåva': 'Gift',
   'Senast: {0}': 'Last: {0}',
+  'Bygg verkstad och fabrik och lansera den': 'Build a workshop and a factory, and launch it',
+  'Ett tomt fabrikshus och en dröm om leksaker.': 'An empty factory and a dream of toys.',
+  'Kör igång!': 'Let\'s go!',
+  'Rita din första leksak': 'Draw your first toy',
+  'Steg {0} av {1}': 'Step {0} of {1}',
+  'Tryck här när du är redo': 'Tap here when you\'re ready',
 };
