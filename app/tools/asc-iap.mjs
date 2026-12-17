@@ -17,7 +17,7 @@ const HAR = path.dirname(fileURLToPath(import.meta.url)), STORE = path.join(HAR,
 const ISS = '08e19ca3-bbeb-4a09-8096-06f1e3eb6e4b', KID = '94H7H2CY53', APP = '6846571408';   // Toy Tycoon
 const KEYFILE = 'C:/Users/palss/Downloads/AuthKey_94H7H2CY53.p8';
 const BILD = path.join(STORE, 'iap', 'granskning.jpg');   // butiken i spelet, iPhone 2208×1242 (tools/iap-bild.mjs)
-const REVIEW = 'Open the shop with SHOP on the start screen, or the bag button at the top right during the game. Everything: Starter Pack + Research Grant + Top Candidates in one purchase. Starter Pack: 15,000 kr in-game cash + the Golden Teddy statue in the office (cosmetic). Research Grant: the research lab works 50 % faster. Top Candidates: the job applicants always include one with five stars. Cash boxes add in-game cash (kr) to the current game. Non-consumables can be restored with RESTORE PURCHASES at the bottom of the shop. Everything in the game can also be reached without buying. No account needed.';
+const REVIEW = 'Open the shop with SHOP on the start screen, or the bag button at the top right during the game. Everything: Starter Pack + Research Grant + Top Candidates in one purchase. Starter Pack: 15,000 kr in-game cash + the Golden Teddy statue in the office (cosmetic). Research Grant: the research lab works 50 % faster. Top Candidates: the job applicants always include one with five stars. Retro Pack: in the toy designer (New toy), the gold paint, the glitter pattern and three parts (dinosaur head, ray gun, rocket) can be used right away in any year; locked ones show RETRO and open the shop when tapped. Cash boxes add in-game cash (kr) to the current game. Non-consumables can be restored with RESTORE PURCHASES at the bottom of the shop. Everything in the game can also be reached without buying. No account needed.';
 const key = fs.readFileSync(KEYFILE, 'utf8');
 const b64 = (o) => Buffer.from(typeof o === 'string' ? o : JSON.stringify(o)).toString('base64url');
 function jwt() {
@@ -51,6 +51,8 @@ const PRODUKTER = [
     'en-US': ['Research Grant', 'Your lab researches 50 % faster'], sv: ['Forskningsbidraget', 'Labbet forskar 50 % snabbare'] } },
   { sku: PFX + 'recruit', typ: 'NON_CONSUMABLE', usd: 1.99, loc: {
     'en-US': ['Top Candidates', 'Always a 5-star applicant to hire'], sv: ['Toppkandidater', 'Alltid en sökande med fem stjärnor'] } },
+  { sku: PFX + 'retro', typ: 'NON_CONSUMABLE', usd: 1.99, bild: 'retro.jpg', loc: {
+    'en-US': ['Retro Pack', 'Gold paint, glitter and 3 iconic parts'], sv: ['Retropaketet', 'Guldlack, glitter och tre ikoniska delar'] } },
   { sku: PFX + 'kassa1', typ: 'CONSUMABLE', usd: 1.99, loc: {
     'en-US': ['Small Cash Box', '10,000 kr for your toy company'], sv: ['Liten kassa', '10 000 kr till leksaksföretaget'] } },
   { sku: PFX + 'kassa2', typ: 'CONSUMABLE', usd: 3.99, loc: {
@@ -163,9 +165,10 @@ if (cmd === 'allt') {
     const avail = await tyst404(call('GET', `/v2/inAppPurchases/${id}/inAppPurchaseAvailability`));
     if (!avail?.data) { await call('POST', '/v1/inAppPurchaseAvailabilities', { data: { type: 'inAppPurchaseAvailabilities', attributes: { availableInNewTerritories: true }, relationships: { inAppPurchase: { data: { type: 'inAppPurchases', id } }, availableTerritories: { data: terr.map((t) => ({ type: 'territories', id: t.id })) } } } }); console.log(`  + ${terr.length} länder (inte Kina)`); }
     // granskningsbilden, när den finns
-    if (fs.existsSync(BILD)) {
+    const B = P.bild ? path.join(path.dirname(BILD), P.bild) : BILD;   // egen bild för köp som syns på ett annat ställe
+    if (fs.existsSync(B)) {
       const bild = await tyst404(call('GET', `/v2/inAppPurchases/${id}/appStoreReviewScreenshot`));
-      if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, BILD));
+      if (!bild?.data) console.log('  + granskningsbild:', await laddaUppBild(id, B));
     }
   }
   console.log('--- läget nu:');
