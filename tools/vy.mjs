@@ -110,6 +110,12 @@ const SCEN = {
     console.log('barn', JSON.stringify(r));
     await shot(page, 'barn');
   },
+  async mynt(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const G = window.__st.G, S = G.sim.S; G.sim.paused = true; G.sim.hooks.onDayEnd({ ...S.lastMonth, revenue: Math.max(20000, S.lastMonth.revenue) }); });
+    await page.waitForTimeout(150); await shot(page, 'mynt1');
+    await page.waitForTimeout(200); await shot(page, 'mynt2');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

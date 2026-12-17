@@ -480,7 +480,8 @@ export function makeGame(G) {
   sim.hooks.onDayEnd = (sum) => {
     const profit = sum.revenue - sum.salaries - sum.upkeep;
     st.monthFlash = 2.5;   // månadskortet uppe till höger blinkar till (det stannar kvar till nästa månad)
-    if (sum.revenue > 0) play('coin');
+    // månadens försäljning flyger som mynt till kassan, som räknar upp (rapporten 17 dec, a8)
+    if (sum.revenue > 0) { st.coins = { t: 0, n: Math.max(5, Math.min(14, Math.round(sum.revenue / 2500))), delta: sum.revenue, got: 0 }; play('coin'); }
     if (sum.month === 11 && (sum.sold > 0 || sum.xmas)) { st.report = sum; st.panel = null; st.mode = null; play('report'); }
     G.dayDone?.({ profit });
     G.persist();
@@ -510,7 +511,9 @@ export function makeGame(G) {
     guide.reset();
     if (st.designer) { st.designer.draw(c, dt); if (st.toast) drawToast(c); drawTut(c, dt); return; }
     // ---- översta raden ----
-    chip(c, L0, 3, 'coin', fmt(S.cash) + ' kr', S.cash < 0 ? C.red : C.ink);
+    const cf = st.coins, shown = cf ? Math.round(S.cash - cf.delta * (1 - cf.got / cf.n)) : S.cash;
+    chip(c, L0, 3, 'coin', fmt(shown) + ' kr', shown < 0 ? C.red : C.ink);
+    if (cf && cf.pulse > 0) { c.fillStyle = 'rgba(255,217,92,' + (0.5 * cf.pulse).toFixed(2) + ')'; c.fillRect(L0 + 2, 5, 16, 14); }
     chip(c, L0 + 82, 3, 'star', t('Rykte') + ' ' + Math.floor(S.rep));
     const per = periodAt(S.min);
     const perName = { arrive: t('Morgon'), work: t('Arbete'), fika: t('Fika'), lunch: t('Lunch'), home: t('Kväll') }[per.kind];
@@ -588,6 +591,7 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
+    if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
     if (st.mode === 'decor') drawDecorBar(c);
     if (st.mode === 'move') drawMoveBar(c);
@@ -627,6 +631,23 @@ export function makeGame(G) {
     text(c, '>', x + cw - 8, y + 22, { color: C.ink2 });
     ui.hit(x, y, cw, ch, () => { st.monthRep = true; play('open'); });
     guide.mark('month', x, y, cw, ch);
+  }
+  // mynten från månadskortet till kassan; kassan räknar upp med varje mynt som kommer fram
+  function drawCoins(c, dt, L0, R0) {
+    const cf = st.coins, DUR = 0.75, GAP = 0.08;
+    cf.t += Math.min(dt, 0.05); cf.pulse = Math.max(0, (cf.pulse || 0) - dt * 4);
+    const x0 = R0 - 70, y0 = 46, x1 = L0 + 10, y1 = 11;
+    let got = 0;
+    for (let i = 0; i < cf.n; i++) {
+      const k = (cf.t - i * GAP) / DUR;
+      if (k >= 1) { got++; continue; }
+      if (k <= 0) continue;
+      const e = k * k * (3 - 2 * k), x = x0 + (x1 - x0) * e, y = y0 + (y1 - y0) * e - Math.sin(k * Math.PI) * 26;
+      icon(c, 'coin', Math.round(x) - 8, Math.round(y) - 8);
+    }
+    if (got > cf.got) { cf.pulse = 1; if (got === cf.n) play('coin'); }
+    cf.got = got;
+    if (got >= cf.n && cf.t > cf.n * GAP + DUR + 0.3) st.coins = null;
   }
   // ---- månadsrapporten: försäljning per leksak, löner och det som missades ----
   function drawMonthReport(c) {
