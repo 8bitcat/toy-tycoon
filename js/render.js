@@ -1,6 +1,7 @@
 // Ritar företaget: golv, väggrader, tunna väggar, möbler och figurer i djupordning, pratbubblor, byggrutan.
 import { T, floorAt, roomAt, isBuildingWall, inBuilding, idx } from './world.js';
 import { ROOMS, DAY_END, ECON } from './data.js';
+import { COLORS } from './toys.js';
 import { floorImg, wallImg, objImg, objDef, charImg, iconImg, uiDef } from './assets.js';
 import { text, C } from './ui.js';
 
@@ -144,6 +145,7 @@ function drawObj(ctx, o, t, opt) {
     ctx.fillStyle = '#b87a45'; ctx.fillRect(bx + 2, bottom - 13, o.fw * T - 4, 11);
   }
   if (o.key === 'pallet_rack' && !objImg('pallet_rack_1', t)) rackFill(ctx, o, bx, bottom, opt.sim);
+  if (o.key === 'packing_line' && opt.sim) packFx(ctx, o, bx, bottom, opt.sim, t);
   if (opt.selObj === o.id) { ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, (o.y) * T + 0.5, o.fw * T - 1, o.fh * T - 1); }
 }
 
@@ -184,6 +186,30 @@ function drawAgent(ctx, a, sim, opt) {
   }
   if (opt.selAgent === a.id) { ctx.fillStyle = C.gold; ctx.fillRect(x + 9, y - 6, 6, 2); ctx.fillRect(x + 11, y - 4, 2, 2); }
   if (a.kind === 'p' && p.energy < 0.3 && Math.floor(sim.t * 2) % 2) text(ctx, 'Z', x + 18, y - 2, { color: C.blue });
+}
+// Packlinan: små leksaker åker längs bandet medan fabriken tillverkar, och kartongerna staplas vid änden
+// (rapporten 17 dec: «Små leksaker åker på packlinan, kartonger staplas och bärs till lagret»)
+function packFx(ctx, o, bx, bottom, sim, t) {
+  const W = o.fw * T, p = sim.madeP;
+  const on = p && sim.madeAt != null && sim.t - sim.madeAt < 3;
+  if (on) {
+    const c1 = (COLORS.find((c) => c.id === p.d?.c1) || COLORS[0]).c, c2 = (COLORS.find((c) => c.id === p.d?.c2) || COLORS[1]).c;
+    const by = bottom - 17;
+    for (let i = 0; i < 3; i++) {
+      const k = ((t * 0.6 + i / 3) % 1), x = Math.round(bx + 4 + k * (W - 18));
+      ctx.fillStyle = C.ink; ctx.fillRect(x - 1, by - 8, 7, 9);
+      ctx.fillStyle = c1[1]; ctx.fillRect(x, by - 4, 5, 4);
+      ctx.fillStyle = c2[0]; ctx.fillRect(x + 1, by - 7, 3, 3);
+      ctx.fillStyle = c1[0]; ctx.fillRect(x, by - 4, 5, 1);
+    }
+  }
+  const n = Math.min(3, Math.floor(sim.cartons || 0));
+  for (let i = 0; i < n; i++) {
+    const x = bx + W - 12 + (i === 1 ? -3 : 0), y = bottom - 9 - i * 7;
+    ctx.fillStyle = C.ink; ctx.fillRect(x - 1, y - 1, 12, 9);
+    ctx.fillStyle = '#d9a066'; ctx.fillRect(x, y, 10, 7);
+    ctx.fillStyle = '#b87a45'; ctx.fillRect(x + 4, y, 2, 7);
+  }
 }
 // hur fullt lagret är: 0 tomt, 1–3 (bilderna pallet_rack_1…3)
 function rackLevel(sim) {

@@ -215,6 +215,11 @@ export function makeSim(S, hooks = {}) {
       if (!a.path) wander(a);
       return;
     }
+    // lagerarbetaren hämtar kartongerna vid packlinan och bär dem till lagret
+    if (p.role === 'stock' && !a.carry && (sim.cartons || 0) >= 3 && per.kind === 'work') {
+      const t0 = packTile();
+      if (t0) { releaseSpot(a); if (goTo(a, t0[0], t0[1], 'fetch')) return; }
+    }
     const R = ROLES[p.role];
     let sp = roleSpots(p.role);
     // fabriksarbetarna: helst vid en maskin som behövs för det som tillverkas
@@ -236,6 +241,16 @@ export function makeSim(S, hooks = {}) {
     if (goSpot(a, sp, 'work')) return;
     // ingen plats: vänta i korridoren (gnäller lite)
     if (!a.path) { wander(a); if (!a.noSpot) { a.noSpot = true; sim.life?.emote(a, 'e_question'); } }
+  }
+  function packTile() {
+    for (const o of w.objs.values()) {
+      if (o.key !== 'packing_line') continue;
+      const opts = [];
+      for (let x = o.x; x < o.x + o.fw; x++) opts.push([x, o.y + o.fh]);
+      opts.push([o.x + o.fw, o.y], [o.x - 1, o.y]);
+      for (const [x, y] of opts) if (inBuilding(w, x, y) && walkableBase(w, x, y) && !w.occ[idx(w, x, y)]) return [x, y];
+    }
+    return null;
   }
   function decideBoss(a, per) {
     if (per.kind === 'home') { if (a.goal !== 'home') leave(a); return; }
@@ -398,6 +413,8 @@ export function makeSim(S, hooks = {}) {
     if (a.goal === 'sitwait') a.wait = 999;
     if (a.goal === 'load') { a.wait = 3; a.loads = (a.loads || 0) + 1; a.carry = true; }
     if (a.goal === 'unload') { a.wait = 2; a.carry = false; float(a.x, a.y - 1, '+1', '#fff'); }
+    if (a.goal === 'fetch') { a.wait = 1.5; a.carry = true; sim.cartons = Math.max(0, (sim.cartons || 0) - 3); }
+    if (a.goal === 'work' && a.carry && a.kind === 'p') { a.carry = false; float(a.x, a.y - 1, '+1', '#fff'); }
     if (a.goal === 'visit') a.wait = 4;
     if (a.goal === 'meet') { a.wait = 10; sim.life?.emote(a, 'e_thumb'); }
     a.run = false;
@@ -503,7 +520,7 @@ export function makeSim(S, hooks = {}) {
       const par = sim.agents.get(a.parentId); if (par) { par.done = true; par.wait = 0; releaseSpot(par); par.goal = null; }
       return;
     }
-    if (a.goal === 'load' || a.goal === 'unload') { a.goal = null; return; }
+    if (a.goal === 'load' || a.goal === 'unload' || a.goal === 'fetch') { a.goal = null; return; }
     if (a.goal === 'visit' || a.goal === 'meet') { a.goal = null; return; }
     if (a.goal !== 'work' && a.goal !== 'sitwait') releaseSpot(a);
     a.goal = null;
@@ -764,6 +781,8 @@ export function makeSim(S, hooks = {}) {
       p.part = (p.part || 0) + n;
       const whole = Math.floor(p.part); p.part -= whole;
       p.stock += whole; p.made += whole; S.monthMade = (S.monthMade || 0) + whole; S.monthCost = (S.monthCost || 0) + cost;
+      // för bilden: leksakerna åker på packlinan och kartongerna staplas vid den (rapporten 17 dec, a6)
+      if (whole > 0) { sim.madeAt = sim.t; sim.madeP = p; sim.cartons = Math.min(4, (sim.cartons || 0) + whole * 0.08); }
       pack -= n; room -= n;
     }
     rr++;

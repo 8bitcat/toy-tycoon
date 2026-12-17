@@ -79,6 +79,20 @@ const SCEN = {
     await page.waitForTimeout(200); await shot(page, 'fira1');
     await page.waitForTimeout(2600); await shot(page, 'fira2');
   },
+  async fabrik(page) {
+    await SCEN.foretag0(page);
+    const r = await ev(page, () => {
+      const G = window.__st.G, sim = G.sim; sim.speed = 1; sim.paused = true; let carry = 0, maxC = 0;
+      for (let i = 0; i < 1500; i++) { sim.S.evAt = 0; if (sim.events.card) sim.events.choose(1); sim.paused = false; sim.update(1 / 30); sim.paused = true; maxC = Math.max(maxC, sim.cartons || 0); for (const a of sim.agents.values()) if (a.carry && a.ref.role === 'stock') carry++; }
+      while (sim.S.min < 11 * 60 || sim.S.min > 16 * 60 || sim.S.phase !== 'day') { sim.S.evAt = 0; if (sim.events.card) sim.events.choose(1); sim.paused = false; sim.update(1 / 30); sim.paused = true; }
+      G.game.cam.z = 2;
+      const o = [...sim.w.objs.values()].find((q) => q.key === 'packing_line'); window.__pk = o ? [o.x, o.y] : null; if (o) G.game.centerOn(o.x + 1, o.y);
+      return { carry, maxC: +maxC.toFixed(2), cart: +(sim.cartons || 0).toFixed(2), madeAgo: +(sim.t - (sim.madeAt ?? -99)).toFixed(1) };
+    });
+    console.log('fabrik', JSON.stringify(r));
+    await ev(page, () => { const G = window.__st.G; G.sim.paused = false; G.sim.speed = 1; });
+    await shot(page, 'fabrik');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },
