@@ -20,6 +20,11 @@ const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', sto
 const STAGE = { design: 'Ritas', proto: 'Prototyp byggs', test: 'Barntest', ready: 'Redo att lansera!' };
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 
+// tipsen efter guiden (sparas för hela appen)
+const TIPS_KEY = 'toytycoon.tips';
+const TIPS = (() => { try { const v = JSON.parse(localStorage.getItem(TIPS_KEY) || 'null'); if (v && v.done) return { done: v.done, t: v.t || {} }; } catch { /* */ } return { done: {}, t: {} }; })();
+function tipDone(k) { if (TIPS.done[k]) return; TIPS.done[k] = 1; try { localStorage.setItem(TIPS_KEY, JSON.stringify(TIPS)); } catch { /* */ } }
+
 export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
@@ -164,8 +169,42 @@ export function makeGame(G) {
     if (pr) return step(10, at('proj0', t('Vänta: leksaken ritas och byggs')));
     return at('note', t('Nästa steg står här'));
   }
-  // ---- tipsen efter guiden: inreda, flytta och vrida, första gången de behövs ----
-  function tipStep() { return null; }
+  // ---- tipsen efter guiden: inreda, flytta och vrida, första gången de behövs (rapporten 17 dec, s10) ----
+  // Sparas för hela appen (toytycoon.tips), inte per tomt. Varje tips visas högst 25 sekunder om spelaren inte gör det.
+  let tipLast = performance.now();
+  const tipSeen = (k, dt) => { TIPS.t[k] = (TIPS.t[k] || 0) + dt; if (TIPS.t[k] > 25) tipDone(k); };
+  function tipStep() {
+    const now = performance.now(), dt = Math.min(0.2, (now - tipLast) / 1000); tipLast = now;
+    if (!S.stats.released || st.intro || st.report || st.monthRep || st.star || st.launch || st.designer || sim.events?.card) return null;
+    const D0 = TIPS.done;
+    // 1. första gången någon är stressad och personalrummet finns: inred det
+    if (!D0.decor && has('staff') && S.staff.some((p) => (p.stress || 0) > 0.55)) {
+      if (st.mode === 'decor') { tipDone('decor'); return null; }
+      tipSeen('decor', dt);
+      if (st.panel === 'decor' && (st.tab || 'work') === 'fun') { const k = tipFunKey(); return k ? at('decor:' + k, t('Köp {0} till personalrummet', t(DECOR[k].name).toLowerCase())) : null; }
+      if (st.panel === 'decor') return at('tab:fun', t('Fliken Trivsel'));
+      if (st.panel || st.mode) return null;
+      return at('bar:decor', t('Tips: personalen är stressad. Inred personalrummet'));
+    }
+    // 2. första gången ett rum är fullt: fler arbetsplatser i Inred
+    const fullRole = ROLE_ORDER.find((r) => ROLES[r].room && has(ROLES[r].room) && sim.roleCap(r) > 0 && sim.roleCount(r) >= sim.roleCap(r));
+    if (!D0.full && fullRole && (st.panel === 'staff' || st.panel === 'decor' || !st.panel) && !st.mode) {
+      tipSeen('full', dt);
+      if (st.panel === 'decor') { if ((st.tab || 'work') === 'work') { tipDone('full'); return null; } return at('tab:work', t('Fliken Arbete: fler arbetsplatser')); }
+      if (st.panel === 'staff') return at('bar:decor', t('Rummet är fullt: köp fler arbetsplatser i Inred'));
+      return at('bar:decor', t('Tips: ett rum är fullt. Köp fler arbetsplatser i Inred'));
+    }
+    // 3. flytta och vrida en sak, när det finns något utställt
+    if (!D0.move && !st.panel && !st.mode) {
+      if (st.sel?.kind === 'obj' && w.objs.get(st.sel.id)?.deco) { tipSeen('move', dt * 3); return at('sel:move', t('Tips: här flyttar och vrider du saken')); }
+      const o = [...w.objs.values()].find((q) => q.deco && !DECOR[q.deco]?.wall && DECOR[q.deco]?.tab === 'fun');
+      if (o && !st.sel) { tipSeen('move', dt); return atTile(o.x, o.y, t('Tips: tryck på en sak för att flytta eller vrida den')); }
+    }
+    // 4. vrida rummet: första gången ett rum är markerat
+    if (!D0.room && st.sel?.kind === 'room' && !st.panel && !st.mode) { tipSeen('room', dt * 4); return at('sel:turnroom', t('Tips: Vrid flyttar dörren till en annan vägg')); }
+    return null;
+  }
+  const tipFunKey = () => DECOR_ORDER.find((k) => { const d = DECOR[k]; return d.tab === 'fun' && !d.iap && !decorLock(d) && (d.room === 'staff' || !d.room) && S.cash >= d.price; });
   function drawTut(c, dt) {
     tm += dt;
     const s = tutStep();
@@ -281,7 +320,7 @@ export function makeGame(G) {
   game.turnGhost = () => turnGhost();
 
   // ---------- flytta och vrida inredning ----------
-  function startMove(o) { st.mode = 'move'; st.moveId = o.id; st.panel = null; st.cursor = null; }
+  function startMove(o) { tipDone('move'); st.mode = 'move'; st.moveId = o.id; st.panel = null; st.cursor = null; }
   const roomNeed = (d) => t('Står i: {0}', t(ROOMS[d.room].name));
   function tryMoveAt(tx, ty) {
     const o = w.objs.get(st.moveId); if (!o) { st.mode = null; return; }
@@ -295,6 +334,7 @@ export function makeGame(G) {
     if (!tut.done && tut.decor === o.id) { tut.decor = n.id; tut.move = 1; }
   }
   function turnObj(o) {
+    tipDone('move');
     const n = rotateObj(w, o);
     if (!n) { play('fel'); toast(t('Får inte plats om den vrids här')); return; }
     play('place'); sim.afterBuild(); G.persist(); st.sel = { kind: 'obj', id: n.id };
@@ -708,7 +748,7 @@ export function makeGame(G) {
       para(c, t(def.desc), inner.x, yy, inner.w, { color: C.ink2 });
       guide.mark('sel:turnroom', inner.x, inner.y + inner.h - 35, inner.w, 16);
       button(c, inner.x, inner.y + inner.h - 35, inner.w, 16, t('Vrid (flytta dörren)'), () => {
-        tut.room = 1;
+        tut.room = 1; tipDone('room');
         if (turnRoom(w, r)) { play('build'); sim.afterBuild(); G.persist(); }
         else { play('fel'); toast(t('Dörren får inte plats på någon annan vägg här')); }
       }, { color: 'blue', sound: false });

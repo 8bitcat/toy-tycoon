@@ -18,15 +18,15 @@ const errs = [];
 
 async function sida() {
   const ctx = await br.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: EN ? 'en-US' : 'sv-SE' });
-  await ctx.addInitScript(([en]) => {
-    try { localStorage.clear(); localStorage.setItem('toytycoon.lang', en ? 'en' : 'sv'); } catch { /* */ }
+  await ctx.addInitScript(([en, tips]) => {
+    try { localStorage.clear(); localStorage.setItem('toytycoon.lang', en ? 'en' : 'sv'); if (!tips) localStorage.setItem('toytycoon.tips', JSON.stringify({ done: { decor: 1, full: 1, move: 1, room: 1 } })); } catch { /* */ }
     const gcs = window.getComputedStyle;
     window.getComputedStyle = function (el, p) {
       const r = gcs.call(this, el, p);
       if (el && el.style && /safe-area-inset/.test(el.style.cssText)) return new Proxy(r, { get: (o, k) => (k === 'paddingLeft' || k === 'paddingRight') ? '47px' : k === 'paddingBottom' ? '21px' : (typeof o[k] === 'function' ? o[k].bind(o) : o[k]) });
       return r;
     };
-  }, [EN]);
+  }, [EN, !!process.env.VY_TIPS]);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e.message)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });

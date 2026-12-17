@@ -1194,4 +1194,12 @@ export const EN = {
   'Fabriken hinner inte: {0} missade': 'The factory can\'t keep up: {0} missed',
   'Bästa köp': 'Best value',
   'Populärast': 'Most popular',
+  'Fliken Arbete: fler arbetsplatser': 'Work tab: more workstations',
+  'Köp {0} till personalrummet': 'Buy a {0} for the staff room',
+  'Rummet är fullt: köp fler arbetsplatser i Inred': 'The room is full: buy more workstations in Decorate',
+  'Tips: Vrid flyttar dörren till en annan vägg': 'Tip: Turn moves the door to another wall',
+  'Tips: ett rum är fullt. Köp fler arbetsplatser i Inred': 'Tip: a room is full. Buy more workstations in Decorate',
+  'Tips: här flyttar och vrider du saken': 'Tip: move and turn the item here',
+  'Tips: personalen är stressad. Inred personalrummet': 'Tip: the staff are stressed. Decorate the staff room',
+  'Tips: tryck på en sak för att flytta eller vrida den': 'Tip: tap an item to move or turn it',
 };
