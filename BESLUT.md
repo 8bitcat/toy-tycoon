@@ -59,3 +59,8 @@
 - 2026-12-17 Del 28 (s6) Museet som rum: 3 500 kr, montrarna visar dina mest sålda leksaker, besökare betalar inträde; månadsrapporten visar museets intäkt. (ea5665b)
 - 2026-12-17 Del 29 (s7) Dela din leksak: knappen Dela i firandet delar en bild (leksaken, förpackningen, betyget) med App Store-länken via webbvyns delning; annars länken. Rekommenderat val: inget nytt tillägg i appen (det skulle kräva nytt bygge). (92dadaa)
 - 2026-12-17 Del 30 (s8) Kurs: +1 stjärna för 2,5 månadslöner, borta två dagar, knapp i personkortet och personallistan. (67887be)
+- 2026-12-17 Del 31 (p1) Statistik: intro_klar, butik_oppnad + butik_oppnad:<varifrån>, forsta_vinst (första månaden med vinst; första stjärnan heter nu stjarna_1) och kop:<produkt>:<dollarpris>. (6cd5746)
+- 2026-12-17 Del 33 (p3) «Inte tillräckligt med pengar» får knappen Butik, som öppnar rullad till Startpaketet (eller Liten kassa när det är köpt). (f444116)
+- 2026-12-17 Del 34 (p4) Startpaketet som erbjudande i 72 timmar, en gång, efter första lanseringen och från tredje speltillfället; märke på butiken. Rekommenderat val: erbjudandet är riktigt (5 000 kr extra i spelet vid köp inom 72 h) och priset i App Store är oförändrat, så nedräkningen inte blir vilseledande. (4edde1a)
+- 2026-12-17 Del 35 (p5) Forskningsbidraget överst i Forska och Toppkandidater i Personal (efter guiden), «Köpt ✓» när köpta. (2893dfa)
+- 2026-12-17 Del 32 (p2) flyttad efter del 36: App Store-sidans nyckelord, undertitel och bilder kräver en ny version med eget bygge, och retropaketet (nytt köp) skickas in i samma version.

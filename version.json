@@ -1,6 +1,6 @@
 {
-  "version": "0.4.0",
-  "title": "Mer att göra: tidsandeklockan, dagens beställning, mässan, julklappsduellen, serier, museet, dela och kurser",
-  "zip": "app-paket/toytycoon-0.4.0.zip",
-  "sha256": "cbe643320624d4adf170365b6b516861e5902fd0e25201bb80314748a4c0e41e"
+  "version": "0.5.0",
+  "title": "Butiken där den hjälper: erbjudandet, Butik-knappen när pengarna tar slut och köpraderna i Forska och Personal",
+  "zip": "app-paket/toytycoon-0.5.0.zip",
+  "sha256": "3166a8e127882e1c88dfa3b031e4f577e55f6ce236d4b0702e2e65af848f61fe"
 }
