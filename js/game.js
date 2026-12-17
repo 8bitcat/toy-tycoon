@@ -16,6 +16,7 @@ import { makeDesigner } from './designer.js';
 import { guide, drawArrow } from './guide.js';
 
 const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
+const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', stock: 'Lager', researcher: 'Labb', tester: 'Test', marketer: 'Reklam', janitor: 'Städ' };
 const STAGE = { design: 'Ritas', proto: 'Prototyp byggs', test: 'Barntest', ready: 'Redo att lansera!' };
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 
@@ -590,7 +591,8 @@ export function makeGame(G) {
     text(c, fit(s, w1 - 22), x + 20, y + 7, { color });
   }
   const firstRole = () => ROLE_ORDER.find((r) => ROLES[r].room && has(ROLES[r].room) && sim.roleCount(r) < sim.roleCap(r)) || ROLE_ORDER[0];
-  function needsStaffDot() { return ROLE_ORDER.some((r) => ROLES[r].room && has(ROLES[r].room) && !hasRole(r)); }
+  const roleMissing = (r) => (ROLES[r].room ? has(ROLES[r].room) && !hasRole(r) : r === 'janitor' && w.litter.size > 5 && !hasRole(r));
+  function needsStaffDot() { return ROLE_ORDER.some(roleMissing); }
   function needsResearchDot() { return has('lab') && !S.research.cur && sim.availableResearch().length > 0; }
   function designIdle() { return hasRole('designer') && !S.projects.some((p) => p.stage === 'design'); }
 
@@ -733,10 +735,14 @@ export function makeGame(G) {
   }
   function tabs(c, r, items, cur, onPick) {
     const tabW = Math.floor((r.w + 8) / items.length) - 2;
-    items.forEach(([id, ic, label], i) => {
+    const withIcon = items.every(([, , l]) => !l || tabW > 18 + tw(l) + 4);   // samma utseende på alla flikar
+    items.forEach(([id, ic, label, dot], i) => {
       const x = r.x - 4 + i * (tabW + 2), on = id === cur;
       nine(c, on ? 'tab_on' : 'tab', x, r.y, tabW, 16, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, on ? C.gold : C.paper2, C.ink));
-      if (label && tabW > 40) { icon(c, ic, x + 2, r.y); text(c, fit(label, tabW - 22), x + 19, r.y + 5, { color: C.ink }); } else icon(c, ic, x + ((tabW - 16) >> 1), r.y);
+      if (label && withIcon) { icon(c, ic, x + 2, r.y); text(c, fit(label, tabW - 22), x + 19, r.y + 5, { color: C.ink }); }
+      else if (label) text(c, fit(label, tabW - 4), x + (tabW >> 1), r.y + 5, { align: 'center', color: C.ink });   // smala flikar: bara texten
+      else icon(c, ic, x + ((tabW - 16) >> 1), r.y);
+      if (dot) { c.fillStyle = C.ink; c.fillRect(x + tabW - 6, r.y - 2, 7, 7); c.fillStyle = C.red; c.fillRect(x + tabW - 5, r.y - 1, 5, 5); }
       ui.hit(x, r.y, tabW, 16, () => onPick(id)); guide.mark('tab:' + id, x, r.y, tabW, 16);
     });
   }
@@ -784,7 +790,8 @@ export function makeGame(G) {
   function panelStaff(c, r) {
     const roles = ROLE_ORDER;
     const role = st.tab && roles.includes(st.tab) ? st.tab : roles[0];
-    tabs(c, r, roles.map((ro) => [ro, ROLE_ICON[ro], null]), role, (id) => { st.tab = id; ui.resetScroll('staff'); });
+    // kort namn på varje flik och en röd prick där ett rum står utan personal (rapporten 17 dec)
+    tabs(c, r, roles.map((ro) => [ro, ROLE_ICON[ro], t(ROLE_SHORT[ro] || ROLES[ro].name), roleMissing(ro)]), role, (id) => { st.tab = id; ui.resetScroll('staff'); });
     const R = ROLES[role];
     text(c, t(R.plural), r.x, r.y + 20, { big: true });
     const capS = R.room ? t('{0} av {1} platser', sim.roleCount(role), sim.roleCap(role)) : '';

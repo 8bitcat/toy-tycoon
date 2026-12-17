@@ -1173,4 +1173,10 @@ export const EN = {
   'Rita din första leksak': 'Draw your first toy',
   'Steg {0} av {1}': 'Step {0} of {1}',
   'Tryck här när du är redo': 'Tap here when you\'re ready',
+  'Design': 'Design',
+  'Proto': 'Proto',
+  'Fabrik': 'Factory',
+  'Labb': 'Lab',
+  'Test': 'Test',
+  'Städ': 'Clean',
 };

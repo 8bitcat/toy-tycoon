@@ -48,7 +48,7 @@ const SCEN = {
   async guide(page) { await ev(page, () => window.__st.G.playLevel(0, true)); await page.waitForTimeout(400); await ev(page, () => window.__st.G.game.openPanel('build')); await shot(page, 'guide'); },
   async foretag(page) {
     await ev(page, bygg, EN ? 'en' : 'sv');
-    await ev(page, () => { const g = window.__st.G.game; g.st.sel = null; g.st.panel = null; g.st.report = null; g.st.star = null; });
+    await ev(page, () => { const g = window.__st.G.game; g.st.sel = null; g.st.panel = null; g.st.report = null; g.st.star = null; g.st.intro = null; });
     await shot(page, 'foretag');
   },
   async bygg(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.startBuild('lab')); await shot(page, 'bygg'); },
@@ -65,7 +65,7 @@ const SCEN = {
   async foretag0(page) {
     if (await ev(page, () => window.__st.G.sim?.S?.level === 1)) return;
     await ev(page, bygg, EN ? 'en' : 'sv');
-    await ev(page, () => { const g = window.__st.G.game; g.st.sel = null; g.st.panel = null; g.st.report = null; g.st.star = null; });
+    await ev(page, () => { const g = window.__st.G.game; g.st.sel = null; g.st.panel = null; g.st.report = null; g.st.star = null; g.st.intro = null; });
   },
 };
 
