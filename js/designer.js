@@ -5,7 +5,7 @@
 import { guide } from './guide.js';
 import { LINES, LINE_ORDER, LISTS, AUD, CLASSICS, COLORS, SKINS, HAIRC, PATTERNS, partOf } from './toys.js';
 import {
-  lockOf, colorOk, driverOk, stepList, newDesign, applyTemplate, fixFamily, unitCost, fairPrice, nicePrice, appeal,
+  lockOf, colorOk, driverOk, isRetro, retro, RETRO_COLOR, stepList, newDesign, applyTemplate, fixFamily, unitCost, fairPrice, nicePrice, appeal,
   appealStars, rating, classicHit, designNeed, protoNeed, researched,
 } from './design.js';
 import { drawToy, drawPack } from './toyart.js';
@@ -13,7 +13,7 @@ import { ui, text, tw, para, wrap, fit, button, iconButton, paperPanel, chalkPan
 import { t, LANG } from './i18n.js';
 import { play } from './sound.js';
 
-const LOCK_TEXT = { year: (p) => String(p.y), research: () => 'Forska', mix: () => 'Delbyte', classic: () => 'Ritning', none: () => '' };
+const LOCK_TEXT = { year: (p) => String(p.y), research: () => 'Forska', mix: () => 'Delbyte', classic: () => 'Ritning', retro: () => 'Retro', none: () => '' };
 const NAME_A = {
   figure: ['Kapten', 'Lilla', 'Super', 'Prinsessan', 'Robo', 'Gosiga', 'Doktor', 'Riddar', 'Stjärn', 'Kosmo', 'Mysiga', 'Modiga'],
   vehicle: ['Turbo', 'Blixt', 'Raket', 'Super', 'Snabba', 'Rally', 'Mega', 'Glada', 'Rymd', 'Storm'],
@@ -202,7 +202,7 @@ export function makeDesigner(G, sim, opt = {}) {
     const cw = visual ? 52 : Math.max(96, Math.floor((r.w - 4) / 2)), ch = visual ? 46 : 30;
     const cols = Math.max(1, Math.floor((r.w + 4) / (cw + 4)));
     // visa inte delar som ligger långt fram i tiden (mer än 10 år)
-    const shown = list.filter((p) => p.y <= S.year + 10 && !(p.classic && !researched(S, 'classic-' + p.classic) && p.y > S.year + 2));
+    const shown = list.filter((p) => (p.y <= S.year + 10 || isRetro(slot === 'driver' ? 'head' : slot, p)) && !(p.classic && !researched(S, 'classic-' + p.classic) && p.y > S.year + 2));
     const rows = Math.ceil(shown.length / cols);
     const sc = ui.scroll('dsgn-opts', r.x, r.y, r.w, r.h, rows * (ch + 4)); ui.liveScroll('dsgn-opts');
     ui.clip(c, r.x - 1, r.y, r.w + 2, r.h);
@@ -234,12 +234,15 @@ export function makeDesigner(G, sim, opt = {}) {
         if (lt) { const lw = tw(lt) + 4; c.fillStyle = C.ink; c.fillRect(cx + 1, cy + 1, lw, 8); text(c, lt, cx + 3, cy + 2, { color: C.gold }); }
       } else if (p.y >= S.year - 1 && p.y > 1900) { const nt = t('NY'); c.fillStyle = C.red; c.fillRect(cx + 1, cy + 1, tw(nt) + 4, 8); text(c, nt, cx + 3, cy + 2, { color: '#fff' }); }
       if (cy >= r.y - 2) ui.hit(cx, Math.max(cy, r.y), cw, Math.min(ch, r.y + r.h - Math.max(cy, r.y)), () => {
+        if (lock === 'retro') { retroShop(); return; }
         if (lock) { play('fel'); sim.hooks.onToast?.(lockHelp(lock, p)); return; }
         choose(slot, p);
       });
     });
     ui.unclip(c);
   }
+  // låst retrodel, guldlack eller glitter: butiken öppnar vid Retropaketet
+  function retroShop() { play('tap'); G.openShop?.('retro', 'designer'); }
   function lockHelp(lock, p) {
     if (lock === 'year') return t('{0} uppfinns först {1}.', t(p.name), p.y);
     if (lock === 'research') return t('Forska fram «{0}» i labbet.', t(p.name));
@@ -261,8 +264,10 @@ export function makeDesigner(G, sim, opt = {}) {
         const ok = colorOk(S, col), on = d[key] === col.id;
         c.fillStyle = on ? '#a8323a' : C.ink; c.fillRect(x - 1, y - 1, 12, 12);
         c.fillStyle = col.c[1]; c.fillRect(x, y, 10, 10); c.fillStyle = col.c[0]; c.fillRect(x, y, 10, 3);
+        const rl = !ok && !retro.on && col.id === RETRO_COLOR;
         if (!ok) { c.fillStyle = 'rgba(40,30,40,0.6)'; c.fillRect(x, y, 10, 10); }
-        ui.hit(x - 1, y - 1, 12, 12, () => { if (!ok) { play('fel'); sim.hooks.onToast?.(col.y > S.year ? t('Färgen finns först {0}.', col.y) : t('Forska fram färgen i labbet.')); return; } d[key] = col.id; play('tap'); });
+        if (rl) icon(c, 'sparkle', x - 3, y - 3, 16);
+        ui.hit(x - 1, y - 1, 12, 12, () => { if (rl) { retroShop(); return; } if (!ok) { play('fel'); sim.hooks.onToast?.(col.y > S.year ? t('Färgen finns först {0}.', col.y) : t('Forska fram färgen i labbet.')); return; } d[key] = col.id; play('tap'); });
         x += 14;
       }
       y += 16;
@@ -270,12 +275,13 @@ export function makeDesigner(G, sim, opt = {}) {
     text(c, t('Mönster'), r.x, y + 3, { color: C.ink });
     let x = r.x + 52;
     for (const p of PATTERNS) {
-      const lock = lockOf(S, d, 'pattern', p), on = d.pattern === p.id, s = t(p.name), wd = tw(s) + 8;
+      const lock = lockOf(S, d, 'pattern', p), on = d.pattern === p.id, s = t(p.name), rt = lock === 'retro' ? t('Retro') : '', wd = tw(s) + 8 + (rt ? tw(rt) + 6 : 0);
       if (x + wd > r.x + r.w) { x = r.x + 52; y += 13; }
-      if (p.y > S.year + 10) continue;
+      if (p.y > S.year + 10 && !isRetro('pattern', p)) continue;
       box(c, x, y, wd, 11, on ? '#ffe680' : lock ? '#d9ccb0' : '#fffaf0', on ? '#a8323a' : C.ink);
       text(c, s, x + 4, y + 3, { color: lock ? C.grey : C.ink });
-      ui.hit(x, y, wd, 11, () => { if (lock) { play('fel'); sim.hooks.onToast?.(lockHelp(lock, p)); return; } d.pattern = p.id; play('tap'); });
+      if (rt) { const lw = tw(rt) + 4; c.fillStyle = C.ink; c.fillRect(x + wd - lw - 1, y + 1, lw, 9); text(c, rt, x + wd - lw + 1, y + 3, { color: C.gold }); }
+      ui.hit(x, y, wd, 11, () => { if (lock === 'retro') { retroShop(); return; } if (lock) { play('fel'); sim.hooks.onToast?.(lockHelp(lock, p)); return; } d.pattern = p.id; play('tap'); });
       x += wd + 3;
     }
   }

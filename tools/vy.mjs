@@ -251,6 +251,18 @@ const SCEN = {
     await ev(page, () => { window.__st.G.openShop('starter', 'erbjudande'); });
     await shot(page, 'erbjudande3');
   },
+  async retro(page) {
+    await SCEN.foretag0(page);
+    const go = (st0, own) => ev(page, async ([st1, own1]) => {
+      const G = window.__st.G, g = G.game; g.st.orderCard = false; g.st.toast = null; g.st.toastQ = [];
+      const k = await import('./js/kop.js'); if (own1) k.kop.own.retro = true; else delete k.kop.own.retro;
+      if (!g.st.designer) { g.openDesigner(); g.st.designer.start('figure'); }
+      g.st.designer.ds.step = st1;
+    }, [st0, own]);
+    for (const [n, st0, own] of [['retro1', 1, false], ['retro2', 5, false], ['retro3', 10, false], ['retro5', 1, true], ['retro6', 10, true]]) { await go(st0, own); await shot(page, n); }
+    await ev(page, async () => { const k = await import('./js/kop.js'); delete k.kop.own.retro; window.__st.G.openShop('retro', 'designer'); });
+    await shot(page, 'retro4');
+  },
   async forska(page) { await SCEN.foretag0(page); await ev(page, () => { const g = window.__st.G.game; g.st.orderCard = false; g.openPanel('research'); }); await shot(page, 'forska'); },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },

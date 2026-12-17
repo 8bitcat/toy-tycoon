@@ -13,13 +13,24 @@ const FIG_FAM_SLOTS = ['head', 'body', 'legs'];
 
 // ---------- vad är tillgängligt ----------
 export const researched = (S, id) => S.research.done.includes(id);
+// Retropaketet (köp i appen): guldlacken, glittermönstret och tre ikoniska delar går att använda direkt, oavsett år och
+// forskning (och utan delbyte). main.js sätter retro.on varje bildruta från köpen, så att design.js inte behöver läsa köpen själv.
+export const retro = { on: false };
+export const RETRO_PARTS = { head: ['h_dino'], acc: ['acc_raygun'], car: ['car_rocket'], pattern: ['pat_glitter'] };
+export const RETRO_COLOR = 'gold';
+export const isRetro = (slot, p) => !!p && !!RETRO_PARTS[slot]?.includes(p.id);
 // en del: finns den i år, är den forskad, och passar den stommen? → null (ok) eller skälet
 export function lockOf(S, d, slot, p) {
   const year = S.year;
   if (!p) return 'none';
+  if (isRetro(slot, p)) {
+    if (retro.on) return null;   // köpt: passar alla stommar, utan årtal, forskning eller delbyte
+    if (p.y > year || (p.fp && !researched(S, `part-${slot}-${p.id}`))) return 'retro';
+  } else {
   if (p.y > year) return 'year';
   if (p.classic) { if (!researched(S, 'classic-' + p.classic)) return 'classic'; }
   else if (p.fp && !researched(S, `part-${slot}-${p.id}`)) return 'research';
+  }
   if (d && d.line === 'figure' && FIG_FAM_SLOTS.includes(slot) && p.fam) {
     const fam = partOf('stomme', d.parts.stomme)?.fam;
     if (fam && p.fam !== fam && !researched(S, `mix-${slot}-${p.fam}`)) return 'mix';
@@ -27,7 +38,7 @@ export function lockOf(S, d, slot, p) {
   return null;
 }
 export const usable = (S, d, slot, p) => lockOf(S, d, slot, p) === null;
-export function colorOk(S, col, kind = 'color') { return !col.y || (col.y <= S.year && researched(S, 'color-' + col.id)) || col.y <= S.startYear - 3; }
+export function colorOk(S, col, kind = 'color') { return !col.y || (retro.on && col.id === RETRO_COLOR) || (col.y <= S.year && researched(S, 'color-' + col.id)) || col.y <= S.startYear - 3; }
 export const driverOk = (S) => researched(S, 'mix-driver');
 
 // stegets lista (förare = figurhuvudena)

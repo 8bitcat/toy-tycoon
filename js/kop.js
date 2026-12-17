@@ -10,11 +10,12 @@ export const PRODUCTS = {
   starter: { once: true, usd: '$1.99', cash: 15000, name: 'Startpaketet', desc: '15 000 kr i kassan och statyn Guldnallen (+trivsel, +rykte)', icon: 'teddy' },
   research: { once: true, usd: '$1.99', name: 'Forskningsbidraget', desc: 'Labbet forskar 50 % snabbare på alla tomter', icon: 'flask' },
   recruit: { once: true, usd: '$1.99', name: 'Toppkandidater', desc: 'Bland de sökande finns alltid en med fem stjärnor', icon: 'people' },
+  retro: { once: true, usd: '$1.99', name: 'Retropaketet', desc: 'Guldlack, glittermönster och tre ikoniska delar i designern: dinosauriehuvud, strålpistol och rymdraket', icon: 'sparkle' },
   kassa1: { usd: '$1.99', cash: 10000, name: 'Liten kassa', desc: '10 000 kr i kassan', icon: 'coin' },
   kassa2: { usd: '$3.99', cash: 25000, name: 'Kassa', desc: '25 000 kr i kassan', icon: 'coin' },
   kassa3: { usd: '$9.99', cash: 80000, name: 'Kassavalvet', desc: '80 000 kr i kassan', icon: 'bag' },
 };
-export const ORDER = ['allt', 'starter', 'research', 'recruit', 'kassa1', 'kassa2', 'kassa3'];
+export const ORDER = ['allt', 'starter', 'research', 'recruit', 'retro', 'kassa1', 'kassa2', 'kassa3'];
 
 function read() {
   try { const k = JSON.parse(localStorage.getItem(KOP_KEY) || '{}'); return { own: k.own || {}, tx: k.tx || [], cash: k.cash || 0 }; } catch { return { own: {}, tx: [], cash: 0 }; }

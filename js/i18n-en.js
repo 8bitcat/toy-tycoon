@@ -1308,4 +1308,7 @@ export const EN = {
   'Forskningsbidraget: labbet forskar 50 % snabbare': 'Research grant: the lab researches 50% faster',
   'Köpt ✓': 'Bought ✓',
   'Toppkandidater: alltid en sökande med fem stjärnor': 'Top candidates: always a five-star applicant',
+  'Guldlack, glittermönster och tre ikoniska delar i designern: dinosauriehuvud, strålpistol och rymdraket': 'Gold paint, a glitter pattern and three iconic designer parts: dinosaur head, ray gun and rocket',
+  'Retro': 'Retro',
+  'Retropaketet': 'Retro Pack',
 };
