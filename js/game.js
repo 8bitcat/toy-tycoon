@@ -6,7 +6,7 @@ import { LINES, MARKETING, AUD, trendsIn, CLASSICS, MATERIALS } from './toys.js'
 import { appeal, appealStars, fairPrice, nicePrice, unitCost, rating } from './design.js';
 import { T, canPlaceRoom, buildRoom, demolishRoom, placeDecor, roomAt, inMap, idx, removeObj, doorSide, turnRoom, moveObj, rotateObj } from './world.js';
 import { drawWorld, drawGhost, drawTileCursor } from './render.js';
-import { ui, text, tw, para, wrap, fit, button, iconButton, paperPanel, chalkPanel, notePanel, bar, stars, icon, fmt, C, nine, box, isDown } from './ui.js';
+import { ui, text, tw, para, wrap, fit, button, iconButton, labelIconButton, paperPanel, chalkPanel, notePanel, bar, stars, icon, fmt, C, nine, box, isDown } from './ui.js';
 import { t } from './i18n.js';
 import { play, music } from './sound.js';
 import { owns } from './kop.js';
@@ -23,9 +23,13 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.report && !st.star && !st.mode && !st.designer && !st.launch;
+  G.gameCalm = () => !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch;
   const game = { cam, st, sim };
   music('dag');
+  // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
+  const BAR_H = 24;
+  const barY = () => ui.H - BAR_H - 3 - ui.safeB;
+  game.barY = barY;
 
   // ---------- kameran ----------
   function view() { return { w: ui.W / cam.z, h: ui.H / cam.z }; }
@@ -41,7 +45,7 @@ export function makeGame(G) {
   const toTile = (ux, uy) => { const [wx, wy] = toWorld(ux, uy); return [Math.floor(wx / T), Math.floor(wy / T)]; };
 
   // ---------- meddelanden ----------
-  sim.hooks.onMsg = (txt, kind, at) => { st.ticker.unshift({ txt, kind, at, life: 7 }); if (st.ticker.length > 3) st.ticker.length = 3; };
+  sim.hooks.onMsg = (txt, kind, at) => { st.ticker.unshift({ txt, kind, at, life: 9 }); if (st.ticker.length > 3) st.ticker.length = 3; st.unread = (st.unread || 0) + 1; };
   const has = (type) => [...w.rooms.values()].some((r) => r.type === type);
   const hasRole = (role) => S.staff.some((p) => p.role === role);
 
@@ -120,7 +124,7 @@ export function makeGame(G) {
   function tutStep() {
     if (tut.done) return null;
     if (S.stats.released) { tut.done = 1; toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
-    if (st.report || st.star || sim.events?.card) return null;
+    if (st.report || st.monthRep || st.star || sim.events?.card) return null;
     if (st.designer) {
       const ds = st.designer.ds;
       if (!ds.d) return at('d:line0', t('Välj en leksakstyp'));
@@ -404,7 +408,7 @@ export function makeGame(G) {
   // månadens slut, lanseringar och stjärnor (från sim)
   sim.hooks.onDayEnd = (sum) => {
     const profit = sum.revenue - sum.salaries - sum.upkeep;
-    toast(t('{0}: sålt {1} st för {2} kr · löner {3} kr', sim.monthName(sum.month), fmt(sum.sold), fmt(sum.revenue), fmt(sum.salaries)), 3.5);
+    st.monthFlash = 2.5;   // månadskortet uppe till höger blinkar till (det stannar kvar till nästa månad)
     if (sum.revenue > 0) play('coin');
     if (sum.month === 11 && (sum.sold > 0 || sum.xmas)) { st.report = sum; st.panel = null; st.mode = null; play('report'); }
     G.dayDone?.({ profit });
@@ -440,21 +444,28 @@ export function makeGame(G) {
     const per = periodAt(S.min);
     const perName = { arrive: t('Morgon'), work: t('Arbete'), fika: t('Fika'), lunch: t('Lunch'), home: t('Kväll') }[per.kind];
     chip(c, L0 + 156, 3, 'calendar', `${sim.dateText()}  ${hhmm(S.min)} ${perName}`, S.month === 11 ? C.red : C.ink, 128);
-    iconButton(c, R0 - 20, 2, 20, 'gear', () => G.openPause());
-    iconButton(c, R0 - 42, 2, 20, 'bag', () => G.openShop());
-    iconButton(c, R0 - 70, 2, 20, sim.paused ? 'play' : 'pause', () => { sim.paused = !sim.paused; });
-    iconButton(c, R0 - 92, 2, 20, 'fast', () => { sim.speed = sim.speed >= 3 ? 1 : sim.speed + 1; sim.paused = false; }, { badge: sim.speed + 'x' });
-    // ---- nästa steg (prislapp) ----
+    // fyra knappar med text under (rapporten 17 dec); Butiken grön så att den skiljer sig från menyn
+    const hb = 26, hh = 25;
+    labelIconButton(c, R0 - hb, 2, hb, hh, 'gear', t('Meny'), () => G.openPause());
+    labelIconButton(c, R0 - 2 * hb - 2, 2, hb, hh, 'bag', t('Butik'), () => G.openShop(), { color: 'green' });
+    labelIconButton(c, R0 - 3 * hb - 6, 2, hb, hh, sim.paused ? 'play' : 'pause', sim.paused ? t('Spela') : t('Paus'), () => { sim.paused = !sim.paused; });
+    labelIconButton(c, R0 - 4 * hb - 8, 2, hb, hh, 'fast', sim.speed + 'x', () => { sim.speed = sim.speed >= 3 ? 1 : sim.speed + 1; sim.paused = false; });
+    guide.mark('hud:shop', R0 - 2 * hb - 2, 2, hb, hh);
+    // ---- nästa steg: en riktig knapp med pil (rapporten 17 dec: «det är den som leder spelaren efter guiden») ----
     if (!st.mode) {
       const ns = nextStep();
-      const nw = Math.min(190, tw(ns.txt) + 14);
-      notePanel(c, L0, 24, nw, 16);
-      text(c, fit(ns.txt, nw - 10), L0 + 6, 30, { color: C.ink });
-      ui.hit(L0, 24, nw, 16, ns.go); guide.mark('note', L0, 24, nw, 16);
-      stars(c, L0 + nw + 4, 24, S.stars.filter(Boolean).length, 3, 12);
-      ui.hit(L0 + nw + 4, 24, 40, 14, () => openPanel('goals'));
+      const big = tw(ns.txt, true) + 40 <= 230;
+      const nw = Math.min(230, tw(ns.txt, big) + 40), nh = 19;
+      const pr = isDown(L0, 24, nw, nh) ? 1 : 0;
+      button(c, L0, 24, nw, nh, '', ns.go, { color: 'yellow' });
+      icon(c, 'idea', L0 + 3, 25 + pr);
+      text(c, fit(ns.txt, nw - 34, big), L0 + 21, 30 + pr - (big ? 1 : 0), { big, color: C.ink });
+      text(c, '>', L0 + nw - 9, 29 + pr, { big: true, color: C.ink });
+      guide.mark('note', L0, 24, nw, nh);
+      stars(c, L0 + nw + 4, 27, S.stars.filter(Boolean).length, 3, 12);
+      ui.hit(L0 + nw + 4, 24, 40, 18, () => openPanel('goals'));
       // projekten i arbete: små kort under
-      let y = 43;
+      let y = 47;
       for (const pr of S.projects.slice(0, 3)) {
         const s = `${fit(pr.d.name, 70)}: ${t(STAGE[pr.stage])}`;
         const ww = Math.min(170, tw(s) + 26);
@@ -470,7 +481,7 @@ export function makeGame(G) {
     // ---- knapparna längst ner ----
     if (!st.mode) {
       const items = [['build', 'hammer', t('Bygg')], ['decor', 'heart', t('Inred')], ['staff', 'people', t('Personal')], ['research', 'flask', t('Forska')], ['design', 'pencil', t('Designa')], ['toys', 'teddy', t('Leksaker')], ['goals', 'trophy', t('Mål')]];
-      const bw = Math.min(70, Math.floor((R0 - L0 - (items.length - 1) * 2) / items.length)), bh = 20, y = H - bh - 3;
+      const bw = Math.min(70, Math.floor((R0 - L0 - (items.length - 1) * 2) / items.length)), bh = BAR_H, y = barY();
       const total = items.length * bw + (items.length - 1) * 2;
       let x = L0 + Math.floor((R0 - L0 - total) / 2);
       for (const [id, ic, label] of items) {
@@ -480,26 +491,30 @@ export function makeGame(G) {
         button(c, x, y, bw, bh, '', () => (id === 'design' ? openDesigner() : st.panel === id ? closePanel() : openPanel(id, id === 'staff' ? firstRole() : null)), { color: active ? 'green' : 'yellow' });
         const inner = bw - 8, lw = tw(label), showL = 18 + lw <= inner;
         const cx0 = x + 4 + ((inner - (showL ? 18 + lw : 16)) >> 1), pr = isDown(x, y, bw, bh) ? 1 : 0;
-        icon(c, ic, cx0, y + 2 + pr);
-        if (showL) text(c, label, cx0 + 18, y + 8 + pr, { color: active ? C.white : C.ink, shadow: active ? '#00000055' : null });
+        icon(c, ic, cx0, y + ((bh - 16) >> 1) + pr);
+        if (showL) text(c, label, cx0 + 18, y + (bh >> 1) - 2 + pr, { color: active ? C.white : C.ink, shadow: active ? '#00000055' : null });
         if (dot) { c.fillStyle = C.ink; c.fillRect(x + bw - 7, y - 1, 7, 7); c.fillStyle = C.red; c.fillRect(x + bw - 6, y, 5, 5); }
         x += bw + 2;
       }
     }
     // ---- meddelanden ----
-    if (!st.panel && !st.report && !st.launch) {
-      let y = H - 30 - 11 * st.ticker.length;
-      for (const m of st.ticker.slice().reverse()) {
-        const col = m.kind === 'good' ? C.green : m.kind === 'bad' ? C.red : m.kind === 'warn' ? '#a8323a' : C.ink;
-        const s = fit(m.txt, Math.min(280, R0 - L0 - 10));
-        const mw = tw(s) + 8;
-        const x = R0 - mw;
-        c.fillStyle = m.kind === 'warn' ? '#ffe680' : C.paper; c.fillRect(x, y, mw, 10); c.fillStyle = C.ink; c.fillRect(x, y + 10, mw, 1);
-        text(c, s, x + 4, y + 3, { color: col });
-        if (m.at) ui.hit(x, y, mw, 10, () => centerOn(m.at[0], m.at[1]));
-        y += 11;
-      }
+    // En rad nere till vänster med det senaste och hur många som är olästa (rapporten 17 dec: «I dag klipps de med …»).
+    // Texten bryts i stället för att klippas, och ett tryck öppnar alla meddelanden.
+    if (!st.panel && !st.report && !st.launch && !st.mode && st.ticker.length) {
+      const m = st.ticker[0];
+      const col = m.kind === 'good' ? C.green : m.kind === 'bad' ? C.red : m.kind === 'warn' ? '#a8323a' : C.ink;
+      const maxW = Math.min(300, R0 - L0 - 40);
+      const lines = wrap(m.txt, maxW - 30).slice(0, 2);
+      const mw = Math.min(maxW, Math.max(...lines.map((l) => tw(l))) + 30), mh = 4 + lines.length * 8;
+      const x = L0, y = barY() - mh - 3;
+      c.fillStyle = C.ink; c.fillRect(x - 1, y - 1, mw + 2, mh + 2);
+      c.fillStyle = m.kind === 'warn' ? '#ffe680' : C.paper; c.fillRect(x, y, mw, mh);
+      icon(c, 'news', x + 1, y + ((mh - 16) >> 1), 0);
+      lines.forEach((l, i) => text(c, l, x + 18, y + 3 + i * 8, { color: col }));
+      if (st.unread > 1) { const s = String(Math.min(99, st.unread)), bw0 = tw(s) + 5; c.fillStyle = C.red; c.fillRect(x + mw - bw0 - 1, y + 1, bw0, mh - 2); text(c, s, x + mw - bw0 + 2, y + ((mh - 5) >> 1), { color: C.white }); }
+      ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
+    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
     if (st.mode === 'build') drawBuildBar(c);
     if (st.mode === 'decor') drawDecorBar(c);
     if (st.mode === 'move') drawMoveBar(c);
@@ -508,6 +523,7 @@ export function makeGame(G) {
     if (st.launch) drawLaunch(c);
     if (st.toast) drawToast(c);
     if (st.report) drawReport(c);
+    else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
     else if (sim.events?.card) drawCard(c);
     drawTut(c, dt);
@@ -517,9 +533,59 @@ export function makeGame(G) {
     const s = st.toast.txt, mw = Math.min(W - 60, tw(s, true) + 16);
     const lines = wrap(s, mw - 12, true).slice(0, 3), th = 8 + lines.length * 10;
     // Över en öppen panel hamnar toasten ovanför nederlisten i stället för mitt i flikarna.
-    const y0 = (st.panel || st.launch || st.designer) ? ui.H - 34 - th : 46;
+    const y0 = (st.panel || st.launch || st.designer) ? barY() - 4 - th : 46;
     chalkPanel(c, (W - mw) >> 1, y0, mw, th);
     lines.forEach((l, i) => text(c, l, W >> 1, y0 + 6 + i * 10, { big: true, align: 'center', color: C.chalk }));
+  }
+  // ---- månadskortet uppe till höger (rapporten 17 dec: «stannar kvar som ett kort … tryck öppnar en rapport») ----
+  function drawMonthCard(c, R0) {
+    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep;
+    const cw = 140, ch = 32, x = R0 - cw, y = 30;
+    if (st.monthFlash > 0) st.monthFlash -= 1 / 60;
+    const flash = st.monthFlash > 0 && Math.floor(st.monthFlash * 4) % 2 === 0;
+    nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
+    if (flash) { c.fillStyle = '#fff3a8'; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
+    text(c, `${t(sim.monthName(m.month))} ${m.year}`.toUpperCase(), x + 6, y + 5, { color: C.ink });
+    text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', x + cw - 6, y + 5, { align: 'right', color: profit >= 0 ? C.green : C.red });
+    text(c, fit(t('Sålt {0} st: +{1} kr', fmt(m.sold), fmt(m.revenue)), cw - 12), x + 6, y + 14, { color: C.green });
+    text(c, fit(t('Löner -{0} kr · drift -{1} kr', fmt(m.salaries), fmt(m.upkeep)), cw - 18), x + 6, y + 22, { color: C.red });
+    text(c, '>', x + cw - 8, y + 22, { color: C.ink2 });
+    ui.hit(x, y, cw, ch, () => { st.monthRep = true; play('open'); });
+    guide.mark('month', x, y, cw, ch);
+  }
+  // ---- månadsrapporten: försäljning per leksak, löner och det som missades ----
+  function drawMonthReport(c) {
+    const m = S.lastMonth, W = ui.W, H = ui.H;
+    if (!m) { st.monthRep = false; return; }
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 16, 330), ph = H - 36, px = (W - pw) >> 1, py = 22;
+    const r = paperPanel(c, px, py, pw, ph, t('Månadsrapport {0}', `${t(sim.monthName(m.month))} ${m.year}`), () => { st.monthRep = false; });
+    let y = r.y + 2;
+    text(c, t('Leksak'), r.x, y, { color: C.ink2 }); text(c, t('Sålt'), r.x + r.w - 110, y, { align: 'right', color: C.ink2 });
+    text(c, t('Intäkt'), r.x + r.w - 50, y, { align: 'right', color: C.ink2 }); text(c, t('Missade'), r.x + r.w, y, { align: 'right', color: C.ink2 });
+    y += 9;
+    const rows = (m.top || []).slice(0, Math.max(1, Math.floor((r.h - 78) / 9)));
+    if (!rows.length) { text(c, t('Inga leksaker i butikerna än.'), r.x, y, { color: C.ink2 }); y += 9; }
+    for (const tp of rows) {
+      text(c, fit(tp.name, r.w - 150), r.x, y);
+      text(c, fmt(tp.n), r.x + r.w - 110, y, { align: 'right' });
+      text(c, tp.kr != null ? '+' + fmt(tp.kr) : '', r.x + r.w - 50, y, { align: 'right', color: C.green });
+      text(c, tp.missed > 0 ? fmt(tp.missed) : '-', r.x + r.w, y, { align: 'right', color: tp.missed > 0 ? C.red : C.ink2 });
+      y += 9;
+    }
+    c.fillStyle = C.line; c.fillRect(r.x, y, r.w, 1); y += 4;
+    const profit = m.revenue - m.salaries - m.upkeep;
+    const row = (a, b, col) => { text(c, a, r.x, y, { color: C.ink }); text(c, b, r.x + r.w - 50, y, { align: 'right', color: col }); y += 9; };
+    row(t('Försäljning ({0} st)', fmt(m.sold)), '+' + fmt(m.revenue), C.green);
+    row(t('Löner ({0} anställda)', m.staff ?? S.staff.length), '-' + fmt(m.salaries), C.red);
+    row(t('Drift av rum och maskiner'), '-' + fmt(m.upkeep), C.red);
+    text(c, t('Vinst'), r.x, y + 1, { big: true }); text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', r.x + r.w - 50, y + 1, { big: true, align: 'right', color: profit >= 0 ? C.green : C.red }); y += 14;
+    if (m.missed > 0) {
+      para(c, t('Fabriken hann inte med: {0} leksaker missades. Anställ fler fabriksarbetare eller köp en maskin till.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
+      button(c, r.x + r.w - 126, y - 2, 62, 18, t('Personal'), () => { st.monthRep = false; openPanel('staff', 'worker'); }, { color: 'green', big: false });
+      button(c, r.x + r.w - 62, y - 2, 62, 18, t('Maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });
+    }
   }
   function chip(c, x, y, ic, s, color = C.ink, w0 = 0) {
     const w1 = w0 || tw(s) + 24;
@@ -534,8 +600,8 @@ export function makeGame(G) {
 
   // ---- byggläget: rad längst ner ----
   function drawBuildBar(c) {
-    const g = st.ghost, W = ui.W, H = ui.H, def = ROOMS[g.type];
-    const y = H - 26;
+    const g = st.ghost, W = ui.W, def = ROOMS[g.type];
+    const y = barY() + 1;
     const ok = g.chk.ok, cost = g.chk.cost || 0;
     const msg = ok ? `${t(def.name)} ${g.w}x${g.h - 1}  ${fmt(cost)} kr` : t(g.chk.why);
     const mw = Math.min(W - 160, tw(msg, true) + 16);
@@ -556,8 +622,8 @@ export function makeGame(G) {
     text(c, msg, W >> 1, 32, { big: true, align: 'center', color: C.chalk });
     const hint = d.wall ? t('Tryck på en vägg för att hänga upp.') : d.room ? t('Tryck på golvet i: {0}', t(ROOMS[d.room].name)) : t('Tryck på golvet där den ska stå.');
     text(c, hint, W >> 1, 48, { align: 'center', color: C.white, shadow: C.ink });
-    guide.mark('decor:done', (W >> 1) - 44, H - 26, 88, 22);
-    button(c, (W >> 1) - 44, H - 26, 88, 22, t('Klar'), () => { st.mode = null; }, { color: 'green', icon: 'check' });
+    guide.mark('decor:done', (W >> 1) - 44, H - 26 - ui.safeB, 88, 22);
+    button(c, (W >> 1) - 44, H - 26 - ui.safeB, 88, 22, t('Klar'), () => { st.mode = null; }, { color: 'green', icon: 'check' });
   }
   function drawMoveBar(c) {
     const o = w.objs.get(st.moveId), W = ui.W, H = ui.H;
@@ -567,8 +633,8 @@ export function makeGame(G) {
     chalkPanel(c, (W - mw) >> 1, 26, mw, 18);
     text(c, fit(msg, mw - 10, true), W >> 1, 32, { big: true, align: 'center', color: C.chalk });
     text(c, DECOR[o.deco].wall ? t('Tryck på en vägg för att hänga upp.') : t('Tryck på golvet där den ska stå.'), W >> 1, 48, { align: 'center', color: C.white, shadow: C.ink });
-    guide.mark('move:cancel', (W >> 1) - 44, H - 26, 88, 22);
-    button(c, (W >> 1) - 44, H - 26, 88, 22, t('Avbryt'), () => { st.mode = null; }, { color: 'red', icon: 'close' });
+    guide.mark('move:cancel', (W >> 1) - 44, H - 26 - ui.safeB, 88, 22);
+    button(c, (W >> 1) - 44, H - 26 - ui.safeB, 88, 22, t('Avbryt'), () => { st.mode = null; }, { color: 'red', icon: 'close' });
   }
 
   // ---- rutan för det markerade ----
@@ -655,8 +721,8 @@ export function makeGame(G) {
   // ---- de stora rutorna ----
   function drawPanel(c) {
     const W = ui.W, H = ui.H;
-    const pw = Math.min(W - ui.safeL - ui.safeR - 12, 340), ph = H - 60;
-    const px = ((W - pw) >> 1), py = 30;
+    const pw = Math.min(W - ui.safeL - ui.safeR - 12, 340), py = 30, ph = Math.max(120, barY() - 3 - py);
+    const px = ((W - pw) >> 1);
     const titles = { build: t('Bygg'), decor: t('Inred'), staff: t('Personal'), research: t('Forskning'), toys: t('Leksaker'), goals: L.name ? t(L.name) : t('Mål') };
     const inner = paperPanel(c, px, py, pw, ph, titles[st.panel], closePanel);
     ({ build: panelBuild, decor: panelDecor, staff: panelStaff, research: panelResearch, toys: panelToys, goals: panelGoals })[st.panel](c, inner);
@@ -839,7 +905,8 @@ export function makeGame(G) {
       return;
     }
     // nyheter
-    const news = S.news;
+    const news = S.log?.length ? S.log : S.news;
+    st.unread = 0;
     if (!news.length) { para(c, t('Inga nyheter än.'), lr.x, lr.y + 4, lr.w, { big: true }); return; }
     const trends = trendsIn(S.year).map((x0) => t(x0.name)).join(', ');
     text(c, fit(t('Trender {0}: {1}', S.year, trends || '–'), r.w), r.x, lr.y, { color: '#a8323a' });
@@ -847,7 +914,7 @@ export function makeGame(G) {
       const n = news[i];
       text(c, `${t(sim.monthName(n.m)).slice(0, 3)} ${n.y}`, r.x, y + 2, { color: C.ink2 });
       const lines = wrap(n.text, r.w - 50).slice(0, 2);
-      lines.forEach((l, k) => text(c, l, r.x + 46, y + 2 + k * 9, { color: n.kind === 'good' ? C.green : n.kind === 'bad' ? C.red : C.ink }));
+      lines.forEach((l, k) => text(c, l, r.x + 46, y + 2 + k * 9, { color: n.kind === 'good' ? C.green : n.kind === 'bad' ? C.red : n.kind === 'warn' ? '#a8323a' : C.ink }));
     });
   }
   function stageHelp(pr) {

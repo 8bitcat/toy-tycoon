@@ -35,8 +35,15 @@ function resize() {
   const m = safeInset();
   lastSafe = m;
   ui.safeL = ui.safeR = Math.ceil(m * dpr / S);
+  // Hemlinjen (rapporten 17 dec: «hemlinjen ligger mitt över Personal, Forska och Designa»): knappraden lyfts minst
+  // 20 pt på en telefon i liggande läge, och mer om WKWebView säger att hemlinjen tar mer.
+  const b = safeBottom(), phone = window.innerWidth / window.innerHeight > 1.9;
+  ui.safeB = Math.ceil(Math.max(b, phone ? 20 : 0) * dpr / S);
+  lastSafeB = b;
   G.scene?.onResize?.();
 }
+let lastSafeB = -1;
+function safeBottom() { return parseFloat(getComputedStyle(probe).paddingBottom) || 0; }
 // Kameraön/notchen i liggande läge (TestFlight 13 dec: «Menyn ligger under den svarta rutan»). Marginalen läggs på
 // BÅDA sidor, eftersom ön hamnar till vänster eller höger beroende på hur telefonen vänds. WKWebView ger ibland
 // env(safe-area-inset-*) = 0 de första bildrutorna – därför mäts den om varje halvsekund, och i appen på en smal
@@ -49,7 +56,7 @@ function safeInset() {
   if (!m && native && window.innerWidth / window.innerHeight > 1.9) m = 50;
   return m;
 }
-setInterval(() => { if (safeInset() !== lastSafe) resize(); }, 500);
+setInterval(() => { if (safeInset() !== lastSafe || safeBottom() !== lastSafeB) resize(); }, 500);
 
 // ---------- sparningar ----------
 const PROG = 'toytycoon.prog';

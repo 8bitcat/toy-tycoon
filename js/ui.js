@@ -96,7 +96,7 @@ export function icon(ctx, name, x, y, size = 0) {
 // ---------- träffytor ----------
 let regions = [], down = null, scrolls = new Map(), clipStack = [];
 export const ui = {
-  W: 480, H: 240, S: 4, safeL: 0, safeR: 0,
+  W: 480, H: 240, S: 4, safeL: 0, safeR: 0, safeB: 0,
   begin() { regions = []; clipStack = []; },
   // f(x,y) anropas vid tryck. opt: { sound, block }
   hit(x, y, w, h, f, opt = {}) {
@@ -167,6 +167,17 @@ export function iconButton(ctx, x, y, size, name, onTap, o = {}) {
   if (o.badge) { const bw = tw(o.badge) + 4; ctx.fillStyle = C.ink; ctx.fillRect(x + size - bw + 2, y + size - 7, bw, 8); text(ctx, o.badge, x + size - bw + 4, y + size - 5, { color: C.gold }); }
   if (o.active) { ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, size + 1, size + 1); }
   if (onTap) ui.hit(x, y, size, size, onTap, { sound: o.sound });
+}
+// HUD-knapp med ikon och kort text under (rapporten 17 dec: «text under ikonerna uppe till höger»)
+export function labelIconButton(ctx, x, y, w, h, name, label, onTap, o = {}) {
+  const pressed = down && down.x === x && down.y === y && down.w === w && down.h === h;
+  const color = o.color || 'yellow';
+  nine(ctx, BTN[color] + (pressed ? '_down' : ''), x, y, w, h, (c, X, Y, W, H) => { const [f, e] = BTN_FALL[color]; box(c, X, Y, W, H, f, e); });
+  const dy = pressed ? 1 : 0;
+  icon(ctx, name, x + ((w - 16) >> 1), y + 1 + dy);
+  text(ctx, fit(label, w - 2), x + (w >> 1), y + h - 7 + dy, { align: 'center', color: color === 'yellow' ? C.ink : C.white, shadow: color === 'yellow' ? null : '#00000055' });
+  if (o.dot) { ctx.fillStyle = C.ink; ctx.fillRect(x + w - 7, y - 1, 7, 7); ctx.fillStyle = C.red; ctx.fillRect(x + w - 6, y, 5, 5); }
+  if (onTap) ui.hit(x, y, w, h, onTap, { sound: o.sound });
 }
 // anteckningsblocket: panel med rubrik på en griffeltavla. → inre rektangel
 export function paperPanel(ctx, x, y, w, h, title, onClose) {

@@ -41,7 +41,8 @@ export function makeSim(S, hooks = {}) {
   const w = makeWorld(L, S.world);
   const sim = { S, L, w, agents: new Map(), msgs: [], floats: [], hooks, speed: 1, paused: false, night: 0, t: 0, truck: null };
   sim.T = (s, ...v) => s.replace(/\{(\d)\}/g, (_, i) => String(v[+i] ?? ''));   // main.js byter till i18n
-  const say = (text, kind = 'info', at = null) => { sim.msgs.unshift({ text, kind, at, t: performance.now() }); if (sim.msgs.length > 30) sim.msgs.pop(); hooks.onMsg?.(text, kind, at); };
+  // S.log: alla meddelanden (sparas), som fliken Nyheter visar när man trycker på meddelanderaden
+  const say = (text, kind = 'info', at = null) => { sim.msgs.unshift({ text, kind, at, t: performance.now() }); if (sim.msgs.length > 30) sim.msgs.pop(); (S.log ||= []).unshift({ text, y: S.year, m: S.month, kind }); if (S.log.length > 50) S.log.pop(); hooks.onMsg?.(text, kind, at); };
   sim.say = say;
   const float = (x, y, text, color) => sim.floats.push({ x, y, text, color, life: 1.6 });
   sim.float = float;
@@ -843,7 +844,7 @@ export function makeSim(S, hooks = {}) {
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 5).map((t) => ({ name: t.p.name, n: t.n, missed: t.p.missed })), xmas };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();

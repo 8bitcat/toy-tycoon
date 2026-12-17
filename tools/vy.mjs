@@ -1,0 +1,79 @@
+// Skärmbilder i liggande iPhone-mått med ön och hemlinjen, som i appen (env(safe-area-inset-*) låtsas: 47 pt på
+// sidorna, 21 pt nedtill). För att se ändringarna från apprapporten 17 dec före och efter.
+//   node tools/vy.mjs [scen,scen,…] [bredd] [höjd] [en]   →  shots/vy/<scen>.jpg
+// Scenerna: start, ny (nytt spel), guide, foretag, bygg, personal, butik, manad, lansera, nyheter, leksaker
+import { chromium } from 'playwright';
+import fs from 'node:fs';
+import { startServer } from './serve.mjs';
+import { bygg } from './foretag.mjs';
+
+const want = (process.argv[2] || 'start,ny,foretag,manad,personal,butik').split(',');
+const VW = +(process.argv[3] || 844), VH = +(process.argv[4] || 390), EN = process.argv[5] === 'en';
+const OUT = 'shots/vy';
+fs.mkdirSync(OUT, { recursive: true });
+const PORT = 8100 + Math.floor(Math.random() * 800);
+const srv = await startServer(PORT);
+const br = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const errs = [];
+
+async function sida() {
+  const ctx = await br.newContext({ viewport: { width: VW, height: VH }, deviceScaleFactor: 3, hasTouch: true, isMobile: true, locale: EN ? 'en-US' : 'sv-SE' });
+  await ctx.addInitScript(([en]) => {
+    try { localStorage.clear(); localStorage.setItem('toytycoon.lang', en ? 'en' : 'sv'); } catch { /* */ }
+    const gcs = window.getComputedStyle;
+    window.getComputedStyle = function (el, p) {
+      const r = gcs.call(this, el, p);
+      if (el && el.style && /safe-area-inset/.test(el.style.cssText)) return new Proxy(r, { get: (o, k) => (k === 'paddingLeft' || k === 'paddingRight') ? '47px' : k === 'paddingBottom' ? '21px' : (typeof o[k] === 'function' ? o[k].bind(o) : o[k]) });
+      return r;
+    };
+  }, [EN]);
+  const page = await ctx.newPage();
+  page.on('pageerror', (e) => errs.push(String(e.message)));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
+  await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
+  await page.route('https://toytycoon.8bitcat.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' }));
+  await page.route('https://appar.8bitcat.io/**', (r) => r.fulfill({ status: 200, contentType: 'application/json', body: '{"appar":[]}' }));
+  await page.goto(`http://127.0.0.1:${PORT}/index.html`);
+  await page.waitForFunction(() => window.__st?.scene === 'start', null, { timeout: 30000 });
+  await page.waitForTimeout(900);
+  return { page, ctx };
+}
+const shot = async (page, name) => { await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 85, scale: 'css' }); console.log('📸', `${OUT}/${name}.jpg`); };
+const ev = (page, f, a) => page.evaluate(f, a);
+
+const SCEN = {
+  async start(page) { await shot(page, 'start'); },
+  async ny(page) { await ev(page, () => window.__st.G.playLevel(0, true)); await page.waitForTimeout(500); await shot(page, 'ny'); },
+  async guide(page) { await ev(page, () => window.__st.G.playLevel(0, true)); await page.waitForTimeout(400); await ev(page, () => window.__st.G.game.openPanel('build')); await shot(page, 'guide'); },
+  async foretag(page) {
+    await ev(page, bygg, EN ? 'en' : 'sv');
+    await ev(page, () => { const g = window.__st.G.game; g.st.sel = null; g.st.panel = null; g.st.report = null; g.st.star = null; });
+    await shot(page, 'foretag');
+  },
+  async bygg(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.startBuild('lab')); await shot(page, 'bygg'); },
+  async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
+  async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
+  async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },
+  async manad(page) { await SCEN.foretag0(page); await ev(page, () => { window.__st.G.game.st.monthRep = true; }); await shot(page, 'manad'); },
+  async butik(page) { await ev(page, () => window.__st.G.menus.show('shop')); await shot(page, 'butik'); },
+  async lansera(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const G = window.__st.G, S = G.sim.S; const pr = S.projects[0]; if (pr) { pr.stage = 'ready'; G.game.openLaunch(pr); } });
+    await shot(page, 'lansera');
+  },
+  async foretag0(page) {
+    if (await ev(page, () => window.__st.G.sim?.S?.level === 1)) return;
+    await ev(page, bygg, EN ? 'en' : 'sv');
+    await ev(page, () => { const g = window.__st.G.game; g.st.sel = null; g.st.panel = null; g.st.report = null; g.st.star = null; });
+  },
+};
+
+for (const n of want) {
+  if (!SCEN[n]) { console.log('okänd scen', n); continue; }
+  const { page, ctx } = await sida();
+  try { await SCEN[n](page); } catch (e) { errs.push(n + ': ' + e.message); }
+  await ctx.close();
+}
+await br.close(); srv.close?.();
+console.log(errs.length ? '✗ fel:\n' + errs.join('\n') : '✓ inga fel');
+process.exit(errs.length ? 1 : 0);
