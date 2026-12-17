@@ -202,7 +202,7 @@ export function makeDesigner(G, sim, opt = {}) {
     const cw = visual ? 52 : Math.max(96, Math.floor((r.w - 4) / 2)), ch = visual ? 46 : 30;
     const cols = Math.max(1, Math.floor((r.w + 4) / (cw + 4)));
     // visa inte delar som ligger långt fram i tiden (mer än 10 år)
-    const shown = list.filter((p) => (p.y <= S.year + 10 || isRetro(slot === 'driver' ? 'head' : slot, p)) && !(p.classic && !researched(S, 'classic-' + p.classic) && p.y > S.year + 2));
+    const shown = list.filter((p) => (p.y <= S.year + 10 || retro.sold && isRetro(slot === 'driver' ? 'head' : slot, p)) && !(p.classic && !researched(S, 'classic-' + p.classic) && p.y > S.year + 2));
     const rows = Math.ceil(shown.length / cols);
     const sc = ui.scroll('dsgn-opts', r.x, r.y, r.w, r.h, rows * (ch + 4)); ui.liveScroll('dsgn-opts');
     ui.clip(c, r.x - 1, r.y, r.w + 2, r.h);
@@ -264,7 +264,7 @@ export function makeDesigner(G, sim, opt = {}) {
         const ok = colorOk(S, col), on = d[key] === col.id;
         c.fillStyle = on ? '#a8323a' : C.ink; c.fillRect(x - 1, y - 1, 12, 12);
         c.fillStyle = col.c[1]; c.fillRect(x, y, 10, 10); c.fillStyle = col.c[0]; c.fillRect(x, y, 10, 3);
-        const rl = !ok && !retro.on && col.id === RETRO_COLOR;
+        const rl = !ok && !retro.on && retro.sold && col.id === RETRO_COLOR;
         if (!ok) { c.fillStyle = 'rgba(40,30,40,0.6)'; c.fillRect(x, y, 10, 10); }
         if (rl) icon(c, 'sparkle', x - 3, y - 3, 16);
         ui.hit(x - 1, y - 1, 12, 12, () => { if (rl) { retroShop(); return; } if (!ok) { play('fel'); sim.hooks.onToast?.(col.y > S.year ? t('Färgen finns först {0}.', col.y) : t('Forska fram färgen i labbet.')); return; } d[key] = col.id; play('tap'); });
@@ -277,7 +277,7 @@ export function makeDesigner(G, sim, opt = {}) {
     for (const p of PATTERNS) {
       const lock = lockOf(S, d, 'pattern', p), on = d.pattern === p.id, s = t(p.name), rt = lock === 'retro' ? t('Retro') : '', wd = tw(s) + 8 + (rt ? tw(rt) + 6 : 0);
       if (x + wd > r.x + r.w) { x = r.x + 52; y += 13; }
-      if (p.y > S.year + 10 && !isRetro('pattern', p)) continue;
+      if (p.y > S.year + 10 && !(retro.sold && isRetro('pattern', p))) continue;
       box(c, x, y, wd, 11, on ? '#ffe680' : lock ? '#d9ccb0' : '#fffaf0', on ? '#a8323a' : C.ink);
       text(c, s, x + 4, y + 3, { color: lock ? C.grey : C.ink });
       if (rt) { const lw = tw(rt) + 4; c.fillStyle = C.ink; c.fillRect(x + wd - lw - 1, y + 1, lw, 9); text(c, rt, x + wd - lw + 1, y + 3, { color: C.gold }); }

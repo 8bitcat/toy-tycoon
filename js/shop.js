@@ -13,6 +13,9 @@ const prices = {};
 const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
 let kopPagar = false;                                    // ett köp via buy() pågår (statistiken räknar det där)
 export const priceText = (k) => prices[k] || PRODUCTS[k].usd;
+// säljs köpet? Ett «late»-köp syns i appen först när StoreKit har svarat med det, så att ett köp som Apple inte har
+// godkänt än aldrig visas (självuppdateringen når appen före granskningen). Webben och testerna visar allt.
+export const sold = (k) => !PRODUCTS[k]?.late || !plug() || !!prices[k] || !!kop.own[k];
 
 function book(tx) {
   const id = String(tx?.productIdentifier || '');

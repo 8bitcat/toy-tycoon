@@ -7,7 +7,7 @@ import { LEVELS, GOAL_TEXT, MONTHS } from './data.js';
 import { CARDS, preview, giftReady, claim, gv, streakNow } from './gavor.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
 import { PRODUCTS, ORDER, owns, kop } from './kop.js';
-import { buy, restore, priceText, canBuy } from './shop.js';
+import { buy, restore, priceText, canBuy, sold } from './shop.js';
 import { APP_STORE_ID, VERSION } from './config.js';
 import { offerActive, offerLeft, fmtLeft, OFFER_BONUS } from './offer.js';
 import { uiImg } from './assets.js';
@@ -160,7 +160,7 @@ export function makeMenus(G) {
   function drawShop(c) {
     const r = panel(330, 214, t('Leksaksbutiken'));
     const rowH = 30;
-    const keys = ORDER;
+    const keys = ORDER.filter(sold);
     const contentH = keys.length * rowH + 34;
     const s = ui.scroll('m:shop', r.x, r.y, r.w, r.h, contentH); ui.liveScroll('m:shop');
     // öppnad för ett visst köp (t.ex. från «Inte tillräckligt med pengar»): rulla dit en gång

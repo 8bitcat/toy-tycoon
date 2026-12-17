@@ -15,7 +15,7 @@ const FIG_FAM_SLOTS = ['head', 'body', 'legs'];
 export const researched = (S, id) => S.research.done.includes(id);
 // Retropaketet (köp i appen): guldlacken, glittermönstret och tre ikoniska delar går att använda direkt, oavsett år och
 // forskning (och utan delbyte). main.js sätter retro.on varje bildruta från köpen, så att design.js inte behöver läsa köpen själv.
-export const retro = { on: false };
+export const retro = { on: false, sold: true };   // sold: köpet finns i butiken (annars vanliga lås)
 export const RETRO_PARTS = { head: ['h_dino'], acc: ['acc_raygun'], car: ['car_rocket'], pattern: ['pat_glitter'] };
 export const RETRO_COLOR = 'gold';
 export const isRetro = (slot, p) => !!p && !!RETRO_PARTS[slot]?.includes(p.id);
@@ -25,8 +25,9 @@ export function lockOf(S, d, slot, p) {
   if (!p) return 'none';
   if (isRetro(slot, p)) {
     if (retro.on) return null;   // köpt: passar alla stommar, utan årtal, forskning eller delbyte
-    if (p.y > year || (p.fp && !researched(S, `part-${slot}-${p.id}`))) return 'retro';
-  } else {
+    if (retro.sold && (p.y > year || (p.fp && !researched(S, `part-${slot}-${p.id}`)))) return 'retro';
+  }
+  if (!isRetro(slot, p) || !retro.sold) {
   if (p.y > year) return 'year';
   if (p.classic) { if (!researched(S, 'classic-' + p.classic)) return 'classic'; }
   else if (p.fp && !researched(S, `part-${slot}-${p.id}`)) return 'research';

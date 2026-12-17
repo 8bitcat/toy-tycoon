@@ -15,7 +15,7 @@ import { happyMoment } from './rate.js';
 import { bindSave, claimPendingCash, owns } from './kop.js';
 import { startOffer } from './offer.js';
 import { retro } from './design.js';
-import { startShop } from './shop.js';
+import { startShop, sold } from './shop.js';
 import { startNotify } from './notify.js';
 import { buildRoom, placeDecor } from './world.js';
 
@@ -173,7 +173,7 @@ function frame(now) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = '#1d1520'; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ui.begin(); ui.markScrolls();
-  retro.on = owns('retro');
+  retro.on = owns('retro'); retro.sold = sold('retro');
   if (G.menus.open && G.sim) G.sim.paused = true;
   G.scene?.draw(ctx, dt, layers);
   layers.ui((c) => {
