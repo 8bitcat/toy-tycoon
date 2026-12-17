@@ -2,7 +2,7 @@
 // (Bygg, Inred, Personal, Forska, Designa, Leksaker, Mål) och deras rutor. Byggläget: rummet dras på plats med fingret.
 // Designern (designer.js) och lanseringen öppnas ovanpå spelet.
 import { ROOMS, ROOM_ORDER, DECOR, DECOR_ORDER, ROLES, ROLE_ORDER, TRAITS, LEVELS, GOAL_TEXT, periodAt, ECON, MACHINES, MACHINE_NAME } from './data.js';
-import { LINES, MARKETING, AUD, trendsIn, CLASSICS, MATERIALS, PACKS } from './toys.js';
+import { LINES, MARKETING, AUD, trendsIn, CLASSICS, CLASSIC, CLASSIC_WINDOW, MATERIALS, PACKS } from './toys.js';
 import { appeal, appealStars, fairPrice, nicePrice, unitCost, rating } from './design.js';
 import { T, canPlaceRoom, buildRoom, demolishRoom, placeDecor, roomAt, inMap, idx, removeObj, doorSide, turnRoom, moveObj, rotateObj } from './world.js';
 import { drawWorld, drawGhost, drawTileCursor } from './render.js';
@@ -599,6 +599,7 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
+    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) drawClassicClock(c, R0, S.lastMonth ? 64 : 30);
     if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
     if (st.mode === 'decor') drawDecorBar(c);
@@ -643,6 +644,33 @@ export function makeGame(G) {
     text(c, '>', x + cw - 8, y + 22, { color: C.ink2 });
     ui.hit(x, y, cw, ch, () => { st.monthRep = true; play('open'); });
     guide.mark('month', x, y, cw, ch);
+  }
+  // ---- tidsandeklockan (rapporten 17 dec, s1): nästa klassiker med nedräkning, under månadskortet ----
+  // Klassiker som redan har träffats hoppas över. Pågår tidsandan räknas tiden kvar ned.
+  function nextClassic() {
+    const now = S.year * 12 + S.month;
+    let best = null;
+    for (const cl of CLASSICS) {
+      if (S.hits.includes(cl.id)) continue;
+      const a = cl.y * 12, b = (cl.y + CLASSIC_WINDOW) * 12;
+      if (now >= b) continue;
+      const cur = now >= a, m = cur ? b - now : a - now;
+      if (!best || (cur && !best.cur) || (cur === best.cur && m < best.m)) best = { cl, cur, m };
+    }
+    return best;
+  }
+  const yrMon = (m) => (m >= 12 ? t('{0} år {1} mån', Math.floor(m / 12), m % 12) : t('{0} mån', m));
+  function drawClassicClock(c, R0, y) {
+    const n = nextClassic(); if (!n) return;
+    const cw = 140, ch = 22, x = R0 - cw;
+    nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
+    if (n.cur && Math.floor(sim.t * 2) % 2 === 0) { c.fillStyle = '#fff3a8'; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
+    icon(c, 'sparkle', x + 1, y + 3);
+    const head = n.cur ? t('Tidsandan nu! {0} kvar', yrMon(n.m)) : t('Nästa klassiker {0} · om {1}', n.cl.y, yrMon(n.m));
+    text(c, fit(head, cw - 22), x + 18, y + 5, { color: n.cur ? '#a8323a' : C.ink });
+    text(c, fit(t(n.cl.hint), cw - 22), x + 18, y + 13, { color: C.ink2 });
+    ui.hit(x, y, cw, ch, () => { openPanel('research'); play('open'); });
+    guide.mark('classic', x, y, cw, ch);
   }
   // mynten från månadskortet till kassan; kassan räknar upp med varje mynt som kommer fram
   function drawCoins(c, dt, L0, R0) {
@@ -1188,6 +1216,16 @@ export function makeGame(G) {
     const tw0 = tw(title, true) + 24;
     chalkPanel(c, tx - (tw0 >> 1), ty - 6, tw0, 20);
     text(c, title, tx, ty, { big: true, align: 'center', color: C.gold });
+    // träffade leksaken tidsandan blir det en tidningsrubrik under
+    const hc = E.prod.hit && CLASSIC[E.prod.hit];
+    if (hc && E.t > 0.35) {
+      const h1 = t('TIDSANDETRÄFF!'), h2 = t('Barnen drömmer om {0}', t(hc.hint));
+      const hw = Math.min(W - 40, Math.max(tw(h1, true), tw(h2)) + 20), hx = tx - (hw >> 1), hy = ty + 18;
+      c.fillStyle = C.ink; c.fillRect(hx - 1, hy - 1, hw + 2, 26); c.fillStyle = '#f4ecd8'; c.fillRect(hx, hy, hw, 24);
+      c.fillStyle = '#c9bc9c'; c.fillRect(hx + 3, hy + 2, hw - 6, 1); c.fillRect(hx + 3, hy + 21, hw - 6, 1);
+      text(c, h1, tx, hy + 5, { big: true, align: 'center', color: C.red });
+      text(c, fit(h2, hw - 8), tx, hy + 15, { align: 'center', color: C.ink });
+    }
     // leksaken stor i mitten, sedan mindre till vänster när beställningarna kommer
     const big = E.t < 1.5;
     const cx = big ? W >> 1 : (W >> 1) - 90, by = big ? Math.round(H * 0.72) : Math.round(H * 0.62);

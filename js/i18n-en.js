@@ -1224,4 +1224,10 @@ export const EN = {
   'Det blir en favorit!': 'That\'s a new favourite!',
   'Den köper vi!': 'We\'re buying it!',
   'Fem minuter till.': 'Five more minutes.',
+  'Barnen drömmer om {0}': 'Kids are dreaming of {0}',
+  'Nästa klassiker {0} · om {1}': 'Next classic {0} · in {1}',
+  'TIDSANDETRÄFF!': 'ZEITGEIST HIT!',
+  'Tidsandan nu! {0} kvar': 'Zeitgeist now! {0} left',
+  '{0} mån': '{0} mo',
+  '{0} år {1} mån': '{0} yr {1} mo',
 };
