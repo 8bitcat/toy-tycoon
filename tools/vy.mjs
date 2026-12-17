@@ -251,6 +251,7 @@ const SCEN = {
     await ev(page, () => { window.__st.G.openShop('starter', 'erbjudande'); });
     await shot(page, 'erbjudande3');
   },
+  async forska(page) { await SCEN.foretag0(page); await ev(page, () => { const g = window.__st.G.game; g.st.orderCard = false; g.openPanel('research'); }); await shot(page, 'forska'); },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

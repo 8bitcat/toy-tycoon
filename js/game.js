@@ -1133,7 +1133,10 @@ export function makeGame(G) {
     const mine = S.staff.filter((p) => p.role === role);
     const cands = sim.candidates(role);
     if (G.recruitBoost() && !cands.some((q) => q.skill === 5)) { cands[cands.length - 1].skill = 5; cands[cands.length - 1].salary = ROLES[role].salary + ROLES[role].per * 4; }
-    const lr = { x: r.x, y: r.y + 40, w: r.w, h: r.h - 40 };
+    // köpraden först efter guiden, så att guiden inte får en ruta till att förklara
+    const strip = tut.done ? 15 : 0;
+    if (strip) iapStrip(c, r.x, r.y + 39, r.w, 'recruit', 'personal', t('Toppkandidater: alltid en sökande med fem stjärnor'));
+    const lr = { x: r.x, y: r.y + 39 + strip, w: r.w, h: r.h - 39 - strip };
     if (R.room && !has(R.room)) { para(c, t('Bygg först: {0}', t(ROOMS[R.room].name)), lr.x, lr.y + 4, lr.w, { big: true, color: C.red }); button(c, lr.x, lr.y + 24, 130, 20, t('Bygg'), () => startBuild(R.room), { color: 'green', icon: 'hammer' }); return; }
     const rows = [...cands.map((q) => ({ cand: q })), ...(mine.length ? [{ head: t('Anställda ({0})', mine.length) }] : []), ...mine.map((p) => ({ staff: p }))];
     list(c, 'staff', lr, 30, rows.length, (i, y) => {
@@ -1173,6 +1176,15 @@ export function makeGame(G) {
       if (res === 'ok') { toast(t('{0} går en kurs i två dagar och kommer tillbaka med en stjärna till.', p.name.split(' ')[0]), 3.2); G.persist(); after?.(); }
     }, { color: 'blue', big: false, disabled: max || p.away > 0 || S.cash < cost, sub: max || !two ? null : fmt(cost) + ' kr', sound: false });
   }
+  // köpet där det gör nytta (rapporten 17 dec, p5): en rad med pris, eller «Köpt ✓»
+  function iapStrip(c, x, y, w0, k, from, label) {
+    const own = owns(k);
+    c.fillStyle = own ? '#d8f3c0' : '#ffe9a0'; c.fillRect(x - 2, y, w0 + 4, 14);
+    icon(c, k === 'research' ? 'flask' : 'people', x - 1, y - 1);
+    text(c, fit(label, w0 - 80), x + 17, y + 4, { color: C.ink });
+    if (own) text(c, t('Köpt ✓'), x + w0, y + 4, { align: 'right', color: C.green });
+    else button(c, x + w0 - 62, y + 1, 62, 12, priceText(k), () => G.openShop(k, from), { color: 'green', big: false });
+  }
   function panelResearch(c, r) {
     if (!has('lab')) { para(c, t('Bygg ett forskningslabb och anställ forskare. De tar fram nya delar, material, delbyten (som dockhuvuden på hjältar) och ritningarna till tidens stora klassiker.'), r.x, r.y + 4, r.w, { big: true }); button(c, r.x, r.y + 54, 140, 20, t('Bygg labbet'), () => startBuild('lab'), { color: 'green', icon: 'hammer' }); return; }
     const av = sim.availableResearch();
@@ -1181,7 +1193,9 @@ export function makeGame(G) {
     const ids = av.slice().sort((a, b) => order(a) - order(b) || b.y - a.y || a.fp - b.fp);
     const rate = sim.researchRate();
     text(c, t('{0} färdiga · labbet: {1} poäng/tim', S.research.done.length, Math.round(rate * 60)), r.x, r.y + 2, { color: C.ink2 });
-    const lr = { x: r.x, y: r.y + 12, w: r.w, h: r.h - 12 };
+    const strip = tut.done ? 15 : 0;
+    if (strip) iapStrip(c, r.x, r.y + 11, r.w, 'research', 'forska', t('Forskningsbidraget: labbet forskar 50 % snabbare'));
+    const lr = { x: r.x, y: r.y + 11 + strip, w: r.w, h: r.h - 11 - strip };
     list(c, 'research', lr, 26, Math.max(1, ids.length), (i, y) => {
       const n = ids[i];
       if (!n) { text(c, t('Allt är forskat i år. Nya saker kommer nästa år!'), r.x, y + 8, { color: C.ink2 }); return; }

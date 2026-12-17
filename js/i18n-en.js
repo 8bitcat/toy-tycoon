@@ -1305,4 +1305,7 @@ export const EN = {
   'Erbjudandet slutar om {0}': 'Offer ends in {0}',
   'Köp nu: +{0} kr extra.': 'Buy now: +{0} kr extra.',
   'Till butiken': 'To the shop',
+  'Forskningsbidraget: labbet forskar 50 % snabbare': 'Research grant: the lab researches 50% faster',
+  'Köpt ✓': 'Bought ✓',
+  'Toppkandidater: alltid en sökande med fem stjärnor': 'Top candidates: always a five-star applicant',
 };
