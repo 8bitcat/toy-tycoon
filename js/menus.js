@@ -85,7 +85,7 @@ function openUrl(u) {
 export function makeMenus(G) {
   const M = { open: null, data: null };
   setTimeout(hamtaFler, 2500); // listan ska finnas när rutan öppnas
-  M.show = (kind, data = null) => { M.open = kind; M.data = data; ui.resetScroll('m:' + kind); play('open'); if (kind === 'more') { G.st8('fler_spel'); hamtaFler(); } };
+  M.show = (kind, data = null) => { M.open = kind; M.data = data; M.jump = null; ui.resetScroll('m:' + kind); play('open'); if (kind === 'more') { G.st8('fler_spel'); hamtaFler(); } };
   M.hide = () => { M.open = null; M.data = null; };
 
   M.draw = (c) => {
@@ -162,6 +162,8 @@ export function makeMenus(G) {
     const keys = ORDER;
     const contentH = keys.length * rowH + 34;
     const s = ui.scroll('m:shop', r.x, r.y, r.w, r.h, contentH); ui.liveScroll('m:shop');
+    // öppnad för ett visst köp (t.ex. från «Inte tillräckligt med pengar»): rulla dit en gång
+    if (M.data && typeof M.data === 'string' && M.jump !== M.data) { M.jump = M.data; const i = keys.indexOf(M.data); if (i > 0) s.y = Math.max(0, Math.min(Math.max(0, contentH - r.h), i * rowH - 24)); }
     ui.clip(c, r.x - 2, r.y, r.w + 4, r.h);
     keys.forEach((k, i) => {
       const p = PRODUCTS[k], y = r.y + i * rowH - s.y;

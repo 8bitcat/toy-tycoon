@@ -232,6 +232,14 @@ const SCEN = {
     });
     console.log('kurs2', JSON.stringify(r2));
   },
+  async pengar(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const G = window.__st.G; G.game.st.orderCard = false; G.game.st.toast = null; G.game.st.toastQ = []; G.sim.S.cash = 100; G.game.openPanel('staff', 'designer'); });
+    await ev(page, () => { const g = window.__st.G.game; g.noMoney(); });
+    await shot(page, 'pengar1');
+    await ev(page, () => { window.__st.G.openShop('kassa1', 'pengar'); });
+    await shot(page, 'pengar2');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

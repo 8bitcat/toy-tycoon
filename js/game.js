@@ -267,7 +267,7 @@ export function makeGame(G) {
       onClose: () => { st.designer = null; },
       onStart: (d) => {
         const res = sim.startProject(d);
-        if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return false; }
+        if (res === 'cash') { play('fel'); noMoney(); return false; }
         st.designer = null; play('build'); G.persist();
         toast(t('Designstudion börjar rita «{0}»!', d.name));
         return true;
@@ -318,7 +318,7 @@ export function makeGame(G) {
   function confirmBuild() {
     const g = st.ghost;
     if (!g.chk.ok) { play('fel'); return; }
-    if (S.cash < g.chk.cost) { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+    if (S.cash < g.chk.cost) { play('fel'); noMoney(); return; }
     const r = buildRoom(w, g.type, g.x, g.y, g.w, g.h, g.side);
     if (!r) { play('fel'); return; }
     S.cash -= g.chk.cost;
@@ -372,7 +372,7 @@ export function makeGame(G) {
     const price = d.iap ? 0 : d.price;
     if (d.iap && !owns(d.iap)) { G.openShop(d.iap, 'inred'); return; }
     if (d.iap && [...w.objs.values()].some((o) => o.deco === st.decor)) { toast(t('Finns redan')); play('fel'); return; }
-    if (S.cash < price) { toast(t('Inte tillräckligt med pengar')); play('fel'); return; }
+    if (S.cash < price) { noMoney(); play('fel'); return; }
     if (d.room && roomAt(w, tx, ty)?.type !== d.room) { toast(roomNeed(d)); play('fel'); return; }
     const o = placeDecor(w, st.decor, tx, ty);
     if (!o) { play('fel'); st.cursor = { x: tx, y: ty, ok: false, life: 0.6 }; return; }
@@ -616,6 +616,10 @@ export function makeGame(G) {
     st.toastQ = (st.toastQ || []).filter((q) => q.txt !== txt).concat({ txt, life }).slice(-3);
   }
   game.toast = toast;
+  // pengarna räcker inte: lappen får knappen Butik, som öppnar vid Startpaketet (eller Liten kassa när det är köpt)
+  // (rapporten 17 dec, p3)
+  function noMoney() { toast(t('Inte tillräckligt med pengar'), 4); if (st.toast) st.toast.shop = true; }
+  game.noMoney = noMoney;
   sim.hooks.onToast = (txt) => toast(txt, 3.2);
 
   // månadens slut, lanseringar och stjärnor (från sim)
@@ -769,11 +773,17 @@ export function makeGame(G) {
     const modal = st.panel || st.launch || st.monthRep || st.report || sim.events?.card;
     let a = modal || !st.projR ? L0 : st.projR + 6, b = modal ? R0 - 4 * 26 - 12 : R0;
     if (!modal && !st.designer && S.lastMonth && !st.mode && !st.sel) b = R0 - 144;
-    const big = tw(s, true) + 16 <= b - a, mw = Math.min(b - a, tw(s, big) + 16);
-    const lh = big ? 10 : 8, lines = wrap(s, mw - 12, big).slice(0, modal ? 2 : 3), th = 8 + lines.length * lh;
+    const sb = st.toast.shop ? 58 : 0;
+    const big = tw(s, true) + 16 + sb <= b - a, mw = Math.min(b - a, tw(s, big) + 16 + sb);
+    const lh = big ? 10 : 8, lines = wrap(s, mw - 12 - sb, big).slice(0, modal ? 2 : 3), th = 8 + lines.length * lh;
     const x0 = Math.round((a + b - mw) / 2), y0 = st.designer ? barY() - 4 - th : modal ? Math.max(2, 25 - th) : 47;
     chalkPanel(c, x0, y0, mw, th);
-    lines.forEach((l, i) => text(c, l, x0 + (mw >> 1), y0 + 5 + i * lh, { big, align: 'center', color: C.chalk }));
+    lines.forEach((l, i) => text(c, l, x0 + ((mw - sb) >> 1), y0 + 5 + i * lh, { big, align: 'center', color: C.chalk }));
+    if (sb) {
+      const bx = x0 + mw - sb, by = y0 + ((th - 16) >> 1);
+      button(c, bx, by, sb - 4, 16, t('Butik'), () => { st.toast = null; G.openShop(owns('starter') ? 'kassa1' : 'starter', 'pengar'); }, { color: 'green', big: false, icon: 'bag' });
+      guide.mark('toast:shop', bx, by, sb - 4, 16);
+    }
   }
   // ---- månadskortet uppe till höger (rapporten 17 dec: «stannar kvar som ett kort … tryck öppnar en rapport») ----
   function drawMonthCard(c, R0) {
@@ -992,7 +1002,7 @@ export function makeGame(G) {
       const inner = paperPanel(c, x, y, w0, 50, null, () => { st.sel = null; });
       text(c, t(OUT_NAME[o.key]), inner.x, inner.y, { big: true });
       button(c, inner.x, inner.y + inner.h - 16, inner.w, 16, t('Ta bort (50 kr)'), () => {
-        if (S.cash < 50) { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+        if (S.cash < 50) { play('fel'); noMoney(); return; }
         removeObj(w, o); S.cash -= 50; play('riv'); st.sel = null; sim.afterBuild(); G.persist();
       }, { color: 'red', sound: false });
     } else if (s.kind === 'obj') {
@@ -1119,7 +1129,7 @@ export function makeGame(G) {
         if (i === 0 && y + 24 <= lr.y + lr.h) guide.mark('hire', r.x + r.w - 72, y + 4, 70, 20);
         button(c, r.x + r.w - 72, y + 4, 70, 20, full ? t('Fullt') : t('Anställ'), () => {
           const res = sim.hire(p);
-          if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); }
+          if (res === 'cash') { play('fel'); noMoney(); }
           else if (res === 'ok') { toast(t('{0} är anställd!', p.name.split(' ')[0])); G.persist(); }
         }, { color: 'green', disabled: S.cash < cost, sub: fmt(cost) + ' kr', big: false, sound: false });
         if (full) text(c, t('Köp fler arbetsplatser i Inred'), r.x + 24, y + 25, { color: C.red });
@@ -1136,7 +1146,7 @@ export function makeGame(G) {
     const two = h0 >= 20;
     button(c, x, y, w0, h0, max ? t('Max') : two ? t('Kurs') : t('Kurs {0} kr', fmt(cost)), () => {
       const res = sim.sendCourse(p);
-      if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+      if (res === 'cash') { play('fel'); noMoney(); return; }
       if (res === 'ok') { toast(t('{0} går en kurs i två dagar och kommer tillbaka med en stjärna till.', p.name.split(' ')[0]), 3.2); G.persist(); after?.(); }
     }, { color: 'blue', big: false, disabled: max || p.away > 0 || S.cash < cost, sub: max || !two ? null : fmt(cost) + ' kr', sound: false });
   }
@@ -1343,7 +1353,7 @@ export function makeGame(G) {
     guide.mark('launch:go', rx + rw - 120, r.y + r.h - 24, 120, 24);
     button(c, rx + rw - 120, r.y + r.h - 24, 120, 24, t('Lansera!'), () => {
       const res = sim.launch(pr, m.id, L1.price, cur ? cur.id : null);
-      if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+      if (res === 'cash') { play('fel'); noMoney(); return; }
       st.launch = null; play('star'); G.persist();
       celebrate(S.products[S.products.length - 1]);
     }, { color: 'green', icon: 'sparkle', disabled: S.cash < mc });
