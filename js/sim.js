@@ -880,18 +880,24 @@ export function makeSim(S, hooks = {}) {
     const salaries = S.staff.reduce((s, p) => s + p.salary, 0);
     const upkeep = Math.round((w.rooms.size * 40 + [...w.objs.values()].filter((o) => MACHINES[o.key]).length * 25) * (1 + (S.year - 1950) * 0.02));
     const isDec = S.month === 11;
-    let xmas = null;
+    let xmas = null, duel = null;
     if (isDec && sales.top.length) {
-      // årets julklapp: din mest sålda mot rivalernas bästa
+      // årets julklapp: julklappsduellen (rapporten 17 dec, s4) – dina tre mest sålda mot årets tre bästa från
+      // rivalerna. Rivalerna räknas med 5 % avdrag, som förut.
       const best = sales.top[0];
-      const riv = S.rivalToys.filter((r) => r.y === S.year).sort((a, b) => b.score - a.score)[0];
-      const rivN = riv ? sim.demandOf({ ...best.p, score: riv.score, hit: null, mkt: 0.8, age: 1, price: fairPrice(best.p.d, best.p.year), line: riv.line }, 11) : 0;
-      if (best.n > 0 && best.n >= rivN * 0.95) {
-        xmas = { name: best.p.name };
+      const rivs = S.rivalToys.filter((r) => r.y === S.year).sort((a, b) => b.score - a.score).slice(0, 3);
+      const rivN = (r) => sim.demandOf({ ...best.p, score: r.score, hit: null, mkt: 0.8, age: 1, price: fairPrice(best.p.d, best.p.year), line: r.line, fairY: null }, 11);
+      duel = [
+        ...sales.top.slice(0, 3).filter((x) => x.n > 0).map((x) => ({ name: x.p.name, n: x.n, mine: true })),
+        ...rivs.map((r) => ({ name: r.name, rival: r.rival, n: rivN(r), mine: false })),
+      ].sort((a, b) => (b.mine ? b.n : b.n * 0.95) - (a.mine ? a.n : a.n * 0.95)).slice(0, 5);
+      const riv = duel.find((d) => !d.mine);
+      if (duel[0]?.mine) {
+        xmas = { name: duel[0].name };
         S.xmasYears.push(S.year); S.stats.xmas++;
         S.rep = clamp(S.rep + 6, 0, 100);
         S.cash += 5000;
-        news(sim.T('ÅRETS JULKLAPP {0}: «{1}»! +5 000 kr i pris från leksaksbranschen.', S.year, best.p.name), 'good');
+        news(sim.T('ÅRETS JULKLAPP {0}: «{1}»! +5 000 kr i pris från leksaksbranschen.', S.year, duel[0].name), 'good');
         st8('arets_julklapp');
       } else if (riv) news(sim.T('Årets julklapp {0} blev {1} från {2}.', S.year, riv.name, riv.rival));
     }
@@ -902,7 +908,7 @@ export function makeSim(S, hooks = {}) {
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas, duel };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();

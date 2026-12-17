@@ -1276,4 +1276,10 @@ export const EN = {
   'Rivalerna visar': 'Rivals show',
   'Visa på mässan': 'Show at the fair',
   'du': 'you',
+  '+5 000 kr och +6 rykte': '+5,000 kr and +6 reputation',
+  'DIREKT': 'LIVE',
+  'JULKLAPPSDUELLEN {0}': 'CHRISTMAS TOY SHOWDOWN {0}',
+  'Till julhandeln': 'To the Christmas sales',
+  'Årets julklapp blev «{0}» från {1}.': 'Toy of the year is «{0}» from {1}.',
+  'Du missade {0} st i december: fabriken hann inte.': 'You missed {0} in December: the factory couldn\'t keep up.',
 };

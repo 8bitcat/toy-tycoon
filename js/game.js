@@ -31,7 +31,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -623,7 +623,11 @@ export function makeGame(G) {
     st.monthFlash = 2.5;   // månadskortet uppe till höger blinkar till (det stannar kvar till nästa månad)
     // månadens försäljning flyger som mynt till kassan, som räknar upp (rapporten 17 dec, a8)
     if (sum.revenue > 0) { st.coins = { t: 0, n: Math.max(5, Math.min(14, Math.round(sum.revenue / 2500))), delta: sum.revenue, got: 0 }; play('coin'); }
-    if (sum.month === 11 && (sum.sold > 0 || sum.xmas)) { st.report = sum; st.panel = null; st.mode = null; play('report'); }
+    if (sum.month === 11 && (sum.sold > 0 || sum.xmas)) {
+      // julklappsduellen sänds först, sedan julhandelns rapport (rapporten 17 dec, s4)
+      if (sum.duel?.length) { st.duel = { rows: sum.duel, t: 0, sum, done: false }; play('open'); } else { st.report = sum; play('report'); }
+      st.panel = null; st.mode = null;
+    }
     checkOrder();
     G.dayDone?.({ profit });
     G.persist();
@@ -747,6 +751,7 @@ export function makeGame(G) {
     if (st.toast && !st.celebrate) drawToast(c);
     if (st.intro) drawIntro(c);
     else if (st.celebrate) drawCelebrate(c, dt);
+    else if (st.duel) drawDuel(c, dt);
     else if (st.report) drawReport(c);
     else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
@@ -1402,6 +1407,52 @@ export function makeGame(G) {
     });
   }
 
+  // ---- julklappsduellen: tv-sänd topplista, femte plats först och vinnaren sist med fanfar ----
+  function drawDuel(c, dt) {
+    const D = st.duel, W = ui.W, H = ui.H, rows = D.rows, n = rows.length, STEP = 0.9;
+    D.t += dt;
+    const shown = Math.min(n, Math.floor(D.t / STEP));
+    if (shown > (D.shown || 0)) { D.shown = shown; play(shown === n ? 'fanfare' : 'tap'); }
+    const end = shown >= n && D.t > n * STEP + 0.4;
+    const finish = () => { st.duel = null; st.report = D.sum; play('report'); };
+    ui.block(0, 0, W, H, () => { if (!end) D.t = n * STEP + 0.5; });
+    c.fillStyle = 'rgba(29,21,32,0.7)'; c.fillRect(0, 0, W, H);
+    // tv:n
+    const tw0 = Math.min(W - ui.safeL - ui.safeR - 20, 330), th0 = H - 46, x0 = (W - tw0) >> 1, y0 = 14;
+    c.fillStyle = C.ink; c.fillRect(x0 - 4, y0 - 4, tw0 + 8, th0 + 8);
+    c.fillStyle = '#6b3f22'; c.fillRect(x0 - 3, y0 - 3, tw0 + 6, th0 + 6);
+    c.fillStyle = '#1d2f5c'; c.fillRect(x0, y0, tw0, th0);
+    c.fillStyle = 'rgba(255,255,255,0.05)'; for (let yy = y0; yy < y0 + th0; yy += 3) c.fillRect(x0, yy, tw0, 1);
+    c.fillStyle = C.ink; c.fillRect((W >> 1) - 30, y0 + th0 + 4, 60, 4);
+    text(c, t('JULKLAPPSDUELLEN {0}', D.sum.year), W >> 1, y0 + 6, { big: true, align: 'center', color: C.gold });
+    if (Math.floor(D.t * 2) % 2 === 0) { c.fillStyle = C.red; c.fillRect(x0 + 6, y0 + 7, 5, 5); }
+    text(c, t('DIREKT'), x0 + 14, y0 + 7, { color: '#ff7a6a' });
+    // topplistan: plats n först, nedifrån och upp
+    const rh = 17, ly = y0 + 22;
+    for (let k = 0; k < shown; k++) {
+      const i = n - 1 - k, row = rows[i], y = ly + i * rh, win = i === 0;
+      const fade = Math.min(1, (D.t - (k + 1) * STEP) / 0.25 + 1);
+      const x = x0 + 8 + Math.round((1 - Math.max(0, Math.min(1, fade))) * 30);
+      c.fillStyle = win ? '#ffd95c' : row.mine ? '#3e8f4a' : '#2c4a8a'; c.fillRect(x, y, tw0 - 16, rh - 3);
+      const col = win ? C.ink : C.white;
+      text(c, `${i + 1}.`, x + 4, y + 4, { big: true, color: col });
+      text(c, fit(row.name + ' · ' + (row.mine ? t('du') : row.rival), tw0 - 110), x + 22, y + 4, { color: col });
+      text(c, t('{0} st', fmt(row.n)), x + tw0 - 22, y + 4, { align: 'right', color: col });
+    }
+    if (end) {
+      const w0 = rows[0];
+      for (let i = 0; i < (w0.mine ? 40 : 0); i++) {
+        const sx = x0 + (i * 53) % tw0, sp = 26 + (i * 31) % 30, yy = y0 + ((D.t * sp + (i * 47) % th0) % th0);
+        c.fillStyle = ['#ffd95c', '#d9493d', '#6cc05a', '#f29bb5'][i % 4]; c.fillRect(Math.round(sx), Math.round(yy), 2, 2);
+      }
+      const msg = w0.mine ? t('ÅRETS JULKLAPP: «{0}»!', w0.name) : t('Årets julklapp blev «{0}» från {1}.', w0.name, w0.rival);
+      text(c, fit(msg, tw0 - 12), W >> 1, ly + n * rh + 3, { big: true, align: 'center', color: w0.mine ? C.gold : C.chalk });
+      if (w0.mine) text(c, t('+5 000 kr och +6 rykte'), W >> 1, ly + n * rh + 15, { align: 'center', color: '#b8e07a' });
+      else if (D.sum.missed > 0) text(c, fit(t('Du missade {0} st i december: fabriken hann inte.', fmt(D.sum.missed)), tw0 - 12), W >> 1, ly + n * rh + 15, { align: 'center', color: '#ff7a6a' });
+      button(c, (W >> 1) - 60, y0 + th0 - 24, 120, 20, t('Till julhandeln'), finish, { color: 'green', big: false });
+    }
+  }
+  game.duel = (rows, sum) => { st.duel = { rows, t: 0, sum }; };
   // ---- julhandeln (decembers rapport) ----
   function drawReport(c) {
     const rep = st.report, W = ui.W, H = ui.H;
