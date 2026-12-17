@@ -257,7 +257,7 @@ export function makeStart(G) {
       const half = (bw - 3) >> 1, gr = giftReady();
       button(c2, x, y, half, 20, t('Gåva'), () => G.menus.show('gift'), { icon: 'gift', big: false });
       if (gr) { c2.fillStyle = C.ink; c2.fillRect(x + half - 8, y - 3, 10, 10); c2.fillStyle = C.red; c2.fillRect(x + half - 7, y - 2, 8, 8); text(c2, '!', x + half - 3, y, { align: 'center', color: C.white }); }
-      button(c2, x + half + 3, y, bw - half - 3, 20, t('Butik'), () => G.menus.show('shop'), { icon: 'bag', color: 'green', big: false });
+      button(c2, x + half + 3, y, bw - half - 3, 20, t('Butik'), () => G.openShop(null, 'start'), { icon: 'bag', color: 'green', big: false });
       y += 23;
       button(c2, x, y, half, 20, t('Fler spel'), () => G.menus.show('more'), { icon: 'games', big: false });
       button(c2, x + half + 3, y, bw - half - 3, 20, t('Meny'), () => G.menus.show('settings'), { icon: 'gear', big: false });

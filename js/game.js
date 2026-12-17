@@ -166,7 +166,7 @@ export function makeGame(G) {
   function tutStep() {
     if (st.intro) return at('intro:go', t('Tryck här när du är redo'), true);   // underifrån: texten ovanför ska synas
     if (tut.done) return tipStep();
-    if (S.stats.released) { tut.done = 1; toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
+    if (S.stats.released) { tut.done = 1; G.st8('intro_klar'); toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
     if (st.celebrate || st.report || st.monthRep || st.star || sim.events?.card) return null;
     if (st.designer) {
       const ds = st.designer.ds;
@@ -370,7 +370,7 @@ export function makeGame(G) {
   function tryDecorAt(tx, ty) {
     const d = DECOR[st.decor];
     const price = d.iap ? 0 : d.price;
-    if (d.iap && !owns(d.iap)) { G.openShop(d.iap); return; }
+    if (d.iap && !owns(d.iap)) { G.openShop(d.iap, 'inred'); return; }
     if (d.iap && [...w.objs.values()].some((o) => o.deco === st.decor)) { toast(t('Finns redan')); play('fel'); return; }
     if (S.cash < price) { toast(t('Inte tillräckligt med pengar')); play('fel'); return; }
     if (d.room && roomAt(w, tx, ty)?.type !== d.room) { toast(roomNeed(d)); play('fel'); return; }
@@ -621,6 +621,7 @@ export function makeGame(G) {
   // månadens slut, lanseringar och stjärnor (från sim)
   sim.hooks.onDayEnd = (sum) => {
     const profit = sum.revenue - sum.salaries - sum.upkeep;
+    if (profit > 0 && !S.stats.firstProfit) { S.stats.firstProfit = S.year * 12 + S.month; G.st8('forsta_vinst'); }
     st.monthFlash = 2.5;   // månadskortet uppe till höger blinkar till (det stannar kvar till nästa månad)
     // månadens försäljning flyger som mynt till kassan, som räknar upp (rapporten 17 dec, a8)
     if (sum.revenue > 0) { st.coins = { t: 0, n: Math.max(5, Math.min(14, Math.round(sum.revenue / 2500))), delta: sum.revenue, got: 0 }; play('coin'); }
@@ -669,7 +670,7 @@ export function makeGame(G) {
     // fyra knappar med text under (rapporten 17 dec); Butiken grön så att den skiljer sig från menyn
     const hb = 26, hh = 25;
     labelIconButton(c, R0 - hb, 2, hb, hh, 'gear', t('Meny'), () => G.openPause());
-    labelIconButton(c, R0 - 2 * hb - 2, 2, hb, hh, 'bag', t('Butik'), () => G.openShop(), { color: 'green' });
+    labelIconButton(c, R0 - 2 * hb - 2, 2, hb, hh, 'bag', t('Butik'), () => G.openShop(null, 'hud'), { color: 'green' });
     labelIconButton(c, R0 - 3 * hb - 6, 2, hb, hh, sim.paused ? 'play' : 'pause', sim.paused ? t('Spela') : t('Paus'), () => { sim.paused = !sim.paused; });
     labelIconButton(c, R0 - 4 * hb - 8, 2, hb, hh, 'fast', sim.speed + 'x', () => { sim.speed = sim.speed >= 3 ? 1 : sim.speed + 1; sim.paused = false; });
     guide.mark('hud:shop', R0 - 2 * hb - 2, 2, hb, hh);
@@ -1083,7 +1084,7 @@ export function makeGame(G) {
       if (lock) { icon(c, 'lock', r.x + r.w - 62, y + 3); text(c, lock, r.x + r.w - 44, y + 8, { color: C.grey }); return; }
       const label = iapLock ? '' : d.iap ? t('Gratis') : fmt(d.price) + ' kr';
       if (y >= lr.y && y + 20 <= lr.y + lr.h) guide.mark('decor:' + k, r.x + r.w - 62, y + 2, 60, 18);
-      button(c, r.x + r.w - 62, y + 2, 60, 18, label, () => (iapLock ? G.openShop(d.iap) : startDecor(k)), { color: iapLock ? 'blue' : 'green', icon: iapLock ? 'lock' : null, big: false });
+      button(c, r.x + r.w - 62, y + 2, 60, 18, label, () => (iapLock ? G.openShop(d.iap, 'inred') : startDecor(k)), { color: iapLock ? 'blue' : 'green', icon: iapLock ? 'lock' : null, big: false });
     });
   }
   function panelStaff(c, r) {

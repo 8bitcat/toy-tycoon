@@ -108,11 +108,12 @@ const G = {
     window.__st.scene = name;
   },
   openPause() { G.menus.show('pause'); if (G.sim) G.sim.paused = true; },
-  openShop(k = null) { G.menus.show('shop', k); },
+  // butik_oppnad + varifrån (rapporten 17 dec, p1): hud, start, inred, pengar, erbjudande, forska, personal
+  openShop(k = null, from = 'annat') { G.st8('butik_oppnad'); G.st8('butik_oppnad:' + from); G.menus.show('shop', k); },
   toast(s) { if (G.game && G.sceneName === 'game') G.game.toast(s); else G.flash = { s, life: 2.5 }; },
   happy(why) { if (G.sim) happyMoment(why, prog.days.length); },
   onStar(i) {
-    G.st8(i === 0 ? 'forsta_vinst' : 'stjarna');
+    G.st8('stjarna'); G.st8('stjarna_' + (i + 1));
     if (i === 0 && LEVELS[G.sim.S.level + 1]) play('fanfare');
     G.happy('stjarna');
   },
