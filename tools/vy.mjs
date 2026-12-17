@@ -164,6 +164,26 @@ const SCEN = {
     await page.waitForTimeout(2000); await shot(page, 'duell1');
     await page.waitForTimeout(3500); await shot(page, 'duell2');
   },
+  async serie(page) {
+    await SCEN.foretag0(page);
+    const r = await ev(page, () => {
+      const G = window.__st.G, S = G.sim.S; G.game.st.orderCard = false; G.game.st.toast = null;
+      const pr = S.projects[0]; pr.stage = 'ready'; G.game.openLaunch(pr);
+      const c = G.sim.seriesCands(pr.d.line); G.game.st.launch.seq = c.length ? 1 : 0;
+      return { line: pr.d.line, cands: c.map((p) => [p.name, p.sold, G.sim.seriesFans(p)]) };
+    });
+    console.log('serie', JSON.stringify(r));
+    await shot(page, 'serie1');
+    const r2 = await ev(page, () => {
+      const G = window.__st.G, S = G.sim.S, L1 = G.game.st.launch, cur = G.sim.seriesCands(L1.pr.d.line)[0];
+      const before = G.sim.demandOf(cur);
+      const p = G.sim.launch(L1.pr, 'none', L1.price, cur.id); G.game.st.launch = null;
+      return { part: p.part, fans: p.fans, series: p.series, d0: before, d1: G.sim.demandOf(cur), dNew: G.sim.demandOf(p) };
+    });
+    console.log('serie2', JSON.stringify(r2));
+    await ev(page, () => { const G = window.__st.G; G.game.st.celebrate = null; G.game.openPanel('toys', 'shop'); });
+    await shot(page, 'serie2');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

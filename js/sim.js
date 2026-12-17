@@ -705,7 +705,11 @@ export function makeSim(S, hooks = {}) {
   sim.marketerBoost = () => 1 + S.staff.filter((p) => p.role === 'marketer').length * 0.15;
 
   // lansera: betyget sätts, produkten börjar säljas och tillverkas
-  sim.launch = (pr, mktId = 'none', price = pr.d.price) => {
+  // samlarserier (rapporten 17 dec, s5): leksaker i samma linje som har sålt kan få en uppföljare
+  sim.seriesCands = (line) => S.products.filter((p) => p.line === line && (p.sold || 0) >= 100).sort((a, b) => (b.revenue || 0) - (a.revenue || 0)).filter((p, i, a) => a.findIndex((q) => (q.series || q.id) === (p.series || p.id)) === i).slice(0, 3);
+  sim.seriesPart = (p) => S.products.filter((q) => (q.series || q.id) === (p.series || p.id)).length + 1;
+  sim.seriesFans = (p) => Math.round(Math.min(0.5, (p.score / 10) * 0.6 * Math.min(1, (p.sold || 0) / 1500)) * 100) / 100;
+  sim.launch = (pr, mktId = 'none', price = pr.d.price, seq = null) => {
     const m = MARKETING.find((x) => x.id === mktId) || MARKETING[0];
     const mc = sim.mktCost(m);
     if (S.cash < mc) return 'cash';
@@ -720,6 +724,15 @@ export function makeSim(S, hooks = {}) {
       hit: isNewHit ? hit.c.id : null, age: 0, sold: 0, revenue: 0, stock: 0, made: 0, active: true, make: true, hist: [],
       need: (MATERIALS.find((x) => x.id === pr.d.parts.mat) || MATERIALS[0]).need, appeal: appeal(pr.d, S.year),
     };
+    const pred = seq && S.products.find((p) => p.id === seq);
+    if (pred) {
+      // uppföljaren ärver fansen; blir den sämre än förra delen blir fansen besvikna
+      if (!pred.series) { pred.series = pred.id; pred.part = 1; }
+      prod.series = pred.series; prod.part = sim.seriesPart(pred); prod.fans = sim.seriesFans(pred);
+      const root = S.products.find((p) => p.id === pred.series) || pred;
+      if (r.score < pred.score - 1) { prod.fans = Math.round(prod.fans * 50) / 100; S.rep = clamp(S.rep - 1, 0, 100); news(sim.T('Fansen av «{0}» är besvikna på del {1}.', root.name, prod.part), 'bad'); }
+      else news(sim.T('«{0}» är del {1} i serien «{2}». Samlarna vill ha alla!', prod.name, prod.part, root.name), 'good');
+    }
     S.products.push(prod);
     S.projects = S.projects.filter((p) => p !== pr);
     S.stats.released++;
@@ -813,7 +826,9 @@ export function makeSim(S, hooks = {}) {
     const rivals = S.rivalToys.filter((r) => r.line === p.line && (year * 12 + m) - (r.y * 12 + r.m) < 8 && r.score >= p.score - 0.5).length;
     const comp = 1 / (1 + 0.15 * rivals);
     const fairB = p.fairY === year ? 1.2 : 1;   // visad på årets leksaksmässa (fair.js)
-    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB));
+    // serien: uppföljaren har fans från början, och samlarna köper mer av varje del när flera delar finns ute
+    const ser = p.series ? (1 + (p.fans || 0) * Math.pow(0.85, p.age)) * (1 + 0.08 * S.products.filter((q) => q.active && q !== p && q.series === p.series).length) : 1;
+    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB * ser));
   };
   function monthlySales() {
     const shipMul = S.staff.some((p) => p.role === 'stock') ? 1 : roomsOf(w, 'warehouse').length ? 0.85 : 0.7;

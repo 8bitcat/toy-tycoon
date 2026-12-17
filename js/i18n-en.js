@@ -1282,4 +1282,11 @@ export const EN = {
   'Till julhandeln': 'To the Christmas sales',
   'Årets julklapp blev «{0}» från {1}.': 'Toy of the year is «{0}» from {1}.',
   'Du missade {0} st i december: fabriken hann inte.': 'You missed {0} in December: the factory couldn\'t keep up.',
+  '+{0} % fans från förra delen': '+{0}% fans from the last part',
+  'Del {0} i serien «{1}»': 'Part {0} of the «{1}» series',
+  'Fansen av «{0}» är besvikna på del {1}.': 'Fans of «{0}» are disappointed with part {1}.',
+  'Serie: ny leksak': 'Series: new toy',
+  'Tryck för att göra en uppföljare': 'Tap to make a sequel',
+  '«{0}» är del {1} i serien «{2}». Samlarna vill ha alla!': '«{0}» is part {1} of the «{2}» series. Collectors want them all!',
+  'del {0}': 'part {0}',
 };

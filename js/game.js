@@ -278,7 +278,7 @@ export function makeGame(G) {
   function openLaunch(pr) {
     st.panel = null; st.sel = null;
     const avail = MARKETING.filter((m) => sim.marketingOk(m));
-    st.launch = { pr, mkt: Math.min(1, avail.length - 1), price: pr.d.price || fairPrice(pr.d, S.year) };
+    st.launch = { pr, mkt: Math.min(1, avail.length - 1), price: pr.d.price || fairPrice(pr.d, S.year), seq: 0 };
     play('open');
   }
   game.openLaunch = openLaunch;
@@ -1184,7 +1184,8 @@ export function makeGame(G) {
         const p = act[i];
         nine(c, 'panel_box', r.x, y, r.w, 44, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
         drawToy(c, p.d, r.x + 20, y + 42, 0.5);
-        text(c, fit(p.name, r.w - 150, true), r.x + 40, y + 4, { big: true });
+        const nm = p.series ? `${p.name} · ${t('del {0}', p.part || 1)}` : p.name;
+        text(c, fit(nm, r.w - 150, true), r.x + 40, y + 4, { big: true });
         text(c, `${p.score.toFixed(1)}/10`, r.x + r.w - 110, y + 4, { big: true, color: p.score >= 7 ? C.green : p.score < 5 ? C.red : C.ink });
         if (p.hit) icon(c, 'sparkle', r.x + r.w - 128, y + 1);
         text(c, t('Pris {0} kr · lager {1} · sålt {2}', p.price, fmt(p.stock), fmt(p.sold)), r.x + 40, y + 15, { color: C.ink2 });
@@ -1312,9 +1313,19 @@ export function makeGame(G) {
     if (hit) { icon(c, 'sparkle', rx, y - 3); text(c, t('Tidsandan! Barnen drömmer om just detta.'), rx + 18, y + 1, { color: '#a8323a' }); y += 12; }
     if (!sim.canMake({ need: (MATERIALS.find((m0) => m0.id === d.parts.mat) || MATERIALS[0]).need })) { text(c, t('Fabriken saknar maskin för materialet!'), rx, y, { color: C.red }); y += 10; }
     const m = avail[L1.mkt] || avail[0], mc = sim.mktCost(m);
+    // serie: ny leksak eller nästa del i en serie som har sålt (rapporten 17 dec, s5). Ett tryck byter.
+    const cands = sim.seriesCands(d.line), cur = L1.seq ? cands[L1.seq - 1] : null;
+    if (cands.length) {
+      const sw = rw - 126, sy = r.y + r.h - 24;
+      button(c, rx, sy, sw, 24, '', () => { L1.seq = (L1.seq + 1) % (cands.length + 1); play('tap'); }, { color: cur ? 'blue' : 'yellow', sound: false });
+      const root = cur && (S.products.find((p) => p.id === cur.series) || cur);
+      text(c, fit(cur ? t('Del {0} i serien «{1}»', sim.seriesPart(cur), root.name) : t('Serie: ny leksak'), sw - 10), rx + 5, sy + 6, { color: cur ? C.white : C.ink });
+      text(c, fit(cur ? t('+{0} % fans från förra delen', Math.round(sim.seriesFans(cur) * 100)) : t('Tryck för att göra en uppföljare'), sw - 10), rx + 5, sy + 14, { color: cur ? '#cfe8ff' : C.ink2 });
+      guide.mark('launch:series', rx, sy, sw, 24);
+    }
     guide.mark('launch:go', rx + rw - 120, r.y + r.h - 24, 120, 24);
     button(c, rx + rw - 120, r.y + r.h - 24, 120, 24, t('Lansera!'), () => {
-      const res = sim.launch(pr, m.id, L1.price);
+      const res = sim.launch(pr, m.id, L1.price, cur ? cur.id : null);
       if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
       st.launch = null; play('star'); G.persist();
       celebrate(S.products[S.products.length - 1]);
