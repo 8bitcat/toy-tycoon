@@ -141,7 +141,7 @@ export const LEVELS = [
   {
     id: 'jarnvag', name: 'Fabrikshuset vid järnvägen', year: 1950, cash: 40000, size: [22, 14], out: 4, rep: 25,
     intro: 'År 1950. Ett tomt fabrikshus och en dröm om leksaker. Bygg en designstudio, en prototypverkstad och ett fabriksgolv – och rita din första leksak!',
-    goals: [{ t: 'released', n: 3 }, { t: 'hit', n: 1 }, { t: 'sold', n: 25000 }],
+    goals: [{ t: 'released', n: 3 }, { t: 'hit', n: 1 }, { t: 'sold', n: 5000 }],   // 25 000 tog ca 7 speltimmar (rapporten 17 dec)
   },
   {
     id: 'hamnen', name: 'Leksaksfabriken vid hamnen', year: 1975, cash: 90000, size: [28, 17], out: 4, rep: 35,
