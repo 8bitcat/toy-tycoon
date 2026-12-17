@@ -103,6 +103,17 @@ export function makeSim(S, hooks = {}) {
     const a = sim.agents.get('p' + p.id); if (a) releaseSpot(a);
     sim.agents.delete('p' + p.id);
   };
+  // kurs (rapporten 17 dec, s8): +1 stjärna, borta två dagar
+  sim.courseCost = (p) => Math.round(p.salary * 2.5 / 100) * 100;
+  sim.sendCourse = (p) => {
+    if (p.skill >= 5 || p.away > 0) return 'no';
+    const cost = sim.courseCost(p);
+    if (S.cash < cost) return 'cash';
+    S.cash -= cost; p.away = 2;
+    const a = sim.agents.get('p' + p.id); if (a) { releaseSpot(a); a.done = true; leave(a); }
+    sound('hire');
+    return 'ok';
+  };
   // hur många platser rollen har och hur många som arbetar där
   sim.roleCap = (role) => (ROLES[role].room ? roleSpots(role).length : 99);
   sim.roleCount = (role) => S.staff.filter((p) => p.role === role).length;
@@ -124,7 +135,7 @@ export function makeSim(S, hooks = {}) {
     return opts.length ? pick(opts) : null;
   }
   function spawnStaff(p, walking) {
-    if (sim.agents.has('p' + p.id)) return;
+    if (sim.agents.has('p' + p.id) || p.away > 0) return;
     const at = walking ? freeGate() : [w.ex, w.ey];
     if (!at) return;   // porten är full: försök igen om en stund
     mkAgent('p' + p.id, 'p', p, at[0], at[1]);
@@ -186,7 +197,7 @@ export function makeSim(S, hooks = {}) {
   // ---------- personalens beslut ----------
   function decideStaff(a, per) {
     const p = a.ref;
-    if (per.kind === 'home') { if (a.goal !== 'home') leave(a); return; }
+    if (per.kind === 'home' || p.away > 0) { if (a.goal !== 'home') leave(a); return; }
     const tired = p.energy < 0.3;
     // lunch tar alla; fikat bara den som behöver det (annars går halva arbetsdagen åt till att gå fram och tillbaka
     // till personalrummet, och fabriken står still medan alla fikar samtidigt)
@@ -907,6 +918,7 @@ export function makeSim(S, hooks = {}) {
     S.monthMade = 0; S.monthCost = 0; S.monthMuseum = 0; S.monthMuseumN = 0;
     const stressed = S.staff.filter((p) => (p.stress || 0) > 0.7).length, hasStaffRoom = roomsOf(w, 'staff').length > 0;
     if (stressed && S.staff.length >= 2) say(hasStaffRoom ? sim.T('{0} i personalen är stressade. Kaffe, snacks, biljard eller tv i personalrummet hjälper.', stressed) : sim.T('Personalen är stressad och muttrar: bygg ett personalrum!'), 'warn');
+    for (const p of S.staff) if (p.away > 0 && --p.away === 0) { p.skill = Math.min(5, p.skill + 1); news(sim.T('{0} är tillbaka från kursen: nu {1} stjärnor.', p.name.split(' ')[0], p.skill), 'good'); }
     for (const p of S.staff) { p.left = false; p.energy = clamp(p.energy + 0.6, 0, 1); p.toilet = rnd() * 0.3; p.stress = clamp((p.stress || 0) * (hasStaffRoom ? 0.55 : 0.85), 0, 1); }
     boss.left = false;
     if (S.research.cur == null && sim.availableResearch().length && roomsOf(w, 'lab').length && S.staff.some((p) => p.role === 'researcher')) say(sim.T('Labbet väntar: välj vad forskarna ska ta fram.'), 'warn');

@@ -212,6 +212,26 @@ const SCEN = {
     const url = await ev(page, () => { const G = window.__st.G; return G.game.shareCard(G.sim.S.products[0]).toDataURL('image/png'); });
     fs.writeFileSync(`${OUT}/dela-kort.png`, Buffer.from(url.split(',')[1], 'base64')); console.log('📸', `${OUT}/dela-kort.png`);
   },
+  async kurs(page) {
+    await SCEN.foretag0(page);
+    const r = await ev(page, () => {
+      const G = window.__st.G, sim = G.sim, S = sim.S; G.game.st.orderCard = false; G.game.st.toast = null;
+      const p = S.staff.find((q) => q.role === 'worker' && q.skill < 5); const s0 = p.skill;
+      const res = sim.sendCourse(p);
+      const other = [...sim.agents.values()].find((a) => a.kind === 'p' && a.ref !== p); if (other) G.game.st.sel = { kind: 'agent', id: other.id };
+      return { name: p.name, s0, res, away: p.away, agent: sim.agents.has('p' + p.id) };
+    });
+    console.log('kurs', JSON.stringify(r));
+    await shot(page, 'kurs1');
+    const r2 = await ev(page, () => {
+      const G = window.__st.G, sim = G.sim, S = sim.S, p = S.staff.find((q) => q.away > 0); const id = p.id;
+      const m0 = S.month; sim.speed = 3; G.game.st.panel = null;
+      for (let i = 0; i < 20000 && (S.month - m0 + 12) % 12 < 2; i++) { S.evAt = 0; if (sim.events.card) sim.events.choose(1); for (const k of ['duel', 'report', 'fair', 'orderCard', 'monthRep', 'star']) G.game.st[k] = null; sim.paused = false; sim.update(1 / 30); sim.paused = true; }
+      while (S.phase !== 'day') { sim.paused = false; sim.update(1 / 30); sim.paused = true; }
+      const q = S.staff.find((x) => x.id === id); return { skill: q.skill, away: q.away };
+    });
+    console.log('kurs2', JSON.stringify(r2));
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

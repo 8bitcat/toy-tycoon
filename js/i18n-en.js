@@ -1294,4 +1294,9 @@ export const EN = {
   'Jag har gjort «{0}» i Toy Tycoon!': 'I made «{0}» in Toy Tycoon!',
   'Lanserad {0} · {1}/10': 'Launched {0} · {1}/10',
   'Toy Tycoon': 'Toy Tycoon',
+  'Max': 'Max',
+  'På kurs: {0} dagar kvar': 'On a course: {0} days left',
+  '{0} går en kurs i två dagar och kommer tillbaka med en stjärna till.': '{0} takes a two-day course and comes back with one more star.',
+  '{0} är tillbaka från kursen: nu {1} stjärnor.': '{0} is back from the course: now {1} stars.',
+  'Kurs {0} kr': 'Course {0} kr',
 };

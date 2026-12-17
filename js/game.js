@@ -954,7 +954,9 @@ export function makeGame(G) {
         const fr = rels.filter((q) => q.v > 0).map((q) => q.p.name.split(' ')[0]), en = rels.filter((q) => q.v < 0).map((q) => q.p.name.split(' ')[0]);
         const relS = fr.length ? t('Kompis med {0}', fr.slice(0, 2).join(', ')) : en.length ? t('Osams med {0}', en.slice(0, 2).join(', ')) : t('Inga nära kompisar än');
         text(c, fit(relS, inner.w), inner.x, inner.y + 67, { color: fr.length ? C.green : en.length ? C.red : C.ink2 });
-        button(c, inner.x, inner.y + 78, inner.w, 16, t('Avskeda'), () => { sim.fire(p); st.sel = null; G.persist(); }, { color: 'red', sound: 'riv' });
+        const hw = (inner.w >> 1) - 2;
+        courseBtn(c, p, inner.x, inner.y + 78, hw, 16, () => { st.sel = null; });
+        button(c, inner.x + hw + 4, inner.y + 78, hw, 16, t('Avskeda'), () => { sim.fire(p); st.sel = null; G.persist(); }, { color: 'red', sound: 'riv', big: false });
       } else {
         const v = a.ref;
         const inner = paperPanel(c, x, y, w0, 50, null, () => { st.sel = null; });
@@ -1109,7 +1111,7 @@ export function makeGame(G) {
       else { c.fillStyle = C.ink; c.fillRect(r.x + 4, y + 4, 12, 24); c.fillStyle = '#f6c9a3'; c.fillRect(r.x + 5, y + 5, 10, 9); }
       text(c, p.name, r.x + 24, y + 5, { big: true });
       stars(c, r.x + 24 + tw(p.name, true) + 4, y + 2, p.skill, 5, 9);
-      text(c, fit(`${t(tr.name)} – ${t(tr.desc)} · ${fmt(p.salary)} kr/${t('mån')}`, r.w - 100), r.x + 24, y + 16, { color: C.ink2 });
+      text(c, fit(`${t(tr.name)} – ${t(tr.desc)} · ${fmt(p.salary)} kr/${t('mån')}`, r.w - (row.staff ? 160 : 100)), r.x + 24, y + 16, { color: C.ink2 });
       if (row.cand) {
         const cost = sim.hireCost(p);
         const full = R.room && sim.roleCount(role) >= sim.roleCap(role);
@@ -1122,8 +1124,20 @@ export function makeGame(G) {
         if (full) text(c, t('Köp fler arbetsplatser i Inred'), r.x + 24, y + 25, { color: C.red });
       } else {
         button(c, r.x + r.w - 46, y + 4, 44, 20, t('Avsked'), () => { sim.fire(p); G.persist(); }, { color: 'red', big: false, sound: 'riv' });
+        if (p.away > 0) text(c, t('På kurs: {0} dagar kvar', p.away), r.x + r.w - 50, y + 10, { align: 'right', color: C.blue });
+        else courseBtn(c, p, r.x + r.w - 104, y + 4, 56, 20);
       }
     });
+  }
+  // kursknappen: +1 stjärna för två löner och två dagars frånvaro (rapporten 17 dec, s8)
+  function courseBtn(c, p, x, y, w0, h0, after = null) {
+    const max = p.skill >= 5, cost = sim.courseCost(p);
+    const two = h0 >= 20;
+    button(c, x, y, w0, h0, max ? t('Max') : two ? t('Kurs') : t('Kurs {0} kr', fmt(cost)), () => {
+      const res = sim.sendCourse(p);
+      if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
+      if (res === 'ok') { toast(t('{0} går en kurs i två dagar och kommer tillbaka med en stjärna till.', p.name.split(' ')[0]), 3.2); G.persist(); after?.(); }
+    }, { color: 'blue', big: false, disabled: max || p.away > 0 || S.cash < cost, sub: max || !two ? null : fmt(cost) + ' kr', sound: false });
   }
   function panelResearch(c, r) {
     if (!has('lab')) { para(c, t('Bygg ett forskningslabb och anställ forskare. De tar fram nya delar, material, delbyten (som dockhuvuden på hjältar) och ritningarna till tidens stora klassiker.'), r.x, r.y + 4, r.w, { big: true }); button(c, r.x, r.y + 54, 140, 20, t('Bygg labbet'), () => startBuild('lab'), { color: 'green', icon: 'hammer' }); return; }
