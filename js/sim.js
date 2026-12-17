@@ -812,7 +812,8 @@ export function makeSim(S, hooks = {}) {
     const price = clamp(Math.pow(fair / Math.max(1, p.price), 1.6), 0.15, 2);
     const rivals = S.rivalToys.filter((r) => r.line === p.line && (year * 12 + m) - (r.y * 12 + r.m) < 8 && r.score >= p.score - 0.5).length;
     const comp = 1 / (1 + 0.15 * rivals);
-    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp));
+    const fairB = p.fairY === year ? 1.2 : 1;   // visad på årets leksaksmässa (fair.js)
+    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB));
   };
   function monthlySales() {
     const shipMul = S.staff.some((p) => p.role === 'stock') ? 1 : roomsOf(w, 'warehouse').length ? 0.85 : 0.7;

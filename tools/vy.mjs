@@ -144,6 +144,15 @@ const SCEN = {
     console.log('klar', JSON.stringify(await ev(page, () => ({ done: window.__st.G.sim.S.order.done, cash: window.__st.G.sim.S.cash }))));
     await shot(page, 'order3');
   },
+  async massa(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const G = window.__st.G; G.sim.S.fair = null; G.game.st.orderCard = false; G.game.openFair(); });
+    await shot(page, 'massa1');
+    await ev(page, () => { const G = window.__st.G; G.game.st.toast = null; });
+    await ev(page, async () => { const G = window.__st.G; const m = await import('./js/fair.js'); m.runFair(G.sim.S, G.sim.demandOf); });
+    await shot(page, 'massa2');
+    console.log('massa', JSON.stringify(await ev(page, () => { const F = window.__st.G.sim.S.fair; return { win: F.res.win, cash: F.res.cash, cost: F.res.cost, rows: F.res.rows.map((r) => [r.name, r.score, r.n]) }; })));
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

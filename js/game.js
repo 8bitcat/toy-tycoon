@@ -15,6 +15,7 @@ import { drawToy, drawPack } from './toyart.js';
 import { makeDesigner } from './designer.js';
 import { guide, drawArrow } from './guide.js';
 import { startOrder, orderGot, orderWhat, fits } from './order.js';
+import { openFair, runFair, boothCost, FAIR_MONTH, FAIR_MAX } from './fair.js';
 
 const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
 const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', stock: 'Lager', researcher: 'Labb', tester: 'Test', marketer: 'Reklam', janitor: 'Städ' };
@@ -30,7 +31,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -472,6 +473,82 @@ export function makeGame(G) {
     button(c, bx, by, 110, 22, t('Kör igång!'), () => { st.intro = null; }, { color: 'green', icon: 'play' });
   }
 
+  // ---------- leksaksmässan varje februari (rapporten 17 dec, s3) ----------
+  sim.hooks.onDayStart = () => {
+    if (S.month !== FAIR_MONTH || S.fair?.y === S.year || !tut.done || !S.products.some((p) => p.active)) return;
+    openFair(S);
+    st.fair = { paused: sim.paused }; sim.paused = true; st.panel = null; st.mode = null;
+    sim.news(t('Leksaksmässan {0} öppnar! Välj vilka leksaker du visar.', S.year), 'good');
+    play('open');
+  };
+  game.openFair = () => { openFair(S); st.fair = { paused: sim.paused }; sim.paused = true; };
+  function drawFair(c) {
+    const F = S.fair, W = ui.W, H = ui.H;
+    if (!F) { st.fair = null; return; }
+    const close = () => { sim.paused = st.fair.paused; st.fair = null; G.persist(); };
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 16, 400), ph = H - 34, px = (W - pw) >> 1, py = 22;
+    const r = paperPanel(c, px, py, pw, ph, t('Leksaksmässan {0}', F.y), F.res ? close : null);
+    const by = r.y + r.h - 20;
+    if (!F.res) {
+      const cw = (r.w >> 1) - 6, xr = r.x + cw + 12;
+      text(c, t('Din monter: välj upp till {0}', FAIR_MAX), r.x, r.y + 2, { color: C.ink2 });
+      text(c, t('Rivalerna visar'), xr, r.y + 2, { color: C.ink2 });
+      const mine = S.products.filter((p) => p.active).sort((a, b) => b.score - a.score).slice(0, 6);
+      mine.forEach((p, i) => {
+        const y = r.y + 12 + i * 15, on = F.picked.includes(p.id);
+        if (on) { c.fillStyle = '#d8f3c0'; c.fillRect(r.x - 1, y - 2, cw + 2, 14); }
+        c.fillStyle = C.ink; c.fillRect(r.x, y, 10, 10); c.fillStyle = on ? C.green : C.white; c.fillRect(r.x + 1, y + 1, 8, 8);
+        if (on) text(c, 'v', r.x + 5, y + 2, { align: 'center', color: C.white });
+        text(c, fit(p.name, cw - 40), r.x + 14, y + 2, { color: C.ink });
+        text(c, p.score.toFixed(1), r.x + cw, y + 2, { align: 'right', color: p.score >= 7 ? C.green : C.ink2 });
+        ui.hit(r.x - 1, y - 2, cw + 2, 14, () => {
+          if (on) F.picked = F.picked.filter((id) => id !== p.id); else if (F.picked.length < FAIR_MAX) F.picked.push(p.id); else toast(t('Högst {0} leksaker i montern.', FAIR_MAX));
+          play('tap');
+        });
+      });
+      F.rivals.forEach((rv, i) => {
+        const y = r.y + 12 + i * 22;
+        text(c, fit(rv.name, cw - 30), xr, y + 2, { color: C.ink });
+        text(c, fit(rv.rival, cw - 30), xr, y + 10, { color: C.ink2 });
+        text(c, rv.score.toFixed(1), xr + cw, y + 2, { align: 'right', color: C.red });
+      });
+      const cost = boothCost(F.y) * F.picked.length;
+      text(c, fit(t('Monterhyra {0} kr per leksak. Köparna beställer efter betyget.', fmt(boothCost(F.y))), r.w), r.x, by - 12, { color: C.ink2 });
+      button(c, r.x, by, 110, 18, t('Hoppa över'), () => { F.res = { skipped: true }; close(); }, { big: false });
+      button(c, r.x + r.w - 150, by, 150, 18, t('Visa på mässan'), () => {
+        const res = runFair(S, sim.demandOf);
+        if (res.cash - res.cost > 0) st.coins = { t: 0, n: 10, delta: res.cash - res.cost, got: 0 };
+        const top = res.rows[0];
+        sim.news(res.win ? t('BÄST PÅ MÄSSAN: «{0}»! Köparna beställde för {1} kr.', top.name, fmt(res.cash)) : t('Mässan: köparna beställde för {0} kr. Bäst på mässan blev {1} från {2}.', fmt(res.cash), top.name, top.rival), res.win ? 'good' : 'info');
+        play(res.win ? 'star' : 'cash');
+        try { window.stats8?.h(res.win ? 'massan_vinst' : 'massan'); } catch { /* ingen statistik */ }
+        G.persist();
+      }, { color: 'green', big: false, disabled: !F.picked.length || S.cash < cost, sub: '-' + fmt(cost) + ' kr' });
+      return;
+    }
+    if (F.res.skipped) { close(); return; }
+    const R = F.res, top = R.rows[0];
+    let y = r.y + 2;
+    if (R.win) { icon(c, 'trophy', r.x, y - 3); text(c, fit(t('BÄST PÅ MÄSSAN: «{0}»!', top.name), r.w - 20), r.x + 20, y + 1, { big: true, color: '#a8323a' }); }
+    else text(c, fit(t('Bäst på mässan: «{0}» från {1}', top.name, top.rival), r.w), r.x, y + 1, { big: true, color: C.ink });
+    y += 16;
+    text(c, t('Plats'), r.x, y, { color: C.ink2 }); text(c, t('Beställt'), r.x + r.w, y, { align: 'right', color: C.ink2 }); text(c, t('Betyg'), r.x + r.w - 70, y, { align: 'right', color: C.ink2 });
+    y += 10;
+    R.rows.slice(0, 6).forEach((row, i) => {
+      if (row.mine) { c.fillStyle = '#d8f3c0'; c.fillRect(r.x - 1, y - 2, r.w + 2, 11); }
+      text(c, fit(`${i + 1}. ${row.name} · ${row.mine ? t('du') : row.rival}`, r.w - 110), r.x, y, { color: C.ink });
+      text(c, row.score.toFixed(1), r.x + r.w - 70, y, { align: 'right', color: C.ink2 });
+      text(c, t('{0} st', fmt(row.n)), r.x + r.w, y, { align: 'right', color: row.mine ? C.green : C.ink2 });
+      y += 11;
+    });
+    y += 3;
+    text(c, fit(t('Beställningar +{0} kr · monter -{1} kr', fmt(R.cash), fmt(R.cost)) + (R.win ? ' · ' + t('+4 rykte') : ''), r.w), r.x, y, { color: C.green });
+    text(c, fit(t('Leksakerna du visade säljer 20 % mer i år.'), r.w), r.x, y + 10, { color: C.ink2 });
+    button(c, r.x + (r.w >> 1) - 45, by, 90, 18, R.win ? t('Härligt!') : t('OK'), close, { color: 'green', big: false });
+  }
+
   // ---------- dagens beställning (rapporten 17 dec, s2) ----------
   const nowM = () => S.year * 12 + S.month;
   function tickOrder() {
@@ -673,6 +750,7 @@ export function makeGame(G) {
     else if (st.report) drawReport(c);
     else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
+    else if (st.fair) drawFair(c);
     else if (st.orderCard) drawOrderModal(c);
     else if (sim.events?.card) drawCard(c);
     drawTut(c, dt);
