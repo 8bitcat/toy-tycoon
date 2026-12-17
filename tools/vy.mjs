@@ -131,6 +131,19 @@ const SCEN = {
     await ev(page, () => { const G = window.__st.G, S = G.sim.S; const p = { ...S.products[0], hit: 'c_click' }; G.game.celebrate(p); });
     await page.waitForTimeout(500); await shot(page, 'klocka3');
   },
+  async order(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const S = window.__st.G.sim.S; S.order = null; S.orderDay = null; });
+    await page.waitForTimeout(1500);
+    console.log('order', JSON.stringify(await ev(page, () => window.__st.G.sim.S.order)));
+    await shot(page, 'order1');
+    await ev(page, () => { const G = window.__st.G, S = G.sim.S; G.game.st.orderCard = false; });
+    await shot(page, 'order2');
+    await ev(page, () => { const G = window.__st.G, S = G.sim.S, o = S.order; let p = S.products.find((q) => (!o.line || q.line === o.line)); if (p) { p.d.c1 = o.c || p.d.c1; p.sold += o.n; } G.sim.hooks.onDayEnd({ ...S.lastMonth }); });
+    await page.waitForTimeout(600);
+    console.log('klar', JSON.stringify(await ev(page, () => ({ done: window.__st.G.sim.S.order.done, cash: window.__st.G.sim.S.cash }))));
+    await shot(page, 'order3');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

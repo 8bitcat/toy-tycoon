@@ -7,7 +7,8 @@
 // start), efter 14 dagar utan appen kommer inget mer lokalt.
 // Läget sparas för sig (toytycoon.notis), så att «Börja om» inte frågar om lov igen.
 import { t, LANG } from './i18n.js';
-import { streakNow, giftReady } from './gavor.js';
+import { streakNow, giftReady, dayKey as dk } from './gavor.js';
+import { makeOrder, orderShort } from './order.js';
 
 const KEY = 'toytycoon.notis';
 export const SERVER = 'https://toytycoon.8bitcat.io';
@@ -43,7 +44,9 @@ export function plan(save, now = Date.now()) {
   const ss = streak(now);
   if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 0, t: at(1, 18, 30), body: t('Håll sviten vid liv: {0} dagar i rad. Öppna fabriken i kväll!', ss.n) });
   const ready = (save.projects || []).filter((p) => p.stage === 'ready').length;
-  out.push({ id: IDS.tomorrow, prio: 1, t: at(1, usualHour()), body: ready ? t('En ny leksak är klar att lansera. Barnen väntar!') : t('Fabriken öppnar! {0} {1} väntar på nya leksaker.', MON[save.month || 0], save.year || '') });
+  // dag 2 och framåt pekar notisen på morgondagens beställning (rapporten 17 dec, s2)
+  const tom = at(1, usualHour()), ord = save.stats?.released ? makeOrder(save, dk(tom)) : null;
+  out.push({ id: IDS.tomorrow, prio: 1, t: tom, body: ready ? t('En ny leksak är klar att lansera. Barnen väntar!') : ord ? t('Dagens beställning: {0} vill ha {1}. Bonusen väntar i fabriken!', t(ord.chain), orderShort(ord)) : t('Fabriken öppnar! {0} {1} väntar på nya leksaker.', MON[save.month || 0], save.year || '') });
   if ((save.month || 0) >= 9) out.push({ id: IDS.upgrade, prio: 2, t: now + 20 * H, body: t('Julhandeln närmar sig. Vem gör årets julklapp?') });
   out.push({ id: IDS.back3, prio: 3, t: at(3, 17), body: t('Dagens belöning väntar i fabriken!') });
   for (const n of out) { n.t = allowed(n.t); n.title = 'Toy Tycoon'; }

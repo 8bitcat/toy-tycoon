@@ -14,6 +14,7 @@ import { objImg, charImg } from './assets.js';
 import { drawToy, drawPack } from './toyart.js';
 import { makeDesigner } from './designer.js';
 import { guide, drawArrow } from './guide.js';
+import { startOrder, orderGot, orderWhat, fits } from './order.js';
 
 const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
 const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', stock: 'Lager', researcher: 'Labb', tester: 'Test', marketer: 'Reklam', janitor: 'Städ' };
@@ -29,7 +30,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -471,6 +472,63 @@ export function makeGame(G) {
     button(c, bx, by, 110, 22, t('Kör igång!'), () => { st.intro = null; }, { color: 'green', icon: 'play' });
   }
 
+  // ---------- dagens beställning (rapporten 17 dec, s2) ----------
+  const nowM = () => S.year * 12 + S.month;
+  function tickOrder() {
+    if (!tut.done || !S.stats.released || st.celebrate || st.designer) return;
+    const o = startOrder(S, nowM()); if (!o) return;
+    sim.news(t('Ny beställning: {0} vill ha {1}.', t(o.chain), orderWhat(o)), 'good');
+    if (G.gameCalm()) { st.orderCard = true; play('open'); } else toast(t('Ny beställning från {0}!', t(o.chain)), 3.2);
+    G.persist();
+  }
+  function checkOrder() {
+    const o = S.order; if (!o || o.done || o.gone) return;
+    if (orderGot(S) >= o.n) {
+      o.done = true; S.cash += o.bonus; S.rep = Math.min(100, S.rep + o.rep);
+      st.coins = { t: 0, n: 10, delta: o.bonus, got: 0 };
+      sim.news(t('{0} fick sina leksaker! Bonus +{1} kr.', t(o.chain), fmt(o.bonus)), 'good');
+      toast(t('Beställningen klar! +{0} kr', fmt(o.bonus)), 3.2); play('cash');
+      try { window.stats8?.h('bestallning_klar'); } catch { /* ingen statistik */ }
+    } else if (nowM() >= o.until) {
+      o.gone = true;
+      sim.news(t('{0} hann inte få sina leksaker. I morgon kommer en ny beställning.', t(o.chain)), 'bad');
+    }
+  }
+  function drawOrderCard(c, R0, y) {
+    const o = S.order; if (!o || o.gone || (o.done && S.orderDay !== o.day)) return;
+    const cw = 140, ch = 22, x = R0 - cw, got = Math.min(o.n, orderGot(S));
+    nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, o.done ? '#c8f0b0' : C.paper, C.ink));
+    icon(c, o.done ? 'check' : 'box', x + 1, y + 3);
+    const left = Math.max(0, o.until - nowM());
+    text(c, fit(o.done ? t('Beställningen klar!') : t('Beställning · {0} mån kvar', left), cw - 22), x + 18, y + 5, { color: o.done ? C.green : C.ink });
+    text(c, fit(`${fmt(got)}/${orderWhat(o)}`, cw - 22), x + 18, y + 13, { color: C.ink2 });
+    if (!o.done) { c.fillStyle = C.green2; c.fillRect(x + 3, y + ch - 4, Math.round((cw - 6) * got / o.n), 1); }
+    ui.hit(x, y, cw, ch, () => { st.orderCard = true; play('open'); });
+    guide.mark('order', x, y, cw, ch);
+  }
+  function drawOrderModal(c) {
+    const o = S.order, W = ui.W, H = ui.H;
+    if (!o) { st.orderCard = false; return; }
+    const close = () => { st.orderCard = false; };
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.55)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 20, 270), ph = 128, px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
+    const r = paperPanel(c, px, py, pw, ph, t('Dagens beställning'), close);
+    const got = Math.min(o.n, orderGot(S)), any = S.products.some((p) => p.active && fits(p, o));
+    let y = r.y + 4;
+    y += para(c, t('{0} vill ha {1} inom {2} månader.', t(o.chain), orderWhat(o), o.months || 3), r.x, y, r.w, { big: true }) + 4;
+    bar(c, r.x, y, r.w, got / o.n, C.green2, 8); text(c, `${fmt(got)} / ${fmt(o.n)}`, r.x + (r.w >> 1), y + 1, { align: 'center', color: C.ink });
+    y += 13;
+    text(c, t('Bonus: +{0} kr och +{1} rykte', fmt(o.bonus), o.rep), r.x, y, { color: C.green }); y += 10;
+    if (!o.done && !any) text(c, fit(t('Ingen av dina leksaker passar än. Designa en ny!'), r.w), r.x, y, { color: C.red });
+    else if (!o.done) text(c, fit(t('Det som säljs av passande leksaker räknas.'), r.w), r.x, y, { color: C.ink2 });
+    const by = r.y + r.h - 20;
+    if (!o.done && !any) {
+      button(c, r.x, by, (r.w >> 1) - 3, 18, t('Designa'), () => { close(); openDesigner(); }, { color: 'green', icon: 'pencil', big: false });
+      button(c, r.x + (r.w >> 1) + 3, by, (r.w >> 1) - 3, 18, t('OK'), close, { big: false });
+    } else button(c, r.x + (r.w >> 1) - 40, by, 80, 18, t('OK'), close, { color: 'green', big: false });
+  }
+
   // ---------- toast ----------
   // lapparna i kö: en i taget, samma text två gånger blir en (rapporten 17 dec, a3)
   function toast(txt, life = 2.6) {
@@ -489,6 +547,7 @@ export function makeGame(G) {
     // månadens försäljning flyger som mynt till kassan, som räknar upp (rapporten 17 dec, a8)
     if (sum.revenue > 0) { st.coins = { t: 0, n: Math.max(5, Math.min(14, Math.round(sum.revenue / 2500))), delta: sum.revenue, got: 0 }; play('coin'); }
     if (sum.month === 11 && (sum.sold > 0 || sum.xmas)) { st.report = sum; st.panel = null; st.mode = null; play('report'); }
+    checkOrder();
     G.dayDone?.({ profit });
     G.persist();
   };
@@ -599,7 +658,8 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
-    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) drawClassicClock(c, R0, S.lastMonth ? 64 : 30);
+    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) { const yc = S.lastMonth ? 64 : 30; drawClassicClock(c, R0, yc); drawOrderCard(c, R0, yc + 24); }
+    if (st.orderT === undefined || (st.orderT -= dt) <= 0) { st.orderT = 1; tickOrder(); }
     if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
     if (st.mode === 'decor') drawDecorBar(c);
@@ -613,6 +673,7 @@ export function makeGame(G) {
     else if (st.report) drawReport(c);
     else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
+    else if (st.orderCard) drawOrderModal(c);
     else if (sim.events?.card) drawCard(c);
     drawTut(c, dt);
   }
