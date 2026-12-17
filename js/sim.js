@@ -329,6 +329,15 @@ export function makeSim(S, hooks = {}) {
       a.done = true; leave(a);
       return;
     }
+    if (v.vk === 'museum') {
+      // två montrar, sedan hem
+      if ((a.seen || 0) >= 2) { a.done = true; leave(a); return; }
+      if (a.spot && !a.path) return;
+      if (goSpot(a, spotsIn(roomsOf(w, 'museum'), 'admire'), 'museum')) return;
+      wander(a, [w.ex, w.ey - 2]);
+      a.patience = (a.patience || 0) + 1; if (a.patience > 3) { a.done = true; leave(a); }
+      return;
+    }
     if (v.vk === 'buyer') {
       if (!a.met) {
         a.met = 1;
@@ -356,6 +365,18 @@ export function makeSim(S, hooks = {}) {
     sound('truck');
   }
   let truckDone = {};
+  // museet (rapporten 17 dec, s6): besökare betalar inträde och tittar på leksakerna i montrarna
+  sim.museumFee = () => Math.round((8 + Math.min(15, S.products.length) * 3) * (1 + (S.year - 1950) * 0.04));
+  function maybeMuseum(per) {
+    if (per.kind === 'home' || per.kind === 'arrive' || S.min > DAY_END - 45 || museumCool > 0) return;
+    const rooms = roomsOf(w, 'museum'); if (!rooms.length || !S.products.length) return;
+    const spots = spotsIn(rooms, 'admire'); if (!spots.length) return;
+    const now = [...sim.agents.values()].filter((a) => a.kind === 'v' && a.ref.vk === 'museum').length;
+    if (now >= Math.min(5, spots.length + 1)) return;
+    museumCool = (24 + rnd() * 16) / (0.7 + S.rep / 100);
+    spawnVisitor('museum', pick(rnd() < 0.35 ? KID_SPRITES : PARENT_SPRITES));
+  }
+  let museumCool = 0;
   function maybeBuyer(per) {
     if (per.kind !== 'work' || buyerToday >= 2 || !S.products.some((p) => p.active)) return;
     if (!roomsOf(w, 'reception').length) return;
@@ -408,6 +429,11 @@ export function makeSim(S, hooks = {}) {
     if (a.goal === 'clean' && a.litter != null) { a.wait = 6; a.cleaning = a.litter; }
     if (a.goal === 'vend') { const inc = 4; S.cash += inc; float(a.x, a.y - 1, '+' + inc + ' kr', '#ffd95c'); a.wait = 2; if (rnd() < 0.4) dropLitter(a.x, a.y + 1); }
     if (a.goal === 'admire') a.wait = 4;
+    if (a.goal === 'museum') {
+      a.wait = 10 + rnd() * 8; a.seen = (a.seen || 0) + 1;
+      if (!a.paid) { a.paid = true; const fee = sim.museumFee(); S.cash += fee; S.monthMuseum = (S.monthMuseum || 0) + fee; S.monthMuseumN = (S.monthMuseumN || 0) + 1; float(a.x, a.y - 1, '+' + fee + ' kr', '#ffd95c'); if (rnd() < 0.3) S.rep = clamp(S.rep + 0.05, 0, 100); }
+      sim.life?.emote(a, pick(['e_heart', 'e_sparkle', 'e_toy']));
+    }
     if (a.goal === 'drink') { a.wait = 4; a.ref.energy = clamp(a.ref.energy + 0.05, 0, 1); }
     if (a.goal === 'toilet') a.wait = 8;
     if (a.goal === 'wander') a.wait = 4 + rnd() * 10;
@@ -459,8 +485,8 @@ export function makeSim(S, hooks = {}) {
       for (const p of S.staff) if (!sim.agents.has('p' + p.id) && rnd() < dm * 0.6 && !p.left) spawnStaff(p, true);
       if (!sim.agents.has('boss') && !boss.left && rnd() < dm * 0.4) spawnBoss(true);
     }
-    kidCool -= dm;
-    maybeKids(per); maybeTruck(per); maybeBuyer(per);
+    kidCool -= dm; museumCool -= dm;
+    maybeKids(per); maybeTruck(per); maybeBuyer(per); maybeMuseum(per);
     if (sim.truck) {
       const tr = sim.truck;
       tr.t += dm;
@@ -878,7 +904,7 @@ export function makeSim(S, hooks = {}) {
   // ---------- dagar (= månader) ----------
   function startDay() {
     S.phase = 'day'; sim.night = 0; S.min = DAY_START; lastPeriod = null; truckDone = {}; buyerToday = 0; kidCool = 10;
-    S.monthMade = 0; S.monthCost = 0;
+    S.monthMade = 0; S.monthCost = 0; S.monthMuseum = 0; S.monthMuseumN = 0;
     const stressed = S.staff.filter((p) => (p.stress || 0) > 0.7).length, hasStaffRoom = roomsOf(w, 'staff').length > 0;
     if (stressed && S.staff.length >= 2) say(hasStaffRoom ? sim.T('{0} i personalen är stressade. Kaffe, snacks, biljard eller tv i personalrummet hjälper.', stressed) : sim.T('Personalen är stressad och muttrar: bygg ett personalrum!'), 'warn');
     for (const p of S.staff) { p.left = false; p.energy = clamp(p.energy + 0.6, 0, 1); p.toilet = rnd() * 0.3; p.stress = clamp((p.stress || 0) * (hasStaffRoom ? 0.55 : 0.85), 0, 1); }
@@ -923,7 +949,7 @@ export function makeSim(S, hooks = {}) {
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas, duel };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0 };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();

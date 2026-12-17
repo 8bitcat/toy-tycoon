@@ -184,6 +184,27 @@ const SCEN = {
     await ev(page, () => { const G = window.__st.G; G.game.st.celebrate = null; G.game.openPanel('toys', 'shop'); });
     await shot(page, 'serie2');
   },
+  async museum(page) {
+    await SCEN.foretag0(page);
+    const r = await ev(page, async () => {
+      const G = window.__st.G, g = G.game, sim = G.sim, S = sim.S, w = sim.w; g.st.orderCard = false;
+      const W0 = await import('./js/world.js');
+      // huset är fullt: marknadsavdelningen får bli museum
+      const old = [...w.rooms.values()].find((q) => q.type === 'marketing'); if (!old) return { fel: 'ingen marknadsavdelning' };
+      const [ox, oy, ow, oh] = [old.x, old.y, old.w, old.h]; W0.demolishRoom(w, old);
+      const room = W0.buildRoom(w, 'museum', ox, oy, Math.min(9, ow), Math.min(7, oh)); if (!room) return { fel: W0.canPlaceRoom(w, 'museum', ox, oy, Math.min(9, ow), Math.min(7, oh)).why, r: [ox, oy, ow, oh] };
+      g.st.mode = null; g.st.ghost = null; sim.afterBuild();
+      let n = 0; for (let y = room.y + 1; y < room.y + room.h - 1 && n < 4; y += 2) for (let x = room.x + 1; x < room.x + room.w - 1 && n < 4; x += 2) if (W0.placeDecor(w, 'display_case', x, y)) n++;
+      sim.afterBuild?.();
+      sim.speed = 1; const step = () => { S.evAt = 0; if (sim.events.card) sim.events.choose(1); sim.paused = false; sim.update(1 / 30); sim.paused = true; };
+      while (S.min < 10 * 60 || S.phase !== 'day') step();
+      const c0 = S.cash; for (let i = 0; i < 900; i++) step();
+      g.cam.z = 2; g.centerOn(room.x + room.w / 2, room.y + room.h / 2); window.__room = room.id;
+      return { cases: n, room: [room.x, room.y, room.w, room.h], visitors: [...sim.agents.values()].filter((a) => a.ref.vk === 'museum').length, fee: sim.museumFee(), museum: S.monthMuseum, n: S.monthMuseumN };
+    });
+    console.log('museum', JSON.stringify(r));
+    await shot(page, 'museum');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

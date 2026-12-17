@@ -147,6 +147,7 @@ function drawObj(ctx, o, t, opt) {
   }
   if (o.key === 'pallet_rack' && !objImg('pallet_rack_1', t)) rackFill(ctx, o, bx, bottom, opt.sim);
   if (o.key === 'packing_line' && opt.sim) packFx(ctx, o, bx, bottom, opt.sim, t);
+  if (o.key === 'display_case' && opt.sim && dir === 'down') caseToy(ctx, o, bx, bottom, opt.sim);
   if (opt.selObj === o.id) { ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, (o.y) * T + 0.5, o.fw * T - 1, o.fh * T - 1); }
 }
 
@@ -216,6 +217,19 @@ function packFx(ctx, o, bx, bottom, sim, t) {
     ctx.fillStyle = '#d9a066'; ctx.fillRect(x, y, 10, 7);
     ctx.fillStyle = '#b87a45'; ctx.fillRect(x + 4, y, 2, 7);
   }
+}
+// montern i museet visar en av dina leksaker (rapporten 17 dec, s6), de mest sålda först
+function caseToy(ctx, o, bx, bottom, sim) {
+  const r = sim.w.rooms.get(o.room);
+  if (!r || r.type !== 'museum') return;
+  const ps = [...sim.S.products].sort((a, b) => (b.sold || 0) - (a.sold || 0));
+  if (!ps.length) return;
+  const cases = r.items.map((id) => sim.w.objs.get(id)).filter((q) => q && q.key === 'display_case').sort((a, b) => a.id - b.id);
+  const p = ps[Math.max(0, cases.indexOf(o)) % ps.length];
+  const cx = bx + ((o.fw * T) >> 1), top = bottom - 42;
+  ctx.fillStyle = '#e8f4ff'; ctx.fillRect(cx - 8, top + 7, 16, 19);
+  drawToy(ctx, p.d, cx, top + 26, 0.25);
+  ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(cx - 7, top + 8, 2, 8);
 }
 // hur fullt lagret är: 0 tomt, 1–3 (bilderna pallet_rack_1…3)
 function rackLevel(sim) {

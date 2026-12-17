@@ -775,7 +775,7 @@ export function makeGame(G) {
   }
   // ---- månadskortet uppe till höger (rapporten 17 dec: «stannar kvar som ett kort … tryck öppnar en rapport») ----
   function drawMonthCard(c, R0) {
-    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep;
+    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep + (m.museum || 0);
     const cw = 140, ch = 32, x = R0 - cw, y = 30;
     if (st.monthFlash > 0) st.monthFlash -= 1 / 60;
     const flash = st.monthFlash > 0 && Math.floor(st.monthFlash * 4) % 2 === 0;
@@ -845,7 +845,7 @@ export function makeGame(G) {
     text(c, t('Leksak'), r.x, y, { color: C.ink2 }); text(c, t('Sålt'), r.x + r.w - 110, y, { align: 'right', color: C.ink2 });
     text(c, t('Intäkt'), r.x + r.w - 50, y, { align: 'right', color: C.ink2 }); text(c, t('Missade'), r.x + r.w, y, { align: 'right', color: C.ink2 });
     y += 9;
-    const rows = (m.top || []).slice(0, Math.max(1, Math.floor((r.h - 78) / 9)));
+    const rows = (m.top || []).slice(0, Math.max(1, Math.floor((r.h - (m.museum > 0 ? 87 : 78)) / 9)));
     if (!rows.length) { text(c, t('Inga leksaker i butikerna än.'), r.x, y, { color: C.ink2 }); y += 9; }
     for (const tp of rows) {
       text(c, fit(tp.name, r.w - 150), r.x, y);
@@ -855,11 +855,12 @@ export function makeGame(G) {
       y += 9;
     }
     c.fillStyle = C.line; c.fillRect(r.x, y, r.w, 1); y += 4;
-    const profit = m.revenue - m.salaries - m.upkeep;
+    const profit = m.revenue - m.salaries - m.upkeep + (m.museum || 0);
     const row = (a, b, col) => { text(c, a, r.x, y, { color: C.ink }); text(c, b, r.x + r.w - 50, y, { align: 'right', color: col }); y += 9; };
     row(t('Försäljning ({0} st)', fmt(m.sold)), '+' + fmt(m.revenue), C.green);
     row(t('Löner ({0} anställda)', m.staff ?? S.staff.length), '-' + fmt(m.salaries), C.red);
     row(t('Drift av rum och maskiner'), '-' + fmt(m.upkeep), C.red);
+    if (m.museum > 0) row(t('Museet ({0} besökare)', fmt(m.museumN || 0)), '+' + fmt(m.museum), C.green);
     text(c, t('Vinst'), r.x, y + 1, { big: true }); text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', r.x + r.w - 50, y + 1, { big: true, align: 'right', color: profit >= 0 ? C.green : C.red }); y += 14;
     if (m.missed > 0) {
       para(c, t('Fabriken hann inte med: {0} leksaker missades. Anställ fler fabriksarbetare eller köp en maskin till.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });

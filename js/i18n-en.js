@@ -1289,4 +1289,6 @@ export const EN = {
   'Tryck för att göra en uppföljare': 'Tap to make a sequel',
   '«{0}» är del {1} i serien «{2}». Samlarna vill ha alla!': '«{0}» is part {1} of the «{2}» series. Collectors want them all!',
   'del {0}': 'part {0}',
+  'Besökare betalar inträde och tittar på dina gamla leksaker. Ställ leksaksmontrar i rummet.': 'Visitors pay admission to see your old toys. Put toy display cases in the room.',
+  'Museet ({0} besökare)': 'Museum ({0} visitors)',
 };

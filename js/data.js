@@ -42,9 +42,10 @@ export const ROOMS = {
   marketing: { name: 'Marknadsavdelning', icon: 'room_marketing', floor: 'carpet_red', wall: 'wall_marketing', min: [4, 4], max: [8, 6], start: [4, 4], base: 3000, staff: 'marketer', desc: 'Marknadsförarna gör reklamen billigare och bättre.' },
   staff: { name: 'Personalrum', icon: 'room_staff', floor: 'staff', wall: 'wall_staff', min: [3, 4], max: [7, 6], start: [4, 4], base: 1500, staff: null, desc: 'Personalen fikar och vilar här. Utan det tröttnar de fort.' },
   toilet: { name: 'Toaletter', icon: 'room_toilet', floor: 'tile_blue', wall: 'wall_toilet', min: [3, 3], max: [6, 5], start: [3, 3], base: 1200, staff: null, desc: 'Måste finnas. Ger trivsel.' },
+  museum: { name: 'Museum', icon: 'museum', floor: 'carpet_red', wall: 'wall_office', min: [4, 4], max: [9, 7], start: [5, 4], base: 3500, staff: null, unique: true, desc: 'Besökare betalar inträde och tittar på dina gamla leksaker. Ställ leksaksmontrar i rummet.' },
   office: { name: 'Chefens kontor', icon: 'room_office', floor: 'carpet_blue', wall: 'wall_office', min: [3, 4], max: [6, 6], start: [4, 4], base: 4000, staff: 'boss', unique: true, desc: 'Ditt eget kontor. Säljtavlan och pokalerna: +rykte varje månad.' },
 };
-export const ROOM_ORDER = ['reception', 'design', 'proto', 'factory', 'warehouse', 'staff', 'toilet', 'lab', 'play', 'marketing', 'office'];
+export const ROOM_ORDER = ['reception', 'design', 'proto', 'factory', 'warehouse', 'staff', 'toilet', 'lab', 'play', 'marketing', 'office', 'museum'];
 
 // ---------- maskiner ----------
 // kind: materialet (toys.js MATERIALS.need) eller 'pack' (alla leksaker packas), 'paint' (+puts), 'robot' (snabb, alla).
