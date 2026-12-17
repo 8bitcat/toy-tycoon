@@ -57,6 +57,13 @@ const SCEN = {
     await ev(page, () => { const g = window.__st.G.game; g.startBuild('toilet'); const gh = g.st.ghost, cam = g.cam; const ux = ((gh.x + gh.w) * 24 - cam.x) * cam.z, uy = ((gh.y + gh.h) * 24 - cam.y) * cam.z; g.pointerDown(ux - 3, uy - 3); g.pointerMove(ux + 30, uy + 26); });
     await shot(page, 'dra');
   },
+  async morgon(page) {
+    await SCEN.foretag0(page);
+    for (const [n, f] of [['morgon1', 14], ['morgon2', 14], ['morgon3', 20]]) {
+      await ev(page, (f0) => { const G = window.__st.G, sim = G.sim, w = sim.w; if (!window.__m0) { window.__m0 = 1; sim.agents.clear(); sim.S.min = 7 * 60 + 40; sim.S.phase = 'day'; } sim.paused = true; for (let i = 0; i < f0; i++) { sim.paused = false; sim.update(1 / 30); } sim.paused = true; G.game.centerOn(w.ex, w.H - 5); }, f);
+      await shot(page, n);
+    }
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

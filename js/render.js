@@ -93,9 +93,18 @@ export function drawWorld(ctx, sim, cam, view, opt = {}) {
     const side = o.key === 'bench' && (o.dir === 'left' || o.dir === 'right');
     list.push({ k: side ? (o.y + 1) * T : (o.y + o.fh) * T + (o.dir === 'up' && o.key === 'bench' ? 1 : 0), o });
   }
+  // figurer som står eller går på samma ruta ritas bredvid varandra i stället för ovanpå
+  const cell = new Map();
+  for (const a of sim.agents.values()) {
+    a.sx = 0;
+    if (a.hide || (!a.path && a.spot)) continue;
+    const k = Math.round(a.x * 2) + ',' + Math.round(a.y * 2);
+    (cell.get(k) || cell.set(k, []).get(k)).push(a);
+  }
+  for (const g of cell.values()) if (g.length > 1) { g.sort((p, q) => (p.id < q.id ? -1 : 1)); g.forEach((a, i) => { a.sx = Math.round((i - (g.length - 1) / 2) * 7); }); }
   for (const a of sim.agents.values()) {
     if (a.x < x0 - 1 || a.x > x1 + 1 || a.y < y0 - 1 || a.y > y1 + 2) continue;
-    list.push({ k: (a.y + 1) * T + 0.5, a });
+    list.push({ k: (a.y + 1) * T + 0.5 + (a.sx || 0) * 0.01, a });
   }
   sim.life?.depth(list);
   list.sort((p, q) => p.k - q.k);
@@ -150,7 +159,7 @@ function drawAgent(ctx, a, sim, opt) {
   const face = a.face || 'down';
   const row = ROW[face];
   const gy = Math.round((a.y + (a.oy || 0)) * T);
-  const x = Math.round((a.x + (a.ox || 0)) * T) + (a.shake || 0);
+  const x = Math.round((a.x + (a.ox || 0)) * T) + (a.shake || 0) + (a.sx || 0);
   let y = gy + T - 36 - Math.round(a.hop || 0);
   if (pose === 'sit' && !moving) y -= 3;
   // barnen i lekrummet hoppar av glädje

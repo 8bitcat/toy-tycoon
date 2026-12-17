@@ -113,18 +113,28 @@ export function makeSim(S, hooks = {}) {
     sim.agents.set(key, a);
     return a;
   }
-  const spawnPoint = () => [w.ex + (rnd() < 0.5 ? 0 : (rnd() < 0.5 ? -1 : 1)), w.H - 1];
+  // Porten: fem rutor bredd i stället för tre, och den som kommer väntar på tur om alla rutor är upptagna
+  // (rapporten 17 dec: «tretton anställda kommer in genom porten på samma ruta, ovanpå varandra»).
+  const GATE = [0, -1, 1, -2, 2];
+  const gateFree = (x, y) => walkableBase(w, x, y) && ![...sim.agents.values()].some((a) => Math.abs(a.x - x) < 0.9 && Math.abs(a.y - y) < 0.9);
+  const spawnPoint = () => [w.ex + pick(GATE.slice(0, 3)), w.H - 1];
+  function freeGate() {
+    const opts = GATE.map((d) => [w.ex + d, w.H - 1]).filter(([x, y]) => gateFree(x, y));
+    return opts.length ? pick(opts) : null;
+  }
   function spawnStaff(p, walking) {
     if (sim.agents.has('p' + p.id)) return;
-    const [x, y] = walking ? spawnPoint() : [w.ex, w.ey];
-    mkAgent('p' + p.id, 'p', p, x, y);
+    const at = walking ? freeGate() : [w.ex, w.ey];
+    if (!at) return;   // porten är full: försök igen om en stund
+    mkAgent('p' + p.id, 'p', p, at[0], at[1]);
   }
   const boss = { id: 0, name: 'Du', sprite: 'boss', role: 'boss', energy: 1, skill: 3, trait: 'glad' };
   sim.boss = boss;
   function spawnBoss(walking) {
     if (sim.agents.has('boss')) return;
-    const [x, y] = walking ? spawnPoint() : [w.ex, w.ey];
-    mkAgent('boss', 'b', boss, x, y);
+    const at = walking ? freeGate() : [w.ex, w.ey];
+    if (!at) return;
+    mkAgent('boss', 'b', boss, at[0], at[1]);
   }
   function releaseSpot(a) { if (a.spot) { if (a.spot.taken === a.id) a.spot.taken = 0; a.spot = null; } }
   function goTo(a, tx, ty, goal) {
@@ -168,7 +178,7 @@ export function makeSim(S, hooks = {}) {
   }
   function leave(a) {
     releaseSpot(a);
-    const [x, y] = a.exit || spawnPoint();
+    const [x, y] = a.exit || pick(GATE.map((d) => [w.ex + d, w.H - 1]).filter(([gx, gy]) => walkableBase(w, gx, gy)));
     if (!goTo(a, x, y, 'home')) sim.agents.delete(a.id);
   }
 
@@ -335,8 +345,23 @@ export function makeSim(S, hooks = {}) {
   let buyerToday = 0;
 
   // ---------- rörelse ----------
+  // Köa: går någon strax framför i samma riktning väntar man på tur (högst 4 spelminuter, så att ingen fastnar).
+  // Möten blockerar aldrig, bara den som går bakom någon.
+  function queued(a) {
+    const [tx, ty] = a.path[0], ux = Math.sign(tx - a.x), uy = Math.sign(ty - a.y);
+    if (!ux && !uy) return false;
+    for (const b of sim.agents.values()) {
+      if (b === a || !b.path || !b.path.length) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, along = dx * ux + dy * uy, side = Math.abs(dx * uy - dy * ux);
+      if (along <= 0.05 || along > 0.7 || side > 0.45) continue;
+      const [bx, by] = b.path[0];
+      if (Math.sign(bx - b.x) * ux + Math.sign(by - b.y) * uy >= 0) return true;   // samma håll eller från sidan, inte mot mig
+    }
+    return false;
+  }
   function moveAgent(a, dm) {
     if (!a.path || !a.path.length) return true;
+    if (queued(a)) { a.qw = (a.qw || 0) + dm; if (a.qw < 4) return false; } else a.qw = 0;
     let budget = WALK * dm * (a.kind === 'p' ? 1 + fx(a.ref, 'speed') * 0.5 : 1) * (a.run ? 1.5 : 1) * (outside(a.x, a.y) ? 1.4 : 1);
     while (budget > 0 && a.path.length) {
       const [tx, ty] = a.path[0];

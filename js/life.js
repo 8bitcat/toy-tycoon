@@ -45,7 +45,7 @@ export function makeLife(sim) {
   function say(a, s, gold = false, life = 2.2) { if (a && s) a.bub = { s: sim.T(s), life, max: life, gold }; }
   function floatIcon(x, y, im, { up = 10, life = 1, name = null } = {}) { L.floats.push({ x, y, im, name, up, life, max: life }); }
   // huvudets mitt i pixlar (figurerna är 24 × 36)
-  function head(a) { return [Math.round((a.x + (a.ox || 0)) * T) + 12, Math.round((a.y + (a.oy || 0)) * T) + T - 36 - Math.round(a.hop || 0) + 2]; }
+  function head(a) { return [Math.round((a.x + (a.ox || 0)) * T) + 12 + (a.sx || 0), Math.round((a.y + (a.oy || 0)) * T) + T - 36 - Math.round(a.hop || 0) + 2]; }
 
   const roomHasStaff = () => [...sim.w.rooms.values()].some((r) => r.type === 'staff');
   let tick = 0;
