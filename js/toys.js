@@ -266,13 +266,13 @@ export const COLORS = [   // [ljus, mellan, mörk]
 export const SKINS = [
   { id: 's1', c: ['#ffe8d0', '#f6c9a3', '#e0a47c'] }, { id: 's2', c: ['#f6c9a3', '#e0a47c', '#b8774f'] },
   { id: 's3', c: ['#e0a47c', '#b8774f', '#8a5236'] }, { id: 's4', c: ['#b8774f', '#8a5236', '#5c3524'] },
-  { id: 's5', c: ['#8a5236', '#5c3524', '#3d2418'] }, { id: 's6', y: 1950, c: ['#d8f8d0', '#a8e0a0', '#6cb070'] },   // grön (rymd/groda)
+  { id: 's5', c: ['#8a5236', '#5c3524', '#3d2418'] }, { id: 's6', name: 'Grön', y: 1950, c: ['#d8f8d0', '#a8e0a0', '#6cb070'] },   // grön (rymd/groda)
 ];
 export const HAIRC = [
-  { id: 'blond', c: ['#fff0a0', '#e8d07a', '#c0a050'] }, { id: 'brown', c: ['#b87a45', '#9a5c2e', '#5a3a24'] },
-  { id: 'black', c: ['#5a4a5a', '#2e2224', '#1a1214'] }, { id: 'red', c: ['#ee7b3a', '#b8432f', '#7a2a1e'] },
-  { id: 'grey', c: ['#e6e0d4', '#c4bdb0', '#948c80'] }, { id: 'pink', y: 1965, c: ['#fbd9e8', '#f29bb5', '#c76a8a'] },
-  { id: 'blue', y: 1975, c: ['#a6d8f0', '#5fa8e0', '#3b6fc2'] }, { id: 'purple', y: 1985, c: ['#d8b0e8', '#a874c8', '#6e4a96'] },
+  { id: 'blond', name: 'Blond', c: ['#fff0a0', '#e8d07a', '#c0a050'] }, { id: 'brown', name: 'Brun', c: ['#b87a45', '#9a5c2e', '#5a3a24'] },
+  { id: 'black', name: 'Svart', c: ['#5a4a5a', '#2e2224', '#1a1214'] }, { id: 'red', name: 'Röd', c: ['#ee7b3a', '#b8432f', '#7a2a1e'] },
+  { id: 'grey', name: 'Grå', c: ['#e6e0d4', '#c4bdb0', '#948c80'] }, { id: 'pink', name: 'Rosa', y: 1965, c: ['#fbd9e8', '#f29bb5', '#c76a8a'] },
+  { id: 'blue', name: 'Blå', y: 1975, c: ['#a6d8f0', '#5fa8e0', '#3b6fc2'] }, { id: 'purple', name: 'Lila', y: 1985, c: ['#d8b0e8', '#a874c8', '#6e4a96'] },
 ];
 export const PATTERNS = [
   P('pat_none', 'Inget mönster', 1900, 0, 0, [1, 1, 1, 1]),
@@ -550,7 +550,11 @@ export function nodes() {
   for (const m of MIXES) out.push({ id: m.id, kind: 'mix', name: m.name, y: m.y, fp: m.fp, desc: m.desc || 'Ett nytt delbyte i designern.' });
   for (const c of CLASSICS) out.push({ id: 'classic-' + c.id, kind: 'classic', classic: c.id, name: 'Ritning: ' + c.name, y: c.y, fp: c.fp, desc: c.hint });
   for (const tc of TECH) if (tc.fp) out.push({ ...tc });
-  for (const col of [...COLORS, ...HAIRC, ...SKINS]) if (col.y) out.push({ id: 'color-' + col.id, kind: 'color', name: 'Färg: ' + (col.name || col.id), y: col.y, fp: 120, desc: 'En ny färg i designern.' });
+  // namnen är hela nycklar för engelskan (rapporten 17 dec: «Färg: Blue» – hårfärgerna saknade namn)
+  const colNode = (col, pre) => ({ id: 'color-' + col.id, kind: 'color', name: pre + (col.name || col.id), y: col.y, fp: 120, desc: 'En ny färg i designern.' });
+  for (const col of COLORS) if (col.y) out.push(colNode(col, 'Färg: '));
+  for (const col of HAIRC) if (col.y) out.push(colNode(col, 'Hårfärg: '));
+  for (const col of SKINS) if (col.y) out.push(colNode(col, 'Hudfärg: '));
   NODES = out.sort((a, b) => a.y - b.y || a.fp - b.fp);
   return NODES;
 }
