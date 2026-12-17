@@ -205,6 +205,13 @@ const SCEN = {
     console.log('museum', JSON.stringify(r));
     await shot(page, 'museum');
   },
+  async dela(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const G = window.__st.G; G.game.st.orderCard = false; G.game.st.toast = null; G.game.celebrate(G.sim.S.products[0]); });
+    await page.waitForTimeout(3200); await shot(page, 'dela1');
+    const url = await ev(page, () => { const G = window.__st.G; return G.game.shareCard(G.sim.S.products[0]).toDataURL('image/png'); });
+    fs.writeFileSync(`${OUT}/dela-kort.png`, Buffer.from(url.split(',')[1], 'base64')); console.log('📸', `${OUT}/dela-kort.png`);
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

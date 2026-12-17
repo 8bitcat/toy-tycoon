@@ -10,6 +10,7 @@ import { ui, text, tw, para, wrap, fit, button, iconButton, labelIconButton, pap
 import { t } from './i18n.js';
 import { play, music } from './sound.js';
 import { owns } from './kop.js';
+import { APP_STORE_ID } from './config.js';
 import { objImg, charImg } from './assets.js';
 import { drawToy, drawPack } from './toyart.js';
 import { makeDesigner } from './designer.js';
@@ -1353,6 +1354,37 @@ export function makeGame(G) {
     try { play('fanfare'); } catch { /* inget ljud */ }
   }
   game.celebrate = (p) => celebrate(p);
+  // ---- dela din leksak (rapporten 17 dec, s7): ett kort med leksaken i förpackningen och App Store-länken ----
+  function shareCard(prod) {
+    const S0 = 4, cw = 200, ch = 150, cv = document.createElement('canvas');
+    cv.width = cw * S0; cv.height = ch * S0;
+    const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(S0, S0);
+    g.fillStyle = '#2b1d2e'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#f4ecd8'; g.fillRect(2, 2, cw - 4, ch - 4);
+    g.fillStyle = '#e6d6b4'; for (let y = 6; y < ch - 4; y += 6) g.fillRect(4, y, cw - 8, 1);
+    text(g, 'TOY TYCOON', cw >> 1, 7, { big: true, align: 'center', color: '#a8323a' });
+    g.fillStyle = 'rgba(255,233,160,0.6)'; g.beginPath(); g.arc(60, 82, 40, 0, Math.PI * 2); g.fill();
+    drawToy(g, prod.d, 60, 118, 1);
+    drawPack(g, prod.d, 112, 34, 72, 84);
+    text(g, fit(prod.name, cw - 12, true), cw >> 1, 124, { big: true, align: 'center', color: C.ink });
+    text(g, t('Lanserad {0} · {1}/10', `${sim.monthName(prod.month)} ${prod.year}`, prod.score.toFixed(1)), cw >> 1, 136, { align: 'center', color: C.ink2 });
+    return cv;
+  }
+  async function shareToy(prod) {
+    const url = `https://apps.apple.com/app/id${APP_STORE_ID}`;
+    const msg = t('Jag har gjort «{0}» i Toy Tycoon!', prod.name);
+    try {
+      const blob = await new Promise((res) => shareCard(prod).toBlob(res, 'image/png'));
+      const file = blob && new File([blob], 'toy-tycoon.png', { type: 'image/png' });
+      if (file && navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], text: msg + ' ' + url, title: 'Toy Tycoon' });
+        G.st8('dela_leksak'); return;
+      }
+    } catch (e) { if (/abort|cancel/i.test(String(e?.name || e?.message || e))) return; }
+    const res = await window.flerspel8?.dela({ id: APP_STORE_ID, titel: 'Toy Tycoon', text: msg });
+    if (res === 'delad') G.st8('dela_leksak');
+    else if (res === 'kopierad') { G.st8('dela_leksak'); toast(t('Länken till App Store är kopierad')); }
+  }
+  game.shareCard = shareCard;
   function drawCelebrate(c, dt) {
     const E = st.celebrate, W = ui.W, H = ui.H;
     E.t += dt;
@@ -1397,7 +1429,11 @@ export function makeGame(G) {
         text(c, t(o.shop), r.x, r.y + 4 + i * 12, { color: C.ink });
         text(c, t('{0} st', fmt(o.n)), r.x + r.w, r.y + 4 + i * 12, { align: 'right', color: C.green });
       });
-      if (done) button(c, r.x + (r.w >> 1) - 40, r.y + r.h - 20, 80, 18, t('Härligt!'), close, { color: 'green', big: false });
+      if (done) {
+        const bw2 = (r.w >> 1) - 3;
+        button(c, r.x, r.y + r.h - 20, bw2, 18, t('Dela'), () => shareToy(E.prod), { color: 'blue', big: false, icon: 'megaphone' });
+        button(c, r.x + bw2 + 6, r.y + r.h - 20, bw2, 18, t('Härligt!'), close, { color: 'green', big: false });
+      }
     }
   }
 

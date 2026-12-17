@@ -1291,4 +1291,7 @@ export const EN = {
   'del {0}': 'part {0}',
   'Besökare betalar inträde och tittar på dina gamla leksaker. Ställ leksaksmontrar i rummet.': 'Visitors pay admission to see your old toys. Put toy display cases in the room.',
   'Museet ({0} besökare)': 'Museum ({0} visitors)',
+  'Jag har gjort «{0}» i Toy Tycoon!': 'I made «{0}» in Toy Tycoon!',
+  'Lanserad {0} · {1}/10': 'Launched {0} · {1}/10',
+  'Toy Tycoon': 'Toy Tycoon',
 };
