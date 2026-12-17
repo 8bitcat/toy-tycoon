@@ -1159,7 +1159,7 @@ export const EN = {
   'Intäkt': 'Revenue',
   'Leksak': 'Toy',
   'Löner ({0} anställda)': 'Wages ({0} staff)',
-  'Löner -{0} kr · drift -{1} kr': 'Wages -{0} kr · upkeep -{1} kr',
+  'Löner -{0} kr · drift -{1} kr': 'Wages -{0} · upkeep -{1} kr',
   'Missade': 'Missed',
   'Månadsrapport {0}': 'Monthly report {0}',
   'Sålt': 'Sold',
