@@ -11,6 +11,8 @@ import { t } from './i18n.js';
 import { play, music } from './sound.js';
 import { owns } from './kop.js';
 import { APP_STORE_ID } from './config.js';
+import { maybeOffer, offerActive, offerLeft, fmtLeft, OFFER_BONUS } from './offer.js';
+import { priceText } from './shop.js';
 import { objImg, charImg } from './assets.js';
 import { drawToy, drawPack } from './toyart.js';
 import { makeDesigner } from './designer.js';
@@ -32,7 +34,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel && !st.offer;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -550,6 +552,26 @@ export function makeGame(G) {
     button(c, r.x + (r.w >> 1) - 45, by, 90, 18, R.win ? t('Härligt!') : t('OK'), close, { color: 'green', big: false });
   }
 
+  // ---------- startpaketet som erbjudande (rapporten 17 dec, p4) ----------
+  function drawOffer(c) {
+    const W = ui.W, H = ui.H, close = () => { st.offer = false; };
+    if (!offerActive()) { close(); return; }
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 20, 270), ph = 120, px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
+    const r = paperPanel(c, px, py, pw, ph, t('Erbjudande i {0} timmar', 72), close);
+    c.fillStyle = '#ffe9a0'; c.fillRect(r.x, r.y, 40, 40);
+    icon(c, 'teddy', r.x + 12, r.y + 4); icon(c, 'coin', r.x + 12, r.y + 21);
+    let y = r.y + 1;
+    text(c, t('Startpaketet'), r.x + 46, y, { big: true }); y += 11;
+    y += para(c, t('15 000 kr i kassan och statyn Guldnallen (+trivsel, +rykte).'), r.x + 46, y, r.w - 46, { color: C.ink2 }) + 2;
+    text(c, fit(t('Köp nu: +{0} kr extra.', fmt(OFFER_BONUS)), r.w - 46), r.x + 46, y, { color: C.green }); y += 9;
+    text(c, t('Erbjudandet slutar om {0}', fmtLeft(offerLeft())), r.x, r.y + 48, { big: true, color: C.red });
+    const by = r.y + r.h - 20;
+    button(c, r.x, by, (r.w >> 1) - 3, 18, t('Inte nu'), close, { big: false });
+    button(c, r.x + (r.w >> 1) + 3, by, (r.w >> 1) - 3, 18, t('Till butiken') + ' · ' + priceText('starter'), () => { close(); G.openShop('starter', 'erbjudande'); }, { color: 'green', big: false });
+  }
+
   // ---------- dagens beställning (rapporten 17 dec, s2) ----------
   const nowM = () => S.year * 12 + S.month;
   function tickOrder() {
@@ -674,7 +696,7 @@ export function makeGame(G) {
     // fyra knappar med text under (rapporten 17 dec); Butiken grön så att den skiljer sig från menyn
     const hb = 26, hh = 25;
     labelIconButton(c, R0 - hb, 2, hb, hh, 'gear', t('Meny'), () => G.openPause());
-    labelIconButton(c, R0 - 2 * hb - 2, 2, hb, hh, 'bag', t('Butik'), () => G.openShop(null, 'hud'), { color: 'green' });
+    labelIconButton(c, R0 - 2 * hb - 2, 2, hb, hh, 'bag', t('Butik'), () => G.openShop(offerActive() ? 'starter' : null, 'hud'), { color: 'green', dot: offerActive() });
     labelIconButton(c, R0 - 3 * hb - 6, 2, hb, hh, sim.paused ? 'play' : 'pause', sim.paused ? t('Spela') : t('Paus'), () => { sim.paused = !sim.paused; });
     labelIconButton(c, R0 - 4 * hb - 8, 2, hb, hh, 'fast', sim.speed + 'x', () => { sim.speed = sim.speed >= 3 ? 1 : sim.speed + 1; sim.paused = false; });
     guide.mark('hud:shop', R0 - 2 * hb - 2, 2, hb, hh);
@@ -746,7 +768,7 @@ export function makeGame(G) {
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) { const yc = S.lastMonth ? 64 : 30; drawClassicClock(c, R0, yc); drawOrderCard(c, R0, yc + 24); }
-    if (st.orderT === undefined || (st.orderT -= dt) <= 0) { st.orderT = 1; tickOrder(); }
+    if (st.orderT === undefined || (st.orderT -= dt) <= 0) { st.orderT = 1; tickOrder(); if (tut.done && G.gameCalm() && !G.menus?.open && maybeOffer(S)) { st.offer = true; play('open'); G.st8('erbjudande_visat'); } }
     if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
     if (st.mode === 'decor') drawDecorBar(c);
@@ -761,6 +783,7 @@ export function makeGame(G) {
     else if (st.report) drawReport(c);
     else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
+    else if (st.offer) drawOffer(c);
     else if (st.fair) drawFair(c);
     else if (st.orderCard) drawOrderModal(c);
     else if (sim.events?.card) drawCard(c);

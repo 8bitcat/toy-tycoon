@@ -240,6 +240,17 @@ const SCEN = {
     await ev(page, () => { window.__st.G.openShop('kassa1', 'pengar'); });
     await shot(page, 'pengar2');
   },
+  async erbjudande(page) {
+    await SCEN.foretag0(page);
+    await ev(page, async () => { const G = window.__st.G; G.game.st.orderCard = false; G.game.st.toast = null; G.game.st.toastQ = []; const m = await import('./js/offer.js'); m._offer.n = 3; m._offer.at = 0; });
+    await page.waitForTimeout(1600);
+    console.log('erbjudande', JSON.stringify(await ev(page, () => ({ offer: window.__st.G.game.st.offer }))));
+    await shot(page, 'erbjudande1');
+    await ev(page, () => { const G = window.__st.G; G.game.st.offer = false; });
+    await shot(page, 'erbjudande2');
+    await ev(page, () => { window.__st.G.openShop('starter', 'erbjudande'); });
+    await shot(page, 'erbjudande3');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

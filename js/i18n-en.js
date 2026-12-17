@@ -1299,4 +1299,10 @@ export const EN = {
   '{0} går en kurs i två dagar och kommer tillbaka med en stjärna till.': '{0} takes a two-day course and comes back with one more star.',
   '{0} är tillbaka från kursen: nu {1} stjärnor.': '{0} is back from the course: now {1} stars.',
   'Kurs {0} kr': 'Course {0} kr',
+  '+{0} kr extra · {1}': '+{0} kr extra · {1}',
+  '15 000 kr i kassan och statyn Guldnallen (+trivsel, +rykte).': '15,000 kr cash and the Golden Teddy statue (+comfort, +reputation).',
+  'Erbjudande i {0} timmar': '{0}-hour offer',
+  'Erbjudandet slutar om {0}': 'Offer ends in {0}',
+  'Köp nu: +{0} kr extra.': 'Buy now: +{0} kr extra.',
+  'Till butiken': 'To the shop',
 };

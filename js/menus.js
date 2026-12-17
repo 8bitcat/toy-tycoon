@@ -9,6 +9,7 @@ import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
 import { PRODUCTS, ORDER, owns, kop } from './kop.js';
 import { buy, restore, priceText, canBuy } from './shop.js';
 import { APP_STORE_ID, VERSION } from './config.js';
+import { offerActive, offerLeft, fmtLeft, OFFER_BONUS } from './offer.js';
 import { uiImg } from './assets.js';
 import { drawWorld } from './render.js';
 import { appinfo, vidAppinfo } from './appupdate.js';
@@ -172,9 +173,10 @@ export function makeMenus(G) {
       if (k === 'allt' || hl) { c.fillStyle = hl ? '#fff3a8' : '#ffe9a0'; c.fillRect(r.x - 2, y, r.w + 4, rowH - 2); }
       icon(c, p.icon, r.x, y + 6);
       text(c, t(p.name), r.x + 18, y + 3, { big: true });
-      if (BADGE[k]) {
-        const bs = t(BADGE[k]).toUpperCase(), bx = r.x + 22 + tw(t(p.name), true), bw = tw(bs) + 6;
-        c.fillStyle = C.ink; c.fillRect(bx - 1, y + 2, bw + 2, 10); c.fillStyle = k === 'allt' ? C.red : C.green; c.fillRect(bx, y + 3, bw, 8);
+      const offer = (k === 'starter' || k === 'allt') && offerActive() && !owns(k);
+      if (offer || BADGE[k]) {
+        const bs = (offer ? t('+{0} kr extra · {1}', fmt(OFFER_BONUS), fmtLeft(offerLeft())) : t(BADGE[k])).toUpperCase(), bx = r.x + 22 + tw(t(p.name), true), bw = tw(bs) + 6;
+        c.fillStyle = C.ink; c.fillRect(bx - 1, y + 2, bw + 2, 10); c.fillStyle = offer ? '#c0208a' : k === 'allt' ? C.red : C.green; c.fillRect(bx, y + 3, bw, 8);
         text(c, bs, bx + 3, y + 5, { color: C.white });
       }
       wrap(t(p.desc), r.w - 100).slice(0, 2).forEach((l, j) => text(c, l, r.x + 18, y + 13 + j * 7, { color: C.ink2 }));

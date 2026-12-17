@@ -39,10 +39,14 @@ export function grantProduct(k) {
   const p = PRODUCTS[k];
   if (!p) return false;
   if (p.once && kop.own[k]) return false;
+  // erbjudandet (offer.js): startpaketet eller Allt inom 72 timmar ger 5 000 kr extra, samma pris
+  let bonus = 0;
+  try { const o = JSON.parse(localStorage.getItem('toytycoon.offer') || '{}'); if ((k === 'starter' || k === 'allt') && !kop.own.starter && !kop.own.allt && o.until > Date.now()) bonus = 5000; } catch { /* ingen lagring */ }
   if (p.once) kop.own[k] = true;
-  if (p.cash) {
+  const cash = (p.cash || 0) + bonus;
+  if (cash) {
     const s = getSave();
-    if (s) { s.cash += p.cash; saveNow(); } else kop.cash += p.cash;
+    if (s) { s.cash += cash; saveNow(); } else kop.cash += cash;
   }
   persistKop();
   return true;
