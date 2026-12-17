@@ -1192,4 +1192,6 @@ export const EN = {
   'Lastningen hinner inte: {0} missade. Bygg ett lager': 'Loading can\'t keep up: {0} missed. Build a warehouse',
   'Lastningen hinner inte: {0} missade. Anställ en lagerarbetare': 'Loading can\'t keep up: {0} missed. Hire a stock worker',
   'Fabriken hinner inte: {0} missade': 'The factory can\'t keep up: {0} missed',
+  'Bästa köp': 'Best value',
+  'Populärast': 'Most popular',
 };

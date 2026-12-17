@@ -1,6 +1,6 @@
 // Startskärmen, tomtkartan (progressionen) och rutorna ovanpå: paus, inställningar, dagens belöning, butiken,
 // «Fler spel från 8bitcat», spelets egen notisfråga och belöningsrutan. Allt i leksakslådans formspråk.
-import { ui, text, tw, para, fit, button, iconButton, paperPanel, chalkPanel, notePanel, stars, icon, fmt, C, nine, box } from './ui.js';
+import { ui, text, tw, para, fit, wrap, button, iconButton, paperPanel, chalkPanel, notePanel, stars, icon, fmt, C, nine, box } from './ui.js';
 import { t, LANG, setLang } from './i18n.js';
 import { play, music, isMuted, setMuted, isMusicOff, setMusicOff } from './sound.js';
 import { LEVELS, GOAL_TEXT, MONTHS } from './data.js';
@@ -153,21 +153,31 @@ export function makeMenus(G) {
       }, { color: 'green', icon: 'gift', sound: false });
     } else text(c, t('Kom tillbaka i morgon för nästa kort!'), r.x + (r.w >> 1), r.y + r.h - 14, { big: true, align: 'center', color: C.ink2 });
   }
+  // Butiken (rapporten 17 dec): märken på Allt och Startpaketet, hela texterna på två rader och «Återställ köp»
+  // sist i listan i stället för i rubrikraden där den såg ut som en flik.
+  const BADGE = { allt: 'Bästa köp', starter: 'Populärast' };
   function drawShop(c) {
-    const r = panel(330, 210, t('Leksaksbutiken'));
-    const rowH = 26;
+    const r = panel(330, 214, t('Leksaksbutiken'));
+    const rowH = 30;
     const keys = ORDER;
-    const s = ui.scroll('m:shop', r.x, r.y, r.w, r.h - 14, keys.length * rowH); ui.liveScroll('m:shop');
-    ui.clip(c, r.x - 2, r.y, r.w + 4, r.h - 14);
+    const contentH = keys.length * rowH + 34;
+    const s = ui.scroll('m:shop', r.x, r.y, r.w, r.h, contentH); ui.liveScroll('m:shop');
+    ui.clip(c, r.x - 2, r.y, r.w + 4, r.h);
     keys.forEach((k, i) => {
       const p = PRODUCTS[k], y = r.y + i * rowH - s.y;
+      if (y > r.y + r.h || y + rowH < r.y) return;
       const hl = M.data === k;
       if (k === 'allt' || hl) { c.fillStyle = hl ? '#fff3a8' : '#ffe9a0'; c.fillRect(r.x - 2, y, r.w + 4, rowH - 2); }
-      icon(c, p.icon, r.x, y + 4);
-      text(c, t(p.name), r.x + 18, y + 4, { big: true });
-      text(c, fit(t(p.desc), r.w - 100), r.x + 18, y + 14, { color: C.ink2 });
+      icon(c, p.icon, r.x, y + 6);
+      text(c, t(p.name), r.x + 18, y + 3, { big: true });
+      if (BADGE[k]) {
+        const bs = t(BADGE[k]).toUpperCase(), bx = r.x + 22 + tw(t(p.name), true), bw = tw(bs) + 6;
+        c.fillStyle = C.ink; c.fillRect(bx - 1, y + 2, bw + 2, 10); c.fillStyle = k === 'allt' ? C.red : C.green; c.fillRect(bx, y + 3, bw, 8);
+        text(c, bs, bx + 3, y + 5, { color: C.white });
+      }
+      wrap(t(p.desc), r.w - 100).slice(0, 2).forEach((l, j) => text(c, l, r.x + 18, y + 13 + j * 7, { color: C.ink2 }));
       const own = p.once && owns(k);
-      button(c, r.x + r.w - 74, y + 3, 72, 19, own ? '✓ ' + t('Upplåst') : priceText(k), async () => {
+      button(c, r.x + r.w - 74, y + 5, 72, 19, own ? '✓ ' + t('Upplåst') : priceText(k), async () => {
         if (own) return;
         const res = await buy(k);
         if (res === 'ok') { play('buy'); G.persist(); M.show('reward', { title: t('Tack för köpet!'), lines: [t(p.name), t(p.desc)], icon: p.icon }); }
@@ -175,9 +185,11 @@ export function makeMenus(G) {
         else if (res === 'error') G.toast(t('Köpet gick inte igenom'));
       }, { color: own ? 'yellow' : 'green', disabled: own, big: false, sound: false });
     });
+    const yb = r.y + keys.length * rowH - s.y + 2;
+    text(c, t('Engångsköp – inga prenumerationer. Köpen följer ditt Apple-konto.'), r.x + (r.w >> 1), yb, { align: 'center', color: C.ink2 });
+    button(c, r.x + (r.w >> 1) - 50, yb + 10, 100, 16, t('Återställ köp'), async () => { const n = await restore(); G.toast(n === 'web' ? t('Köpen finns i appen') : n === 'error' ? t('Gick inte just nu') : t('Återställt: {0}', n)); }, { color: 'blue', big: false });
     ui.unclip(c);
-    text(c, t('Engångsköp – inga prenumerationer. Köpen följer ditt Apple-konto.'), r.x + (r.w >> 1), r.y + r.h - 8, { align: 'center', color: C.ink2 });
-    button(c, r.x, r.y - 20, 80, 14, t('Återställ köp'), async () => { const n = await restore(); G.toast(n === 'web' ? t('Köpen finns i appen') : n === 'error' ? t('Gick inte just nu') : t('Återställt: {0}', n)); }, { color: 'blue', big: false });
+    if (s.max > 0) { const sh = Math.max(10, r.h * r.h / contentH); c.fillStyle = C.grey; c.fillRect(r.x + r.w + 3, r.y + (r.h - sh) * (s.y / s.max), 2, sh); }
   }
   function drawMore(c) {
     const r = panel(320, 210, t('Fler spel från 8bitcat'));
