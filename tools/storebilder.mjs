@@ -42,13 +42,12 @@ try {
       const shot = async (namn) => { n++; await wait(700); await page.screenshot({ path: path.join(ut, `${enhet}-${n}.png`) }); console.log('  ✓', `${enhet}-${n}`, namn); };
       const ev = (f, a) => page.evaluate(f, a);
 
-      // 1. kontoret i full gång
-      await ev(() => { const G = window.__st.G, g = G.game; g.st.panel = null; g.cam.z = 1; g.centerOn(G.sim.w.bx + 11, G.sim.w.by + 3.5); g.st.ticker.length = 0; g.st.toast = null; });
-      await wait(2500);
-      await shot('kontoret');
-      // 2. designern: äventyrsfigur med dockhuvud (delbytet är framforskat)
+      // 1. designern först (rapporten 17 dec, p2): äventyrsfigur med dockhuvud (delbytet är framforskat)
+      // utan låsta köp i bilden (Retropaketet räknas som köpt i bildernas spel)
+      await ev(async () => { const k = await import('./js/kop.js'); k.kop.own.retro = true; });
       await ev((l) => {
         const G = window.__st.G, g = G.game;
+        g.st.intro = null; g.st.orderCard = false; g.st.offer = false; g.st.toast = null; g.st.toastQ = [];
         g.openDesigner();
         const dz = g.st.designer;
         dz.start('figure', null, l === 'en' ? 'Comet Queen' : 'Kometdrottningen');
@@ -56,8 +55,12 @@ try {
         dz.ds.step = 1;
       }, lang);
       await shot('designern');
+      // 2. kontoret i full gång
+      await ev(() => { const G = window.__st.G, g = G.game; g.st.designer = null; G.sim.paused = false; g.st.intro = null; g.st.report = null; g.st.star = null; g.st.panel = null; g.st.orderCard = false; g.st.offer = false; g.st.toastQ = []; g.cam.z = 1; g.centerOn(G.sim.w.bx + 11, G.sim.w.by + 3.5); g.st.ticker.length = 0; g.st.toast = null; });
+      await wait(2500);
+      await shot('kontoret');
       // 3. leksakerna i butikerna
-      await ev(() => { const g = window.__st.G.game; g.st.designer = null; g.openPanel('toys', 'shop'); });
+      await ev(() => { const g = window.__st.G.game; g.openPanel('toys', 'shop'); });
       await shot('leksakerna');
       // 4. forskningen: klassikernas ritningar
       await ev(() => { const g = window.__st.G.game; g.openPanel('research'); });

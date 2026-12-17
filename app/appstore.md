@@ -10,12 +10,12 @@ Toy Tycoon
 
 **Subtitle**
 ```
-Leksaker från 1950 till i dag
+Leksaksfabrik och affärsspel
 ```
 
 **Promotional Text**
 ```
-Året är 1950. Bygg ditt leksaksföretag rum för rum, forska fram nya delar i labbet och rita leksakerna del för del. Träffa tidsandan så blir din leksak årets julklapp!
+Nytt: leksaksmässor, dagens order, julens tv-duell, uppföljare och ditt eget leksaksmuseum. Bygg en leksaksfabrik från 1950 och uppfinn årets julklapp!
 ```
 
 **Description**
@@ -34,6 +34,9 @@ Varje del, material och funktion har ett uppfinningsår, och barnen förväntar 
 FORSKA, TESTA OCH SÄLJ
 Labbet låser upp delar, maskiner och delbyten. Prototypverkstaden och lekrummet putsar leksaken före lanseringen. Försäljningen rullar in varje månad, och december är julhandeln – blir din leksak årets julklapp?
 
+MER ATT GÖRA
+Dagens order från leksaksbutikerna, leksaksmässan varje februari mot konkurrenterna, julens tv-duell om årets julklapp, uppföljare för dina fans, kurser för personalen, en tidsklocka för nästa klassiker och ditt eget leksaksmuseum. Dela dina bästa leksaker med kompisar.
+
 VARJE DAG
 Hämta dagens gåva, håll sviten vid liv och få en påminnelse när fabriken väntar (bara om du vill).
 
@@ -44,5 +47,17 @@ Gjort av 8bitcat.
 
 **Keywords**
 ```
-leksaker,leksak,fabrik,företag,uppfinnare,designer,management,simulator,affär,pixel,retro,bygga,labb
+leksaker,leksaksfabrik,företag,uppfinnare,designer,simulator,retro,pixel,bygga,labb,jul,toy maker
+```
+
+**What's New**
+```
+Stor uppdatering:
+• Dagens order från leksaksbutikerna och leksaksmässan varje februari
+• Julens tv-duell – vem gör årets julklapp?
+• Uppföljare: låt fansen köpa del 2 av en succé
+• Leksaksmuseum, kurser för personalen och en tidsklocka för nästa klassiker
+• Dela din leksak med kompisar
+• Livligare fabrik: packlinje, testbarn med föräldrar, mynt till kassan
+• Nytt frivilligt Retropaket: guldlack, glitter och tre ikoniska delar i designern
 ```

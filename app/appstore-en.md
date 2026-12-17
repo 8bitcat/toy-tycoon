@@ -10,12 +10,12 @@ Toy Tycoon
 
 **Subtitle**
 ```
-Invent toys from 1950 to today
+Toy factory & business sim
 ```
 
 **Promotional Text**
 ```
-It's 1950. Build your toy company room by room, research new parts and design toys piece by piece. Hit the spirit of the year and your toy becomes the Christmas hit!
+New: toy fairs, daily orders, a Christmas TV showdown, sequels and your own toy museum. Build a toy factory from 1950 and invent the hit of the year!
 ```
 
 **Description**
@@ -34,6 +34,9 @@ Every part, material and feature has a year of invention. Kids expect this year'
 RESEARCH, TEST AND SELL
 The lab unlocks parts, machines and part swaps. The prototype workshop and the playroom polish your toy before launch. Sales roll in every month, and December is the Christmas rush – will your toy be the Christmas hit of the year?
 
+MORE TO DO
+Daily orders from toy stores, a toy fair every February against the rivals, the Christmas TV showdown for the toy of the year, sequels for your fans, staff courses, a time-travel clock for the next classic and your own toy museum. Share your best toys with friends.
+
 EVERY DAY
 Collect a daily reward, keep your streak going and get a reminder when the factory is waiting (only if you want one).
 
@@ -44,7 +47,19 @@ Made by 8bitcat.
 
 **Keywords**
 ```
-toy,toys,factory,company,inventor,designer,management,simulator,business,pixel,retro,builder,lab
+maker,toymaker,simulator,company,inventor,designer,management,retro,pixel,builder,lab,christmas,doll
+```
+
+**What's New**
+```
+Big update:
+• Daily orders from toy stores and a toy fair every February
+• The Christmas TV showdown – who makes the toy of the year?
+• Sequels: let fans buy part 2 of a hit
+• Toy museum, staff courses and a time-travel clock for the next classic
+• Share your toy with friends
+• Livelier factory: packing line, test kids with parents, coins to the cash
+• New optional Retro Pack: gold paint, glitter and three iconic designer parts
 ```
 
 **Support URL**
@@ -70,7 +85,7 @@ https://8bitcat.github.io/toy-tycoon/
 
 3) Purpose and audience: a casual business simulation for all ages (4+). All toy names, characters and designs are original and invented for the game – no real brands, products or characters. No violence, no chat, no user generated content, no gambling.
 
-4) In-app purchases (all non-consumable except the cash boxes): Everything (starter pack + research grant + top candidates), Starter pack (15,000 in-game kr and the Golden Teddy statue), Research grant (+50 % research speed), Top candidates (a 5-star candidate is always among the applicants), and three consumable cash boxes with in-game money. Nothing is required to progress. Restore purchases is in the shop and in the settings.
+4) In-app purchases (all non-consumable except the cash boxes): Everything (starter pack + research grant + top candidates), Starter pack (15,000 in-game kr and the Golden Teddy statue), Research grant (+50 % research speed), Top candidates (a 5-star candidate is always among the applicants), Retro Pack (gold paint, the glitter pattern and three designer parts – dinosaur head, ray gun, rocket – usable in any year; locked ones show RETRO in the designer and open the shop), and three consumable cash boxes with in-game money. From the third session after the first launched toy, the Starter Pack is shown once as a 72-hour offer: bought within the window it gives 5,000 extra in-game kr; the App Store price is unchanged. Nothing is required to progress. Restore purchases is in the shop and in the settings.
 
 5) Notifications: the game asks for permission only after the first month with a profit, with its own explanation first. Local reminders (daily reward, streak) at most twice a day, never at night. If allowed, the push token, language and time zone are sent to our own server toytycoon.8bitcat.io, which sends one "your toy company is waiting" push after 6 days without play; the token is deleted after four weeks or when reminders are turned off in the settings.
 
@@ -78,5 +93,7 @@ https://8bitcat.github.io/toy-tycoon/
 
 7) Regional differences: none. English and Swedish, following the device language. Not offered in China mainland.
 
-8) Third-party content: none. All art, characters, names, music, sounds and code are original (8bitcat); sounds and music are made with our own local AI tools.
+8) Sharing: SHARE in the celebration after a launch opens the iOS share sheet with a picture of the toy and the App Store link. Nothing is sent to us.
+
+9) Third-party content: none. All art, characters, names, music, sounds and code are original (8bitcat); sounds and music are made with our own local AI tools.
 ```
