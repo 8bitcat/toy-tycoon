@@ -3,7 +3,7 @@
 import { ui, text, tw, para, fit, button, iconButton, paperPanel, chalkPanel, notePanel, stars, icon, fmt, C, nine, box } from './ui.js';
 import { t, LANG, setLang } from './i18n.js';
 import { play, music, isMuted, setMuted, isMusicOff, setMusicOff } from './sound.js';
-import { LEVELS, GOAL_TEXT } from './data.js';
+import { LEVELS, GOAL_TEXT, MONTHS } from './data.js';
 import { CARDS, preview, giftReady, claim, gv, streakNow } from './gavor.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
 import { PRODUCTS, ORDER, owns, kop } from './kop.js';
@@ -241,15 +241,28 @@ export function makeStart(G) {
       const has = G.lastLevel() !== null;
       button(c2, x, y, bw, 26, has ? t('Fortsätt') : t('Spela'), () => G.play(), { color: 'green', icon: 'play' }); y += 30;
       button(c2, x, y, bw, 20, t('Tomter'), () => G.goto('map'), { icon: 'trophy' }); y += 23;
-      const half = (bw - 3) >> 1;
-      const gr = giftReady();
-      iconButton(c2, x, y, 22, 'gift', () => G.menus.show('gift'), { dot: gr });
-      iconButton(c2, x + 25, y, 22, 'bag', () => G.menus.show('shop'));
-      iconButton(c2, x + 50, y, 22, 'games', () => G.menus.show('more'));
-      iconButton(c2, x + 75, y, 22, 'gear', () => G.menus.show('settings'));
+      // fyra knappar med text (rapporten 17 dec: «De fyra ikonerna … har ingen text»), «!» på gåvan när den väntar
+      const half = (bw - 3) >> 1, gr = giftReady();
+      button(c2, x, y, half, 20, t('Gåva'), () => G.menus.show('gift'), { icon: 'gift', big: false });
+      if (gr) { c2.fillStyle = C.ink; c2.fillRect(x + half - 8, y - 3, 10, 10); c2.fillStyle = C.red; c2.fillRect(x + half - 7, y - 2, 8, 8); text(c2, '!', x + half - 3, y, { align: 'center', color: C.white }); }
+      button(c2, x + half + 3, y, bw - half - 3, 20, t('Butik'), () => G.menus.show('shop'), { icon: 'bag', color: 'green', big: false });
+      y += 23;
+      button(c2, x, y, half, 20, t('Fler spel'), () => G.menus.show('more'), { icon: 'games', big: false });
+      button(c2, x + half + 3, y, bw - half - 3, 20, t('Meny'), () => G.menus.show('settings'), { icon: 'gear', big: false });
+      y += 26;
+      // en rad om var man slutade, så att «Fortsätt» känns som att fortsätta något
+      const sv = has ? G.activeSave() : null;
+      if (sv && LEVELS[sv.level]) {
+        text(c2, fit(t('Senast: {0}', t(LEVELS[sv.level].name)), bw), L0 + (pw >> 1), y, { align: 'center', color: C.gold });
+        const ns = (sv.stars || []).filter(Boolean).length;
+        const s2 = `${t(MONTHS[sv.month] || 'Januari').slice(0, 3).toUpperCase()} ${sv.year} · ${fmt(sv.cash)} kr`;
+        const w2 = tw(s2) + 4 + 3 * 9;
+        text(c2, s2, L0 + ((pw - w2) >> 1), y + 9, { color: C.gold });
+        stars(c2, L0 + ((pw - w2) >> 1) + tw(s2) + 4, y + 7, ns, 3, 8);
+        y += 18;
+      }
       const sn = gr ? streakNow() : gv.streak;
-      if (sn > 0) { icon(c2, 'fire', x + 101, y + 3); text(c2, String(sn), x + 118, y + 9, { big: true, color: C.gold }); }
-      void half;
+      if (sn > 0) { icon(c2, 'fire', L0 + (pw >> 1) - 30, y - 3); text(c2, t('{0} dagar i rad', sn), L0 + (pw >> 1) - 12, y + 2, { color: C.gold }); }
       text(c2, versionText(), L0 + (pw >> 1), H - 16, { align: 'center', color: C.chalk });
       if (APP.vantar) text(c2, t('Version {0} är hämtad – starta om appen', APP.vantar), L0 + (pw >> 1), H - 26, { align: 'center', color: C.gold });
     });

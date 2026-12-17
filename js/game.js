@@ -545,7 +545,7 @@ export function makeGame(G) {
     const flash = st.monthFlash > 0 && Math.floor(st.monthFlash * 4) % 2 === 0;
     nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
     if (flash) { c.fillStyle = '#fff3a8'; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
-    text(c, `${t(sim.monthName(m.month))} ${m.year}`.toUpperCase(), x + 6, y + 5, { color: C.ink });
+    text(c, `${sim.monthName(m.month)} ${m.year}`.toUpperCase(), x + 6, y + 5, { color: C.ink });
     text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', x + cw - 6, y + 5, { align: 'right', color: profit >= 0 ? C.green : C.red });
     text(c, fit(t('Sålt {0} st: +{1} kr', fmt(m.sold), fmt(m.revenue)), cw - 12), x + 6, y + 14, { color: C.green });
     text(c, fit(t('Löner -{0} kr · drift -{1} kr', fmt(m.salaries), fmt(m.upkeep)), cw - 18), x + 6, y + 22, { color: C.red });
@@ -560,7 +560,7 @@ export function makeGame(G) {
     ui.block();
     c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
     const pw = Math.min(W - ui.safeL - ui.safeR - 16, 330), ph = H - 36, px = (W - pw) >> 1, py = 22;
-    const r = paperPanel(c, px, py, pw, ph, t('Månadsrapport {0}', `${t(sim.monthName(m.month))} ${m.year}`), () => { st.monthRep = false; });
+    const r = paperPanel(c, px, py, pw, ph, t('Månadsrapport {0}', `${sim.monthName(m.month)} ${m.year}`), () => { st.monthRep = false; });
     let y = r.y + 2;
     text(c, t('Leksak'), r.x, y, { color: C.ink2 }); text(c, t('Sålt'), r.x + r.w - 110, y, { align: 'right', color: C.ink2 });
     text(c, t('Intäkt'), r.x + r.w - 50, y, { align: 'right', color: C.ink2 }); text(c, t('Missade'), r.x + r.w, y, { align: 'right', color: C.ink2 });

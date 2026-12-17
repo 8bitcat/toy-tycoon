@@ -1165,4 +1165,6 @@ export const EN = {
   'Sålt': 'Sold',
   'Sålt {0} st: +{1} kr': 'Sold {0} pcs: +{1} kr',
   'Vinst': 'Profit',
+  'Gåva': 'Gift',
+  'Senast: {0}': 'Last: {0}',
 };

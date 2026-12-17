@@ -43,6 +43,7 @@ const ev = (page, f, a) => page.evaluate(f, a);
 
 const SCEN = {
   async start(page) { await shot(page, 'start'); },
+  async start2(page) { await ev(page, () => { const G = window.__st.G; G.playLevel(0, true); G.sim.S.month = 2; G.sim.S.cash = 14302; G.sim.S.stars[0] = true; G.persist(); G.goto('start'); }); await shot(page, 'start2'); },
   async ny(page) { await ev(page, () => window.__st.G.playLevel(0, true)); await page.waitForTimeout(500); await shot(page, 'ny'); },
   async guide(page) { await ev(page, () => window.__st.G.playLevel(0, true)); await page.waitForTimeout(400); await ev(page, () => window.__st.G.game.openPanel('build')); await shot(page, 'guide'); },
   async foretag(page) {
