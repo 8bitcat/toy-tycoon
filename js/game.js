@@ -2,7 +2,7 @@
 // (Bygg, Inred, Personal, Forska, Designa, Leksaker, Mål) och deras rutor. Byggläget: rummet dras på plats med fingret.
 // Designern (designer.js) och lanseringen öppnas ovanpå spelet.
 import { ROOMS, ROOM_ORDER, DECOR, DECOR_ORDER, ROLES, ROLE_ORDER, TRAITS, LEVELS, GOAL_TEXT, periodAt, ECON, MACHINES, MACHINE_NAME } from './data.js';
-import { LINES, MARKETING, AUD, trendsIn, CLASSICS, MATERIALS } from './toys.js';
+import { LINES, MARKETING, AUD, trendsIn, CLASSICS, MATERIALS, PACKS } from './toys.js';
 import { appeal, appealStars, fairPrice, nicePrice, unitCost, rating } from './design.js';
 import { T, canPlaceRoom, buildRoom, demolishRoom, placeDecor, roomAt, inMap, idx, removeObj, doorSide, turnRoom, moveObj, rotateObj } from './world.js';
 import { drawWorld, drawGhost, drawTileCursor } from './render.js';
@@ -952,32 +952,48 @@ export function makeGame(G) {
     c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
     const pw = Math.min(W - 20, 400), ph = H - 30, px = (W - pw) >> 1, py = 20;
     const r = paperPanel(c, px, py, pw, ph, t('Lansera «{0}»', d.name), () => { st.launch = null; });
-    // vänster: leksaken i sin förpackning
-    const lw = 110;
-    drawPack(c, d, r.x + 6, r.y + 4, lw - 12, 82);   // leksaken i sin förpackning
+    // vänster: leksaken bredvid förpackningen och vad förpackningen ger (rapporten 17 dec: «Papperspåsen … visar
+    // bara en röd stämpel, så spelaren ser en låda med ett minustecken»)
+    const lw = 130;
+    c.fillStyle = '#f6ecd6'; c.fillRect(r.x, r.y, lw - 4, 66);
+    drawToy(c, d, r.x + 32, r.y + 62, 0.75);
+    drawPack(c, d, r.x + 62, r.y + 2, 60, 62);
+    const PK = PACKS.find((x0) => x0.id === d.parts.pack) || PACKS[1];
+    const pkLines = wrap(`${t(PK.name)}: ${packText(PK)}`, lw - 6).slice(0, 2);
+    pkLines.forEach((l, i) => text(c, l, r.x, r.y + 70 + i * 8, { color: C.ink2 }));
     const q = sim.quality(pr), sc = rating(d, S, q).score;
     const exact = pr.tested;
     // texterna hålls inom vänsterspalten (engelskan är längre och rann in i priset)
     const head = exact ? t('Barnpanelen: {0}/10', sc.toFixed(1)) : t('Väntat betyg ca {0}', Math.round(sc));
     const headBig = tw(head, true) <= lw - 4;
-    text(c, headBig ? head : fit(head, lw - 4), r.x + lw / 2, r.y + 92, { big: headBig, align: 'center', color: sc >= 7 ? C.green : sc < 5 ? C.red : C.ink });
+    text(c, headBig ? head : fit(head, lw - 4), r.x + lw / 2, r.y + 90, { big: headBig, align: 'center', color: sc >= 7 ? C.green : sc < 5 ? C.red : C.ink });
     const hint = exact ? [] : wrap(t('(ett lekrum ger exakt betyg)'), lw - 4).slice(0, 2);
-    hint.forEach((l, i) => text(c, l, r.x + lw / 2, r.y + 103 + i * 8, { align: 'center', color: C.ink2 }));
-    const ay = r.y + 112 + Math.max(0, hint.length - 1) * 8;
+    hint.forEach((l, i) => text(c, l, r.x + lw / 2, r.y + 100 + i * 8, { align: 'center', color: C.ink2 }));
+    const ay = r.y + 102 + hint.length * 8;
     const ap = appeal(d, S.year);
     AUD.forEach((a, i) => { icon(c, a.icon || 'aud_' + a.id, r.x + 2, ay + i * 14); stars(c, r.x + 20, ay + 2 + i * 14, appealStars(ap[i]), 5, 9); });
     // höger: reklam och pris
     const rx = r.x + lw + 6, rw = r.w - lw - 6;
     text(c, t('Reklam'), rx, r.y + 2, { big: true });
+    // större reklamrader med vad reklamen ger (rapporten 17 dec: 20 pt höga, inget om effekten)
     const avail = MARKETING.filter((m) => sim.marketingOk(m));
+    const rowH = Math.max(12, Math.min(19, Math.floor((r.h - 13 - 24 - 50) / avail.length)));
     avail.forEach((m, i) => {
-      const y = r.y + 13 + i * 14, on = L1.mkt === i, cost = sim.mktCost(m);
-      c.fillStyle = on ? C.gold : C.paper2; c.fillRect(rx, y, rw, 12); c.fillStyle = C.ink; c.fillRect(rx, y + 12, rw, 1);
-      text(c, t(m.name), rx + 4, y + 3, { color: C.ink });
-      text(c, cost ? fmt(cost) + ' kr' : '', rx + rw - 4, y + 3, { align: 'right', color: S.cash >= cost ? C.ink2 : C.red });
-      ui.hit(rx, y, rw, 12, () => { L1.mkt = i; play('tap'); });
+      const y = r.y + 13 + i * rowH, on = L1.mkt === i, cost = sim.mktCost(m), h0 = rowH - 2;
+      c.fillStyle = on ? C.gold : C.paper2; c.fillRect(rx, y, rw, h0); c.fillStyle = C.ink; c.fillRect(rx, y + h0, rw, 1);
+      if (on) { c.fillStyle = C.ink; c.fillRect(rx, y, 2, h0); }
+      const eff = m.boost ? t('+{0} % efterfrågan', Math.round(m.boost * sim.marketerBoost() * 100)) : t('ingen extra efterfrågan');
+      if (rowH >= 16) {
+        text(c, t(m.name), rx + 5, y + 3, { color: C.ink });
+        text(c, eff, rx + 5, y + 10, { color: m.boost ? C.green : C.ink2 });
+        text(c, cost ? fmt(cost) + ' kr' : '', rx + rw - 4, y + ((h0 - 5) >> 1), { align: 'right', big: false, color: S.cash >= cost ? C.ink : C.red });
+      } else {
+        text(c, t(m.name), rx + 5, y + 3, { color: C.ink });
+        text(c, (cost ? fmt(cost) + ' kr · ' : '') + eff, rx + rw - 4, y + 3, { align: 'right', color: S.cash >= cost ? C.ink2 : C.red });
+      }
+      ui.hit(rx, y, rw, h0, () => { L1.mkt = i; play('tap'); });
     });
-    let y = r.y + 16 + avail.length * 14;
+    let y = r.y + 16 + avail.length * rowH;
     const cost = unitCost(d, S.year), fair = fairPrice(d, S.year);
     text(c, t('Pris till butikerna'), rx, y, { big: true });
     button(c, rx + rw - 96, y - 3, 22, 16, '-', () => { L1.price = nicePrice(Math.max(cost + 1, L1.price * 0.9)); }, { color: 'yellow' });
@@ -997,6 +1013,13 @@ export function makeGame(G) {
       if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
       st.launch = null; play('star'); G.persist();
     }, { color: 'green', icon: 'sparkle', disabled: S.cash < mc });
+  }
+
+  // vad förpackningen gör, i en mening: de som gillar den mest och det den syns med
+  const PACK_DO = { pk_bag: 'Påsen döljer leksaken.', pk_box: 'Bild på leksaken utanpå.', pk_window: 'Leksaken syns genom plasten.', pk_blister: 'Leksaken syns och hänger på kroken.', pk_collector: 'Samlare vill ha hela lådan.', pk_eco: 'Föräldrar gillar miljön.', pk_surprise: 'Barnen vill öppna flera.' };
+  function packText(pk) {
+    const best = Math.max(...pk.a), who = AUD.filter((a0, i) => pk.a[i] === best && best >= 2).map((a0) => t(a0.name));
+    return t(PACK_DO[pk.id] || '') + (who.length ? ' ' + t('Gillas mest av {0}.', who.join(', ')) : '');
   }
 
   // ---- händelsekortet ----
