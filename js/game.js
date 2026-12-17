@@ -29,7 +29,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -164,7 +164,7 @@ export function makeGame(G) {
     if (st.intro) return at('intro:go', t('Tryck här när du är redo'), true);   // underifrån: texten ovanför ska synas
     if (tut.done) return tipStep();
     if (S.stats.released) { tut.done = 1; toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
-    if (st.report || st.monthRep || st.star || sim.events?.card) return null;
+    if (st.celebrate || st.report || st.monthRep || st.star || sim.events?.card) return null;
     if (st.designer) {
       const ds = st.designer.ds;
       if (!ds.d) return step(3, at('d:line0', t('Välj en leksakstyp')));
@@ -194,7 +194,7 @@ export function makeGame(G) {
   const tipSeen = (k, dt) => { TIPS.t[k] = (TIPS.t[k] || 0) + dt; if (TIPS.t[k] > 25) tipDone(k); };
   function tipStep() {
     const now = performance.now(), dt = Math.min(0.2, (now - tipLast) / 1000); tipLast = now;
-    if (!S.stats.released || st.intro || st.report || st.monthRep || st.star || st.launch || st.designer || sim.events?.card) return null;
+    if (!S.stats.released || st.intro || st.celebrate || st.report || st.monthRep || st.star || st.launch || st.designer || sim.events?.card) return null;
     const D0 = TIPS.done;
     // 1. första gången någon är stressad och personalrummet finns: inred det
     if (!D0.decor && has('staff') && S.staff.some((p) => (p.stress || 0) > 0.55)) {
@@ -594,8 +594,9 @@ export function makeGame(G) {
     if (st.sel && !st.panel && !st.mode && !st.launch) drawSelCard(c);
     if (st.panel) drawPanel(c);
     if (st.launch) drawLaunch(c);
-    if (st.toast) drawToast(c);
+    if (st.toast && !st.celebrate) drawToast(c);
     if (st.intro) drawIntro(c);
+    else if (st.celebrate) drawCelebrate(c, dt);
     else if (st.report) drawReport(c);
     else if (st.monthRep) drawMonthReport(c);
     else if (st.star) drawStar(c);
@@ -1111,6 +1112,7 @@ export function makeGame(G) {
       const res = sim.launch(pr, m.id, L1.price);
       if (res === 'cash') { play('fel'); toast(t('Inte tillräckligt med pengar')); return; }
       st.launch = null; play('star'); G.persist();
+      celebrate(S.products[S.products.length - 1]);
     }, { color: 'green', icon: 'sparkle', disabled: S.cash < mc });
   }
 
@@ -1119,6 +1121,57 @@ export function makeGame(G) {
   function packText(pk) {
     const best = Math.max(...pk.a), who = AUD.filter((a0, i) => pk.a[i] === best && best >= 2).map((a0) => t(a0.name));
     return t(PACK_DO[pk.id] || '') + (who.length ? ' ' + t('Gillas mest av {0}.', who.join(', ')) : '');
+  }
+
+  // ---- lanseringen firas (rapporten 17 dec: «spelets stora ögonblick, saknar rörelse») ----
+  // Konfetti, LANSERAD! och leksaken i stor bild i 1,5 s, sedan raderna med de första beställningarna.
+  const SHOPS = ['Varuhuset Nord', 'Leksakslådan', 'Stadens leksaksaffär', 'Barnens hörna', 'Kvarterets bod', 'Järnvägsbazaren', 'Hamnens varuhus'];
+  function celebrate(prod) {
+    if (!prod) return;
+    const dem = Math.max(30, sim.demandOf(prod));
+    const k0 = prod.id % SHOPS.length;
+    const orders = [0.45, 0.33, 0.22].map((f, i) => ({ shop: SHOPS[(k0 + i * 2) % SHOPS.length], n: Math.max(5, Math.round(dem * f / 5) * 5) }));
+    st.celebrate = { prod, t: 0, orders, paused: sim.paused };
+    sim.paused = true;   // tiden står still medan det firas
+    try { play('fanfare'); } catch { /* inget ljud */ }
+  }
+  game.celebrate = (p) => celebrate(p);
+  function drawCelebrate(c, dt) {
+    const E = st.celebrate, W = ui.W, H = ui.H;
+    E.t += dt;
+    const done = E.t > 1.5 + E.orders.length * 0.45;
+    const close = () => { sim.paused = E.paused; st.celebrate = null; };
+    ui.block(0, 0, W, H, () => { if (E.t > 1.2) close(); });
+    c.fillStyle = 'rgba(29,21,32,0.65)'; c.fillRect(0, 0, W, H);
+    // konfetti som regnar
+    for (let i = 0; i < 60; i++) {
+      const sx = (i * 73) % W, sp = 30 + (i * 37) % 40, y = ((E.t * sp + (i * 53) % H) % (H + 10)) - 10, x = sx + Math.round(Math.sin(E.t * 3 + i) * 4);
+      c.fillStyle = ['#ffd95c', '#d9493d', '#5fa8e0', '#6cc05a', '#f29bb5'][i % 5]; c.fillRect(Math.round(x), Math.round(y), 2 + (i % 2), 2);
+    }
+    // LANSERAD! hoppar in
+    const pop = Math.min(1, E.t / 0.25), sc = pop < 1 ? 0.6 + pop * 0.5 : 1 + Math.max(0, 0.1 - (E.t - 0.25)) ;
+    const title = t('LANSERAD!');
+    const tx = W >> 1, ty = 22;
+    const tw0 = tw(title, true) + 24;
+    chalkPanel(c, tx - (tw0 >> 1), ty - 6, tw0, 20);
+    text(c, title, tx, ty, { big: true, align: 'center', color: C.gold });
+    // leksaken stor i mitten, sedan mindre till vänster när beställningarna kommer
+    const big = E.t < 1.5;
+    const cx = big ? W >> 1 : (W >> 1) - 90, by = big ? Math.round(H * 0.72) : Math.round(H * 0.62);
+    const s = big ? 1.6 * sc : 1.0;
+    c.fillStyle = 'rgba(255,233,160,0.18)'; c.beginPath(); c.arc(cx, by - 30 * s, 46 * s, 0, Math.PI * 2); c.fill();
+    drawToy(c, E.prod.d, cx, by, s);
+    text(c, E.prod.name, cx, by + 6, { big: true, align: 'center', color: C.chalk, shadow: C.ink });
+    if (!big) {
+      const pw = Math.max(180, tw(t('Första beställningarna'), true) + 56), px = (W >> 1) - 30, py = Math.round(H * 0.28);
+      const r = paperPanel(c, px, py, pw, 30 + E.orders.length * 12 + 26, t('Första beställningarna'), null);
+      E.orders.forEach((o, i) => {
+        if (E.t < 1.5 + i * 0.45) return;
+        text(c, t(o.shop), r.x, r.y + 4 + i * 12, { color: C.ink });
+        text(c, t('{0} st', fmt(o.n)), r.x + r.w, r.y + 4 + i * 12, { align: 'right', color: C.green });
+      });
+      if (done) button(c, r.x + (r.w >> 1) - 40, r.y + r.h - 20, 80, 18, t('Härligt!'), close, { color: 'green', big: false });
+    }
   }
 
   // ---- händelsekortet ----

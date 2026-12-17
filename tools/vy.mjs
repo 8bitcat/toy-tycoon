@@ -73,6 +73,12 @@ const SCEN = {
       await shot(page, n);
     }
   },
+  async fira(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const G = window.__st.G; G.game.celebrate(G.sim.S.products[0]); });
+    await page.waitForTimeout(200); await shot(page, 'fira1');
+    await page.waitForTimeout(2600); await shot(page, 'fira2');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },
