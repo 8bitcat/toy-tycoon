@@ -7,7 +7,14 @@
 - **Rapportens 37 val (kontrolltornet-9e):** 36 klara, p7 (belöningsvideo) hoppad enligt rapportens råd.
   En rad per del i BESLUT.md. Släpp: 0.3.0, 0.4.0, 0.5.0 och 0.6.0 (självuppdatering) och 1.0.1 (App Store).
 
+## När jag väcks (Apple ändrar läge)
+- **1.0.1 godkänd (READY_FOR_SALE):** starta PPO-testet (designern först mot kontoret först), kolla att Retropaketet
+  syns i butiken (StoreKit-pris), skicka klart-notis (`klart.mjs --app 'Toy Tycoon' --typ slappt`).
+- **Avvisad:** läs Apples svar (`asc-app.mjs granskning`), rätta, bygg nytt bygge (5) och skicka in igen.
+- Ingen egen vakt eller loop körs. Inget jobb i byggkön eller grafikkortskön.
+
 ## Väntar
+- 17 dec 11:5x: inskick 3be358ee står **IN_REVIEW** (1.0.1 + Retropaketet).
 - App Review för 1.0.1 + Retropaketet. Kolla med `node app/tools/asc-app.mjs inskick`.
 - Retropaketet syns i appens butik först när StoreKit svarar med köpet (`late: true` i js/kop.js), alltså efter godkännandet.
 - **PPO-test (p2):** Product Page Optimization med designern först mot kontoret först. Starta när 1.0.1 är
