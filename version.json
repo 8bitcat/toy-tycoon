@@ -1,6 +1,6 @@
 {
-  "version": "0.1.2",
-  "title": "Ljudet spelas nu på iPhone",
-  "zip": "app-paket/toytycoon-0.1.2.zip",
-  "sha256": "d4d1514078a4b95c3b1a9d0258d1aaafd9f8551b45cd22a339d2f74d72feed76"
+  "version": "0.2.0",
+  "title": "Tydligare kontor, kortare guide och flaskhalsen syns",
+  "zip": "app-paket/toytycoon-0.2.0.zip",
+  "sha256": "caa685b5588fd2e297f41689587c3df4953dae8efaa5a260e933fce38302778f"
 }
