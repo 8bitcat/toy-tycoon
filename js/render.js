@@ -249,9 +249,15 @@ export function drawGhost(ctx, g, ok, t) {
   ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y + h - 1, w, 1); ctx.fillRect(x, y, 1, h); ctx.fillRect(x + w - 1, y, 1, h);
   // dörren
   if (ok && g.door) { ctx.fillStyle = '#8f5a32'; ctx.fillRect(g.door.x * T + 4, g.door.y * T + 4, 8, 8); }
-  // handtaget i hörnet (ändra storlek)
-  ctx.fillStyle = C.ink; ctx.fillRect(x + w - 9, y + h - 9, 10, 10); ctx.fillStyle = C.gold; ctx.fillRect(x + w - 8, y + h - 8, 8, 8);
-  ctx.fillStyle = C.ink; ctx.fillRect(x + w - 6, y + h - 4, 5, 1); ctx.fillRect(x + w - 4, y + h - 6, 1, 5);
+  // handtaget i hörnet (ändra storlek): tre gånger större än förut och med en dubbelpil (rapporten 17 dec)
+  const hx = x + w - 13, hy = y + h - 13, hs = 26;
+  ctx.fillStyle = C.ink; ctx.fillRect(hx, hy, hs, hs);
+  ctx.fillStyle = C.gold; ctx.fillRect(hx + 1, hy + 1, hs - 2, hs - 2);
+  ctx.fillStyle = '#fff3a8'; ctx.fillRect(hx + 1, hy + 1, hs - 2, 2);
+  ctx.fillStyle = C.ink;
+  for (let i = 6; i <= 19; i++) ctx.fillRect(hx + i, hy + i, 2, 2);                       // diagonalen
+  ctx.fillRect(hx + 5, hy + 5, 7, 2); ctx.fillRect(hx + 5, hy + 5, 2, 7);                 // pilhuvud uppe till vänster
+  ctx.fillRect(hx + 15, hy + 19, 7, 2); ctx.fillRect(hx + 20, hy + 14, 2, 7);             // pilhuvud nere till höger
 }
 export function drawTileCursor(ctx, x, y, fw, ok, t) {
   ctx.fillStyle = ok ? 'rgba(108,192,90,0.45)' : 'rgba(217,73,61,0.45)';

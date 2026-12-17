@@ -52,6 +52,11 @@ const SCEN = {
     await shot(page, 'foretag');
   },
   async bygg(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.startBuild('lab')); await shot(page, 'bygg'); },
+  async dra(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const g = window.__st.G.game; g.startBuild('toilet'); const gh = g.st.ghost, cam = g.cam; const ux = ((gh.x + gh.w) * 24 - cam.x) * cam.z, uy = ((gh.y + gh.h) * 24 - cam.y) * cam.z; g.pointerDown(ux - 3, uy - 3); g.pointerMove(ux + 30, uy + 26); });
+    await shot(page, 'dra');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

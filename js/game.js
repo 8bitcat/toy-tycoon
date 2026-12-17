@@ -351,7 +351,7 @@ export function makeGame(G) {
     if (st.mode === 'build' && st.ghost) {
       const [wx, wy] = toWorld(ux, uy), g = st.ghost;
       const hx = (g.x + g.w) * T, hy = (g.y + g.h) * T;
-      if (Math.abs(wx - hx) < 16 / Math.min(cam.z, 1.5) && Math.abs(wy - hy) < 16 / Math.min(cam.z, 1.5)) drag.what = 'resize';
+      if (Math.abs(wx - hx) < 22 / Math.min(cam.z, 1.5) && Math.abs(wy - hy) < 22 / Math.min(cam.z, 1.5)) drag.what = 'resize';
       else if (wx >= g.x * T && wx < hx && wy >= g.y * T && wy < hy) drag.what = 'move';
       drag.g = { ...g };
     }
@@ -528,7 +528,7 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
-    if (st.mode === 'build') drawBuildBar(c);
+    if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
     if (st.mode === 'decor') drawDecorBar(c);
     if (st.mode === 'move') drawMoveBar(c);
     if (st.sel && !st.panel && !st.mode && !st.launch) drawSelCard(c);
@@ -628,6 +628,16 @@ export function makeGame(G) {
     button(c, bx0, y, 88, 22, t('Bygg'), confirmBuild, { color: 'green', icon: 'check', disabled: !ok || S.cash < cost });
     button(c, bx0 + 92, y, 88, 22, t('Vrid'), turnGhost, { color: 'blue', sound: false });
     button(c, bx0 + 184, y, 88, 22, t('Avbryt'), () => { st.mode = null; st.ghost = null; }, { color: 'red', icon: 'close' });
+  }
+  // rummets mått vid hörnet medan man drar (rapporten 17 dec)
+  function drawGhostSize(c) {
+    const g = st.ghost;
+    if (!g || !drag || !drag.moved || (drag.what !== 'resize' && drag.what !== 'move')) return;
+    const s = `${g.w} x ${g.h - 1}`, bw = tw(s, true) + 10;
+    const ux = Math.round(((g.x + g.w) * T - cam.x) * cam.z) + 16, uy = Math.round(((g.y + g.h) * T - cam.y) * cam.z) - 8;
+    const x = Math.max(4, Math.min(ui.W - bw - 4, ux)), y = Math.max(28, Math.min(barY() - 16, uy));
+    chalkPanel(c, x, y, bw, 15);
+    text(c, s, x + (bw >> 1), y + 4, { big: true, align: 'center', color: g.chk.ok ? C.chalk : '#ff9a8a' });
   }
   function drawDecorBar(c) {
     const d = DECOR[st.decor], W = ui.W, H = ui.H;
