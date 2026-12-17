@@ -93,6 +93,23 @@ const SCEN = {
     await ev(page, () => { const G = window.__st.G; G.sim.paused = false; G.sim.speed = 1; });
     await shot(page, 'fabrik');
   },
+  async barn(page) {
+    await SCEN.foretag0(page);
+    const r = await ev(page, () => {
+      const G = window.__st.G, sim = G.sim, S = sim.S; sim.speed = 1;
+      const step = () => { S.evAt = 0; if (sim.events.card) sim.events.choose(1); sim.paused = false; sim.update(1 / 30); sim.paused = true; };
+      while (S.min < 10 * 60 || S.phase !== 'day') step();
+      const pr = S.projects.find((p) => p.stage === 'test') || S.projects[0]; pr.stage = 'test'; pr.tp = 0;
+      let first = null;
+      for (let i = 0; i < 900; i++) { step(); const k = [...sim.agents.values()].filter((a) => a.ref.vk === 'kid' && a.goal === 'kid' && !a.path); if (k.length && first == null) first = i; if (k.length >= 2 && i > 300) break; }
+      const kids = [...sim.agents.values()].filter((a) => a.ref.vk === 'kid'), par = [...sim.agents.values()].filter((a) => a.ref.vk === 'parent');
+      const k0 = kids.find((a) => a.goal === 'kid') || kids[0];
+      G.game.cam.z = 2; if (k0) G.game.centerOn(k0.x + 1, k0.y);
+      return { kids: kids.length, playing: kids.filter((a) => a.goal === 'kid').length, parents: par.length, firstPlayGameMin: first == null ? null : +(first / 30 * 8).toFixed(0) };
+    });
+    console.log('barn', JSON.stringify(r));
+    await shot(page, 'barn');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },

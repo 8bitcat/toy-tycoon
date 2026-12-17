@@ -21,6 +21,8 @@ const SAY = {
   factory: ['Bang bang!', 'Nästa!', 'Rullar på', 'Hundra till!', 'Vem stängde av?', 'Packat!'],
   research: ['Eureka!', 'Intressant', 'Prov 3…', 'Plast som studsar?', 'Det luktar bränt', 'Anteckna!'],
   test: ['Vad tycker du?', 'Bra lekt!', 'Försiktigt!', 'Visa mig'],
+  kidHi: ['Får jag prova?', 'Är den ny?', 'Jag vill leka!', 'Min tur!'],
+  parent: ['Titta så glad!', 'Var försiktig!', 'Det blir en favorit!', 'Vad kostar den?', 'Den köper vi!', 'Fem minuter till.'],
   kid: ['Wow!', 'Min!', 'Igen!', 'Coolt!', 'Mer!', 'Mamma, kolla!', 'Får jag behålla den?', 'Brrrm!'],
   boss: ['Bra jobbat!', 'Fint!', 'Hur går det?', 'Till julhandeln!', 'Snyggt!'],
   market: ['Slogan…', 'Köp nu!', 'Ny affisch!', 'Årets julklapp!', 'Hur låter: Supersnabb?'],
@@ -93,7 +95,8 @@ export function makeLife(sim) {
         if (p.role === 'tester' && sim.testing()) { if (ch(0.02)) say(a, pick(SAY.test)); continue; }
         if (p.role === 'marketer') { if (ch(0.012)) say(a, pick(SAY.market)); continue; }
       } else if (a.kind === 'v') {
-        if (p.vk === 'kid' && a.goal === 'kid') { if (ch(0.06)) emote(a, pick(['e_laugh', 'e_toy', 'e_heart'])); else if (ch(0.03)) say(a, pick(SAY.kid)); }
+        if (p.vk === 'kid' && a.goal === 'kid') { if (ch(0.08)) emote(a, pick(['e_laugh', 'e_toy', 'e_heart'])); else if (ch(0.07)) say(a, pick(SAY.kid)); }
+        if (p.vk === 'parent' && a.goal === 'sitwait' && ch(0.03)) say(a, pick(SAY.parent));
         if (p.vk === 'buyer' && a.goal === 'meet' && ch(0.08)) say(a, pick(SAY.buyer));
       } else if (a.kind === 'b' && a.goal === 'inspect' && ch(0.04)) say(a, pick(SAY.boss));
     }
@@ -112,6 +115,7 @@ export function makeLife(sim) {
   function arrive(a) {
     if (a.goal === 'rest' && rnd() < 0.3) emote(a, 'e_heart', 1.2);
     if (a.kind === 'v' && a.ref.vk === 'driver' && a.goal === 'unload') emote(a, 'e_plus', 1.4);
+    if (a.kind === 'v' && a.ref.vk === 'kid' && a.goal === 'kid') say(a, pick(SAY.kidHi), false, 2.4);
   }
   function period(per) {
     const staff = [...sim.agents.values()].filter((a) => a.kind === 'p' && !a.path);

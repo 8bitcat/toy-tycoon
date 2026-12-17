@@ -283,17 +283,20 @@ export function makeSim(S, hooks = {}) {
   sim.testerReady = testerReady;
   function maybeKids(per) {
     if (per.kind === 'home' || per.kind === 'arrive' || S.min > DAY_END - 60) return;
-    if (!sim.testing() || !testerReady()) return;
+    // barnen kommer så fort ett barntest pågår och en testare finns på plats (rapporten 17 dec, a7)
+    const pr = sim.testing();
+    if (!pr || !S.staff.some((p) => p.role === 'tester')) return;
+    if (pr.id !== kidTest) { kidTest = pr.id; kidCool = 0; }
     const kids = [...sim.agents.values()].filter((a) => a.kind === 'v' && a.ref.vk === 'kid');
     const free = allSpots('kid').filter((s) => !s.taken).length;
     if (free <= 0 || kids.length >= 4) return;
     if (kidCool > 0) return;
-    kidCool = 18 + rnd() * 14;
+    kidCool = 10 + rnd() * 8;
     const kid = spawnVisitor('kid', pick(KID_SPRITES), { name: pick(FIRST) });
-    if (rnd() < 0.8) { const par = spawnVisitor('parent', pick(PARENT_SPRITES)); par.kidId = kid.id; kid.parentId = par.id; par.x += rnd() < 0.5 ? 1 : -1; }
+    const par = spawnVisitor('parent', pick(PARENT_SPRITES)); par.kidId = kid.id; kid.parentId = par.id; par.x += rnd() < 0.5 ? 1 : -1;
     sim.life?.emote(kid, 'e_toy');
   }
-  let kidCool = 0;
+  let kidCool = 0, kidTest = null;
   function decideVisitor(a, per) {
     const v = a.ref;
     if (a.done || per.kind === 'home') { if (a.goal !== 'home') leave(a); return; }

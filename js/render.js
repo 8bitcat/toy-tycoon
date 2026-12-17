@@ -2,6 +2,7 @@
 import { T, floorAt, roomAt, isBuildingWall, inBuilding, idx } from './world.js';
 import { ROOMS, DAY_END, ECON } from './data.js';
 import { COLORS } from './toys.js';
+import { drawToy } from './toyart.js';
 import { floorImg, wallImg, objImg, objDef, charImg, iconImg, uiDef } from './assets.js';
 import { text, C } from './ui.js';
 
@@ -183,6 +184,11 @@ function drawAgent(ctx, a, sim, opt) {
     ctx.fillStyle = C.ink; ctx.fillRect(cx - 1, cy - 1, 14, 11);
     ctx.fillStyle = '#d9a066'; ctx.fillRect(cx, cy, 12, 9);
     ctx.fillStyle = '#b87a45'; ctx.fillRect(cx + 5, cy, 2, 9); ctx.fillRect(cx, cy + 8, 12, 1);
+  }
+  // barnet leker med leksaken som testas (rapporten 17 dec, a7)
+  if (a.kind === 'v' && p.vk === 'kid' && a.goal === 'kid' && !moving) {
+    const pr = sim.testing?.();
+    if (pr?.d) { const bob = ((sim.t * 2.3 + a.x) % 1.6) < 0.4 ? 1 : 0; drawToy(ctx, pr.d, x + (face === 'left' ? 3 : 21), gy + T - 1 - bob, 0.25); }
   }
   if (opt.selAgent === a.id) { ctx.fillStyle = C.gold; ctx.fillRect(x + 9, y - 6, 6, 2); ctx.fillRect(x + 11, y - 4, 2, 2); }
   if (a.kind === 'p' && p.energy < 0.3 && Math.floor(sim.t * 2) % 2) text(ctx, 'Z', x + 18, y - 2, { color: C.blue });

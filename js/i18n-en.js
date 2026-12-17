@@ -1216,4 +1216,12 @@ export const EN = {
   'Kvarterets bod': 'The Corner Shop',
   'Järnvägsbazaren': 'Railway Bazaar',
   'Hamnens varuhus': 'Harbour Stores',
+  'Får jag prova?': 'Can I try?',
+  'Är den ny?': 'Is it new?',
+  'Jag vill leka!': 'I want to play!',
+  'Titta så glad!': 'Look how happy!',
+  'Var försiktig!': 'Careful!',
+  'Det blir en favorit!': 'That\'s a new favourite!',
+  'Den köper vi!': 'We\'re buying it!',
+  'Fem minuter till.': 'Five more minutes.',
 };
