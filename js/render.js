@@ -175,6 +175,13 @@ function drawAgent(ctx, a, sim, opt) {
     ctx.fillStyle = a.kind === 'b' ? '#3b6fc2' : a.kind === 'v' ? '#6cc05a' : '#d9493d'; ctx.fillRect(x + 7, y + top + 11, 10, 34 - top - 12);
     ctx.fillStyle = '#f6c9a3'; ctx.fillRect(x + 7, y + top + 1, 10, 9);
   }
+  // en kartong i famnen (lastbilschauffören, lagerarbetaren)
+  if (a.carry) {
+    const cx = x + 6, cy = y + 17 + (moving && col !== 0 ? 1 : 0);
+    ctx.fillStyle = C.ink; ctx.fillRect(cx - 1, cy - 1, 14, 11);
+    ctx.fillStyle = '#d9a066'; ctx.fillRect(cx, cy, 12, 9);
+    ctx.fillStyle = '#b87a45'; ctx.fillRect(cx + 5, cy, 2, 9); ctx.fillRect(cx, cy + 8, 12, 1);
+  }
   if (opt.selAgent === a.id) { ctx.fillStyle = C.gold; ctx.fillRect(x + 9, y - 6, 6, 2); ctx.fillRect(x + 11, y - 4, 2, 2); }
   if (a.kind === 'p' && p.energy < 0.3 && Math.floor(sim.t * 2) % 2) text(ctx, 'Z', x + 18, y - 2, { color: C.blue });
 }

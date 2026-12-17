@@ -18,6 +18,7 @@ import {
 const WALK = 0.62;          // rutor per spelminut
 const rnd = Math.random;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
+const TRUCK_IN = 12;   // spelminuter som lastbilen kör in
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const WORK_USES = ['design', 'build', 'machine', 'stock', 'research', 'test', 'market', 'boss'];
 
@@ -302,6 +303,8 @@ export function makeSim(S, hooks = {}) {
     }
     if (v.vk === 'driver') {
       const wh = roomsOf(w, 'warehouse')[0];
+      // bär kartongen till bilen, sedan nästa
+      if (a.carry && a.exit) { if (goTo(a, a.exit[0], a.exit[1], 'unload')) return; a.carry = false; }
       if (a.loads >= 2 || !wh) { a.done = true; leave(a); return; }
       const t = tileIn(wh);
       if (t && goTo(a, t[0], t[1], 'load')) return;
@@ -331,9 +334,7 @@ export function makeSim(S, hooks = {}) {
     if (truckDone[slot] || (slot === 'am' && S.min < 9 * 60 + 30) || (slot === 'pm' && S.min < 13 * 60 + 30)) return;
     truckDone[slot] = true;
     const ts = truckSpot(w);
-    sim.truck = { x: ts.x, y: ts.y, t: 0, leaving: 0 };
-    const d = spawnVisitor('driver', 'driver', { from: [ts.x + 1, ts.y], exit: [ts.x + 1, ts.y], loads: 0 });
-    sim.truck.driver = d.id;
+    sim.truck = { x: ts.x, y: ts.y, t: 0, leaving: 0, driver: null };   // chauffören kliver ur när bilen stannat
     sound('truck');
   }
   let truckDone = {};
@@ -395,7 +396,8 @@ export function makeSim(S, hooks = {}) {
     if (a.goal === 'inspect') { a.wait = 6 + rnd() * 8; sim.life?.emote(a, rnd() < 0.5 ? 'e_thumb' : 'e_gear'); }
     if (a.goal === 'kid') { a.wait = 22 + rnd() * 12; sim.life?.emote(a, 'e_toy'); }
     if (a.goal === 'sitwait') a.wait = 999;
-    if (a.goal === 'load') { a.wait = 5; a.loads = (a.loads || 0) + 1; float(a.x, a.y - 1, '+1', '#fff'); }
+    if (a.goal === 'load') { a.wait = 3; a.loads = (a.loads || 0) + 1; a.carry = true; }
+    if (a.goal === 'unload') { a.wait = 2; a.carry = false; float(a.x, a.y - 1, '+1', '#fff'); }
     if (a.goal === 'visit') a.wait = 4;
     if (a.goal === 'meet') { a.wait = 10; sim.life?.emote(a, 'e_thumb'); }
     a.run = false;
@@ -425,7 +427,7 @@ export function makeSim(S, hooks = {}) {
     if (lastPeriod !== per.kind + per.from) {
       const was = lastPeriod; lastPeriod = per.kind + per.from;
       if (was !== null) { sim.life?.period(per); if (per.kind === 'fika' || per.kind === 'lunch') sound('bell'); }
-      const keep = new Set(['home', 'toilet', 'clean', 'kid', 'sitwait', 'load', 'meet', 'visit']);
+      const keep = new Set(['home', 'toilet', 'clean', 'kid', 'sitwait', 'load', 'unload', 'meet', 'visit']);
       for (const a of sim.agents.values()) {
         a.think = 0;
         if (keep.has(a.goal) || a.kind === 'v') continue;
@@ -439,7 +441,13 @@ export function makeSim(S, hooks = {}) {
     }
     kidCool -= dm;
     maybeKids(per); maybeTruck(per); maybeBuyer(per);
-    if (sim.truck) { sim.truck.t += dm; if (sim.truck.leaving) { sim.truck.leaving += dm; if (sim.truck.leaving > 6) sim.truck = null; } }
+    if (sim.truck) {
+      const tr = sim.truck;
+      tr.t += dm;
+      // lastbilen kör in i ca 1,5 s (12 spelminuter), sedan kliver chauffören ur (rapporten 17 dec)
+      if (!tr.driver && !tr.leaving && tr.t >= TRUCK_IN) { const d = spawnVisitor('driver', 'driver', { from: [tr.x + 1, tr.y], exit: [tr.x + 1, tr.y], loads: 0 }); tr.driver = d.id; }
+      if (tr.leaving) { tr.leaving += dm; if (tr.leaving > 6) sim.truck = null; }
+    }
     tickAgents(dm, per);
     sim.life.update(dtReal, per);
     sim.events?.tick(dtReal);
@@ -495,7 +503,7 @@ export function makeSim(S, hooks = {}) {
       const par = sim.agents.get(a.parentId); if (par) { par.done = true; par.wait = 0; releaseSpot(par); par.goal = null; }
       return;
     }
-    if (a.goal === 'load') { a.goal = null; return; }
+    if (a.goal === 'load' || a.goal === 'unload') { a.goal = null; return; }
     if (a.goal === 'visit' || a.goal === 'meet') { a.goal = null; return; }
     if (a.goal !== 'work' && a.goal !== 'sitwait') releaseSpot(a);
     a.goal = null;

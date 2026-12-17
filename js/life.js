@@ -111,7 +111,7 @@ export function makeLife(sim) {
   }
   function arrive(a) {
     if (a.goal === 'rest' && rnd() < 0.3) emote(a, 'e_heart', 1.2);
-    if (a.kind === 'v' && a.ref.vk === 'driver' && a.goal === 'load') emote(a, 'e_plus', 1.4);
+    if (a.kind === 'v' && a.ref.vk === 'driver' && a.goal === 'unload') emote(a, 'e_plus', 1.4);
   }
   function period(per) {
     const staff = [...sim.agents.values()].filter((a) => a.kind === 'p' && !a.path);
@@ -124,7 +124,9 @@ export function makeLife(sim) {
   function depth(list) {
     const tr = sim.truck;
     if (!tr) return;
-    const slide = tr.leaving ? tr.leaving * 1.2 : Math.max(0, 6 - tr.t * 2);   // rutor från platsen (in från höger, ut åt höger)
+    // rutor från platsen: in från höger på 12 spelminuter (ca 1,5 s) och saktar in, ut åt höger
+    const k = Math.min(1, tr.t / 12);
+    const slide = tr.leaving ? tr.leaving * 1.2 : 8 * (1 - k) * (1 - k);
     const x = (tr.x + slide) * T, y = tr.y * T;
     list.push({ k: (tr.y + 1) * T, f: (ctx) => drawTruck(ctx, x, y) });
   }

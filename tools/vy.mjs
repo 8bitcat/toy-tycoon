@@ -64,6 +64,15 @@ const SCEN = {
       await shot(page, n);
     }
   },
+  async lastbil(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const sim = window.__st.G.sim; sim.speed = 1; sim.truck = null; for (const [k, a] of sim.agents) if (a.ref?.vk === 'driver') sim.agents.delete(k); sim.S.phase = 'night'; sim.night = 1.39; sim.update(1 / 30); sim.S.min = 9 * 60 + 29; for (let i = 0; i < 200 && !sim.truck; i++) sim.update(1 / 30); sim.paused = true; });
+    for (const [n, f] of [['lastbil1', 20], ['lastbil2', 30], ['lastbil3', 150], ['lastbil4', 150]]) {
+      await ev(page, (f0) => { const G = window.__st.G, sim = G.sim; for (let i = 0; i < f0; i++) { sim.paused = false; sim.update(1 / 30); sim.paused = true; } if (sim.truck) G.game.centerOn(sim.truck.x + 1, sim.truck.y - 2); window.__lb = { t: sim.truck?.t, d: !!sim.truck?.driver }; }, f);
+      console.log(n, JSON.stringify(await ev(page, () => window.__lb)));
+      await shot(page, n);
+    }
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },
