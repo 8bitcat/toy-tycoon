@@ -63,6 +63,9 @@ export function makeGame(G) {
     if (ready) return { txt: t('Lansera «{0}»!', ready.d.name), go: () => openLaunch(ready) };
     const miss = S.products.find((p) => p.active && !sim.canMake(p));
     if (miss) return { txt: t('Köp {0} till fabriken', t(sim.machineFor(miss.need))), go: () => openPanel('decor', 'mach') };
+    // flaskhalsen (rapporten 17 dec: «Spelet säljer mindre än det kan, och säger det bara på ett ställe»)
+    const sh = shortage();
+    if (sh) return sh;
     if ((S.stats.released || S.staff.some((p) => (p.stress || 0) > 0.55)) && !has('staff')) return { txt: t('Bygg ett personalrum'), go: () => openPanel('build') };
     if (S.stats.released && !has('toilet')) return { txt: t('Bygg toaletter'), go: () => openPanel('build') };
     if (sim.stockTotal() > ECON.stockNoWarehouse * 0.6 && !has('warehouse')) return { txt: t('Bygg ett lager'), go: () => openPanel('build') };
@@ -77,6 +80,19 @@ export function makeGame(G) {
     if (i >= 0) { const g = L.goals[i]; return { txt: t(GOAL_TEXT[g.t], fmt(g.n)) + ` (${fmt(Math.min(g.n, sim.goalValue(g)))})`, go: () => openPanel('goals') }; }
     return { txt: t('Alla stjärnor! Prova nästa tomt.'), go: () => G.goto('map') };
   }
+
+  // Missades mer än en fjärdedel av efterfrågan förra månaden? → lappen säger det och leder rätt
+  function shortage() {
+    const m = S.lastMonth;
+    if (!m || !S.stats.released || !(m.missed >= 20) || !(m.missed > 0.25 * (m.dem || m.missed + m.sold))) return null;
+    if ((m.missShip || 0) > (m.missStock || 0)) {
+      if (!has('warehouse')) return { txt: t('Lastningen hinner inte: {0} missade. Bygg ett lager', fmt(m.missed)), go: () => openPanel('build'), warn: true };
+      return { txt: t('Lastningen hinner inte: {0} missade. Anställ en lagerarbetare', fmt(m.missed)), go: () => openPanel('staff', 'stock'), warn: true };
+    }
+    const full = sim.roleCount('worker') >= sim.roleCap('worker');
+    return { txt: t('Fabriken hinner inte: {0} missade', fmt(m.missed)), go: () => (full ? openPanel('decor', 'mach') : openPanel('staff', 'worker')), warn: true, staff: !full };
+  }
+  game.shortage = () => shortage();
 
   // ---------- guiden: pilen genom de första stegen (bara första tomten, tills första leksaken är lanserad) ----------
   // Ordningen: designstudion (dra, ändra storlek, vrid, bygg) → designer → ställ ut en sak → flytta den → vrid rummet →
@@ -453,10 +469,11 @@ export function makeGame(G) {
       const big = tw(ns.txt, true) + 40 <= 230;
       const nw = Math.min(230, tw(ns.txt, big) + 40), nh = 19;
       const pr = isDown(L0, 24, nw, nh) ? 1 : 0;
-      button(c, L0, 24, nw, nh, '', ns.go, { color: 'yellow' });
-      icon(c, 'idea', L0 + 3, 25 + pr);
-      text(c, fit(ns.txt, nw - 34, big), L0 + 21, 30 + pr - (big ? 1 : 0), { big, color: C.ink });
-      text(c, '>', L0 + nw - 9, 29 + pr, { big: true, color: C.ink });
+      const nc = ns.warn ? C.white : C.ink;
+      button(c, L0, 24, nw, nh, '', ns.go, { color: ns.warn ? 'red' : 'yellow' });
+      icon(c, ns.warn ? 'factory' : 'idea', L0 + 3, 25 + pr);
+      text(c, fit(ns.txt, nw - 34, big), L0 + 21, 30 + pr - (big ? 1 : 0), { big, color: nc, shadow: ns.warn ? '#00000055' : null });
+      text(c, '>', L0 + nw - 9, 29 + pr, { big: true, color: nc });
       guide.mark('note', L0, 24, nw, nh);
       stars(c, L0 + nw + 4, 27, S.stars.filter(Boolean).length, 3, 12);
       ui.hit(L0 + nw + 4, 24, 40, 18, () => openPanel('goals'));
@@ -592,7 +609,7 @@ export function makeGame(G) {
   }
   const firstRole = () => ROLE_ORDER.find((r) => ROLES[r].room && has(ROLES[r].room) && sim.roleCount(r) < sim.roleCap(r)) || ROLE_ORDER[0];
   const roleMissing = (r) => (ROLES[r].room ? has(ROLES[r].room) && !hasRole(r) : r === 'janitor' && w.litter.size > 5 && !hasRole(r));
-  function needsStaffDot() { return ROLE_ORDER.some(roleMissing); }
+  function needsStaffDot() { return ROLE_ORDER.some(roleMissing) || !!shortage()?.staff; }
   function needsResearchDot() { return has('lab') && !S.research.cur && sim.availableResearch().length > 0; }
   function designIdle() { return hasRole('designer') && !S.projects.some((p) => p.stage === 'design'); }
 
@@ -871,10 +888,20 @@ export function makeGame(G) {
       return;
     }
     if (tab === 'shop') {
-      const act = S.products.filter((p) => p.active || p.stock > 0);
+      // det som missas överst (rapporten 17 dec)
+      const act = S.products.filter((p) => p.active || p.stock > 0).sort((a, b) => (b.active ? b.missed || 0 : 0) - (a.active ? a.missed || 0 : 0));
       if (!act.length) { para(c, t('Inga leksaker i butikerna än.'), lr.x, lr.y + 4, lr.w, { big: true }); return; }
       text(c, t('Lager {0} av {1}', fmt(sim.stockTotal()), fmt(sim.stockCap())), r.x + r.w, r.y + 21 - 2, { align: 'right', color: C.ink2 });
-      const lr2 = { x: lr.x, y: lr.y + 8, w: lr.w, h: lr.h - 8 };
+      const sh = shortage();
+      let top0 = 8;
+      if (sh) {
+        nine(c, 'btn_red', lr.x, lr.y + 8, lr.w, 16);
+        text(c, fit(sh.txt, lr.w - 20), lr.x + 6, lr.y + 13, { color: C.white, shadow: '#00000055' });
+        text(c, '>', lr.x + lr.w - 9, lr.y + 13, { color: C.white });
+        ui.hit(lr.x, lr.y + 8, lr.w, 16, sh.go);
+        top0 = 27;
+      }
+      const lr2 = { x: lr.x, y: lr.y + top0, w: lr.w, h: lr.h - top0 };
       list(c, 'toys', lr2, 46, act.length, (i, y) => {
         const p = act[i];
         nine(c, 'panel_box', r.x, y, r.w, 44, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));

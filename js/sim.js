@@ -761,7 +761,7 @@ export function makeSim(S, hooks = {}) {
   };
   function monthlySales() {
     const shipMul = S.staff.some((p) => p.role === 'stock') ? 1 : roomsOf(w, 'warehouse').length ? 0.85 : 0.7;
-    let revenue = 0, sold = 0;
+    let revenue = 0, sold = 0, missStock = 0, missShip = 0;
     const top = [];
     for (const p of S.products) {
       if (!p.active && !p.stock) continue;
@@ -771,13 +771,15 @@ export function makeSim(S, hooks = {}) {
       p.hist.push({ y: S.year, m: S.month, n, dem });
       if (p.hist.length > 24) p.hist.shift();
       p.lastDem = dem; p.lastSold = n; p.missed = Math.max(0, dem - n);
+      // varför det missades: fabriken hann inte (lagret tog slut) eller lastningen hann inte (ingen lagerarbetare)
+      if (p.active && p.missed > 0) { const ship = Math.round(dem * (1 - shipMul)); missShip += Math.min(p.missed, ship); missStock += Math.max(0, p.missed - ship); }
       revenue += n * p.price; sold += n;
       top.push({ p, n });
       p.age++;
       // utgången: ingen vill ha den längre
       if (p.active && p.age > 4 && dem < 12) { p.active = false; p.make = false; news(sim.T('«{0}» har gått ur tiden. Den säljs inte längre i butikerna.', p.name)); }
     }
-    return { revenue, sold, top: top.sort((a, b) => b.n - a.n) };
+    return { revenue, sold, missStock, missShip, top: top.sort((a, b) => b.n - a.n) };
   }
 
   // ---------- rivalerna och nyheterna ----------
@@ -844,7 +846,7 @@ export function makeSim(S, hooks = {}) {
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();
