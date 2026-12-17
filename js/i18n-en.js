@@ -1202,4 +1202,7 @@ export const EN = {
   'Tips: här flyttar och vrider du saken': 'Tip: move and turn the item here',
   'Tips: personalen är stressad. Inred personalrummet': 'Tip: the staff are stressed. Decorate the staff room',
   'Tips: tryck på en sak för att flytta eller vrida den': 'Tip: tap an item to move or turn it',
+  'Under väntan: bygg toaletter': 'While you wait: build toilets',
+  'Under väntan: bygg ett lager': 'While you wait: build a warehouse',
+  'Vänta: klar om ca {0}': 'Wait: ready in about {0}',
 };

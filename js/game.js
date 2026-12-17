@@ -124,15 +124,32 @@ export function makeGame(G) {
   };
   const at = (id, label, up = null) => ({ id, label, up });   // up: pilen underifrån (null = efter var målet ligger)
   const atTile = (x, y, label) => ({ tile: { x, y }, label });
-  function tutBuild(type) {
+  function tutBuild(type, label = null) {
     const name = t(ROOMS[type].name);
     // Rummet står redan på en ledig plats. Att dra, ändra storlek och vrida är inga egna steg längre
     // (rapporten 17 dec: 38 steg före första lanseringen), utan står i raden under rummets namn.
     if (st.mode === 'build' && st.ghost?.type === type) return at('bb:ok', t('Tryck Bygg!'));
     if (st.mode === 'build') return at('bb:cancel', t('Avbryt – bygg {0} först', name));
-    if (st.panel === 'build') return at('room:' + type, t('Välj {0}', name));
-    return at('bar:build', t('Tryck Bygg'));
+    if (st.panel === 'build') { if (!guide.rect('room:' + type)) st.buildScrollTo = type; return at('room:' + type, t('Välj {0}', name)); }
+    return at('bar:build', label || t('Tryck Bygg'));
   }
+  // Nedräkning: hur länge projektets steg har kvar i verklig tid, räknat ur hur fort det har gått (rapporten 17 dec:
+  // «Något att göra medan leksaken byggs»). null tills det finns en takt att räkna med.
+  const etaMap = new Map();
+  function eta(pr) {
+    const p = sim.projectProgress(pr), now = performance.now() / 1000;
+    let e = etaMap.get(pr.id);
+    if (!e || e.stage !== pr.stage) { etaMap.set(pr.id, { stage: pr.stage, p, t: now, rate: 0, last: null }); return null; }
+    const dt = now - e.t;
+    if (dt >= 1) { const r = Math.max(0, (p - e.p) / dt); e.rate = e.rate ? e.rate * 0.7 + r * 0.3 : r; e.p = p; e.t = now; }
+    if (sim.paused || !(e.rate > 1e-4)) return e.last;
+    e.last = Math.max(1, (1 - p) / e.rate);
+    return e.last;
+  }
+  const fmtEta = (sec) => `${Math.floor(sec / 60)}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+  game.eta = (pr) => eta(pr);
+  // under väntan: toaletter och lager om kassan räcker med marginal
+  const sideBuild = () => ['toilet', 'warehouse'].find((ty) => !has(ty) && S.cash >= ROOMS[ty].base + ROOMS[ty].min[0] * ROOMS[ty].min[1] * ECON.tilePrice + 6000);
   function tutHire(role) {
     const name = t(ROLES[role].name);
     if (st.panel === 'staff' && (st.tab || ROLE_ORDER[0]) === role) return at('hire', t('Anställ en {0}', name.toLowerCase()));
@@ -163,10 +180,12 @@ export function makeGame(G) {
     if (!hasRole('worker')) return step(9, tutHire('worker'));
     const pr = S.projects[0];
     if (st.panel === 'toys' && guide.rect('toys:launch')) return step(11, at('toys:launch', t('Lansera!')));
+    const side = pr && pr.stage !== 'ready' && (!st.panel || st.panel === 'build') && (!st.mode || st.ghost?.type === 'toilet' || st.ghost?.type === 'warehouse') ? sideBuild() : null;
+    if (side) return step(10, tutBuild(side, side === 'toilet' ? t('Under väntan: bygg toaletter') : t('Under väntan: bygg ett lager')));
     if (st.mode) return null;
     if (st.panel) return step(pr && pr.stage === 'ready' ? 11 : 10, at('bar:' + st.panel, t('Stäng rutan')));
     if (pr && pr.stage === 'ready') return step(11, at('proj0', t('Lansera!')));
-    if (pr) return step(10, at('proj0', t('Vänta: leksaken ritas och byggs')));
+    if (pr) { const e = eta(pr); return step(10, at('proj0', e ? t('Vänta: klar om ca {0}', fmtEta(e)) : t('Vänta: leksaken ritas och byggs'))); }
     return at('note', t('Nästa steg står här'));
   }
   // ---- tipsen efter guiden: inreda, flytta och vrida, första gången de behövs (rapporten 17 dec, s10) ----
@@ -520,8 +539,9 @@ export function makeGame(G) {
       // projekten i arbete: små kort under
       let y = 47;
       for (const pr of S.projects.slice(0, 3)) {
-        const s = `${fit(pr.d.name, 70)}: ${t(STAGE[pr.stage])}`;
-        const ww = Math.min(170, tw(s) + 26);
+        const e = pr.stage !== 'ready' ? eta(pr) : null;
+        const s = `${fit(pr.d.name, 70)}: ${t(STAGE[pr.stage])}` + (e ? ` · ${fmtEta(e)}` : '');
+        const ww = Math.min(190, tw(s) + 26);
         c.fillStyle = C.ink; c.fillRect(L0 - 1, y - 1, ww + 2, 14); c.fillStyle = pr.stage === 'ready' ? '#c8f0b0' : C.paper; c.fillRect(L0, y, ww, 12);
         icon(c, 'pencil', L0, y - 2, 0);
         text(c, s, L0 + 18, y + 3, { color: C.ink });
@@ -818,6 +838,8 @@ export function makeGame(G) {
     // två kolumner: med tre blev korten för smala och beskrivningen rann ut under kortet (Carl 13 dec)
     const cols = r.w >= 200 ? 2 : 1, cw = Math.floor((r.w - (cols - 1) * 4) / cols), ch = 47;
     const rows = Math.ceil(all.length / cols);
+    // guiden pekar på ett rum längre ner: rulla dit
+    if (st.buildScrollTo) { const i0 = all.indexOf(st.buildScrollTo); st.buildScrollTo = null; if (i0 >= 0) { const sc = ui.scroll('build', r.x, r.y, r.w, r.h, rows * (ch + 4)); sc.y = Math.max(0, Math.min(sc.max, Math.floor(i0 / cols) * (ch + 4))); } }
     list(c, 'build', r, ch + 4, rows, (row, y) => {
       for (let k = 0; k < cols; k++) {
         const i = row * cols + k; if (i >= all.length) break;
