@@ -1,6 +1,6 @@
 {
-  "version": "0.3.0",
-  "title": "Fabriken lever: porten, lastbilen, packlinan, lekrummet, mynten och lanseringsfesten",
-  "zip": "app-paket/toytycoon-0.3.0.zip",
-  "sha256": "608ddeceed314c73ea4aea2298cb256ef813d45eb43a85c04215291a906cea4e"
+  "version": "0.4.0",
+  "title": "Mer att göra: tidsandeklockan, dagens beställning, mässan, julklappsduellen, serier, museet, dela och kurser",
+  "zip": "app-paket/toytycoon-0.4.0.zip",
+  "sha256": "cbe643320624d4adf170365b6b516861e5902fd0e25201bb80314748a4c0e41e"
 }
