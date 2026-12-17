@@ -472,7 +472,13 @@ export function makeGame(G) {
   }
 
   // ---------- toast ----------
-  function toast(txt, life = 2.6) { st.toast = { txt, life }; }
+  // lapparna i kö: en i taget, samma text två gånger blir en (rapporten 17 dec, a3)
+  function toast(txt, life = 2.6) {
+    if (!txt) return;
+    if (st.toast?.txt === txt) { st.toast.life = Math.max(st.toast.life, life); return; }
+    if (!st.toast) { st.toast = { txt, life }; return; }
+    st.toastQ = (st.toastQ || []).filter((q) => q.txt !== txt).concat({ txt, life }).slice(-3);
+  }
   game.toast = toast;
   sim.hooks.onToast = (txt) => toast(txt, 3.2);
 
@@ -492,7 +498,7 @@ export function makeGame(G) {
   // ---------- ritning ----------
   game.draw = (ctx, dt, layers) => {
     sim.update(dt);
-    if (st.toast) { st.toast.life -= dt; if (st.toast.life <= 0) st.toast = null; }
+    if (st.toast) { st.toast.life -= dt; if (st.toast.life <= 0) st.toast = st.toastQ?.shift() || null; }
     for (const m of st.ticker) m.life -= dt;
     st.ticker = st.ticker.filter((m) => m.life > 0);
     if (st.cursor) { st.cursor.life -= dt; if (st.cursor.life <= 0) st.cursor = null; }
@@ -509,6 +515,7 @@ export function makeGame(G) {
   function drawHud(c, dt) {
     const W = ui.W, H = ui.H, L0 = ui.safeL + 3, R0 = W - ui.safeR - 3;
     guide.reset();
+    st.projR = 0;
     if (st.designer) { st.designer.draw(c, dt); if (st.toast) drawToast(c); drawTut(c, dt); return; }
     // ---- översta raden ----
     const cf = st.coins, shown = cf ? Math.round(S.cash - cf.delta * (1 - cf.got / cf.n)) : S.cash;
@@ -549,6 +556,7 @@ export function makeGame(G) {
         icon(c, 'pencil', L0, y - 2, 0);
         text(c, s, L0 + 18, y + 3, { color: C.ink });
         if (pr.stage !== 'ready') { c.fillStyle = C.green2; c.fillRect(L0, y + 11, Math.round(ww * Math.min(1, sim.projectProgress(pr))), 1); }
+        st.projR = Math.max(st.projR, L0 + ww);
         ui.hit(L0, y, ww, 12, () => (pr.stage === 'ready' ? openLaunch(pr) : openPanel('toys', 'projects')));
         if (pr === S.projects[0]) guide.mark('proj0', L0, y, ww, 12);
         y += 14;
@@ -608,13 +616,17 @@ export function makeGame(G) {
     drawTut(c, dt);
   }
   function drawToast(c) {
-    const W = ui.W;
-    const s = st.toast.txt, mw = Math.min(W - 60, tw(s, true) + 16);
-    const lines = wrap(s, mw - 12, true).slice(0, 3), th = 8 + lines.length * 10;
-    // Över en öppen panel hamnar toasten ovanför nederlisten i stället för mitt i flikarna.
-    const y0 = (st.panel || st.launch || st.designer) ? barY() - 4 - th : 46;
-    chalkPanel(c, (W - mw) >> 1, y0, mw, th);
-    lines.forEach((l, i) => text(c, l, W >> 1, y0 + 6 + i * 10, { big: true, align: 'center', color: C.chalk }));
+    const W = ui.W, L0 = ui.safeL + 3, R0 = W - ui.safeR - 3, s = st.toast.txt;
+    // Med en ruta öppen ligger lappen i översta raden (över datumet), aldrig över listan eller knapparna.
+    // Annars under nästa steg-lappen, till vänster om månadskortet.
+    const modal = st.panel || st.launch || st.monthRep || st.report || sim.events?.card;
+    let a = modal || !st.projR ? L0 : st.projR + 6, b = modal ? R0 - 4 * 26 - 12 : R0;
+    if (!modal && !st.designer && S.lastMonth && !st.mode && !st.sel) b = R0 - 144;
+    const big = tw(s, true) + 16 <= b - a, mw = Math.min(b - a, tw(s, big) + 16);
+    const lh = big ? 10 : 8, lines = wrap(s, mw - 12, big).slice(0, modal ? 2 : 3), th = 8 + lines.length * lh;
+    const x0 = Math.round((a + b - mw) / 2), y0 = st.designer ? barY() - 4 - th : modal ? Math.max(2, 25 - th) : 47;
+    chalkPanel(c, x0, y0, mw, th);
+    lines.forEach((l, i) => text(c, l, x0 + (mw >> 1), y0 + 5 + i * lh, { big, align: 'center', color: C.chalk }));
   }
   // ---- månadskortet uppe till höger (rapporten 17 dec: «stannar kvar som ett kort … tryck öppnar en rapport») ----
   function drawMonthCard(c, R0) {

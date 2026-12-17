@@ -116,6 +116,13 @@ const SCEN = {
     await page.waitForTimeout(150); await shot(page, 'mynt1');
     await page.waitForTimeout(200); await shot(page, 'mynt2');
   },
+  async lapp(page) {
+    await SCEN.foretag0(page);
+    await ev(page, () => { const g = window.__st.G.game; g.openPanel('staff', 'designer'); g.toast('Farid är anställd!'); g.toast('Prototypen av «Robo Rex» är klar!'); });
+    await shot(page, 'lapp1');
+    await ev(page, () => { const g = window.__st.G.game; g.st.panel = null; g.st.toast = { txt: 'Prototypen av «Robo Rex» är klar! Barnen kommer och testar den i lekrummet.', life: 3 }; });
+    await shot(page, 'lapp2');
+  },
   async personal(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('staff', 'designer')); await shot(page, 'personal'); },
   async leksaker(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'shop')); await shot(page, 'leksaker'); },
   async nyheter(page) { await SCEN.foretag0(page); await ev(page, () => window.__st.G.game.openPanel('toys', 'news')); await shot(page, 'nyheter'); },
