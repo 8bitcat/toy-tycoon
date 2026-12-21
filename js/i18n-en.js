@@ -1333,4 +1333,10 @@ export const EN = {
   'Lån taget': 'Loan taken',
   'Säg upp': 'Let go',
   'Byt typ': 'Change type',
+  'Du har god chans att vinna priset.': 'You have a good chance of winning the prize.',
+  'Priset för bästa leksak går att ta i år.': 'The best toy prize is within reach this year.',
+  'Priset för bästa leksak är svårt i år.': 'The best toy prize is hard this year.',
+  'Din bästa {0} mot rivalernas {1}.': 'Your best {0} against the rivals’ {1}.',
+  'Men det du visar säljer 20 % mer resten av året, och köparna beställer direkt.': 'But what you show sells 20% more for the rest of the year, and buyers order right away.',
+  'Visa på mässan · {0} kr': 'Show at the fair · {0} kr',
 };

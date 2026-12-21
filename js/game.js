@@ -23,6 +23,7 @@ import { openFair, runFair, boothCost, FAIR_MONTH, FAIR_MAX } from './fair.js';
 const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
 const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', stock: 'Lager', researcher: 'Labb', tester: 'Test', marketer: 'Reklam', janitor: 'Städ' };
 const STAGE = { design: 'Ritas', proto: 'Prototyp byggs', test: 'Barntest', ready: 'Redo att lansera!' };
+const sc10 = (x) => `${(+x || 0).toFixed(1)}/10`;   // betyg «av 10» (rapporten 21 dec, u24)
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 
 // tipsen efter guiden (sparas för hela appen)
@@ -512,7 +513,7 @@ export function makeGame(G) {
         c.fillStyle = C.ink; c.fillRect(r.x, y, 10, 10); c.fillStyle = on ? C.green : C.white; c.fillRect(r.x + 1, y + 1, 8, 8);
         if (on) text(c, 'v', r.x + 5, y + 2, { align: 'center', color: C.white });
         text(c, fit(p.name, cw - 40), r.x + 14, y + 2, { color: C.ink });
-        text(c, p.score.toFixed(1), r.x + cw, y + 2, { align: 'right', color: p.score >= 7 ? C.green : C.ink2 });
+        text(c, sc10(p.score), r.x + cw, y + 2, { align: 'right', color: p.score >= 7 ? C.green : C.ink2 });
         ui.hit(r.x - 1, y - 2, cw + 2, 14, () => {
           if (on) F.picked = F.picked.filter((id) => id !== p.id); else if (F.picked.length < FAIR_MAX) F.picked.push(p.id); else toast(t('Högst {0} leksaker i montern.', FAIR_MAX));
           play('tap');
@@ -522,12 +523,23 @@ export function makeGame(G) {
         const y = r.y + 12 + i * 22;
         text(c, fit(rv.name, cw - 30), xr, y + 2, { color: C.ink });
         text(c, fit(rv.rival, cw - 30), xr, y + 10, { color: C.ink2 });
-        text(c, rv.score.toFixed(1), xr + cw, y + 2, { align: 'right', color: C.red });
+        text(c, sc10(rv.score), xr + cw, y + 2, { align: 'right', color: C.ink });
       });
       const cost = boothCost(F.y) * F.picked.length;
+      // chansen och vad mässan ger, i den tomma nedre halvan (rapporten 21 dec, u24)
+      const myBest = Math.max(0, ...S.products.filter((p) => F.picked.includes(p.id)).map((p) => p.score));
+      const rivBest = Math.max(0, ...F.rivals.map((rv) => rv.score));
+      if (F.picked.length) {
+        const odds = myBest >= rivBest ? t('Du har god chans att vinna priset.') : rivBest - myBest <= 1 ? t('Priset för bästa leksak går att ta i år.') : t('Priset för bästa leksak är svårt i år.');
+        let yy = by - 50;
+        c.fillStyle = '#fff8ec'; c.fillRect(r.x - 2, yy - 3, r.w + 4, 34);
+        text(c, fit(t('Din bästa {0} mot rivalernas {1}.', sc10(myBest), sc10(rivBest)), r.w), r.x, yy, { big: true, color: C.ink }); yy += 11;
+        text(c, fit(odds, r.w), r.x, yy, { color: myBest >= rivBest ? C.green : C.ink }); yy += 9;
+        text(c, fit(t('Men det du visar säljer 20 % mer resten av året, och köparna beställer direkt.'), r.w), r.x, yy, { color: C.green });
+      }
       text(c, fit(t('Monterhyra {0} kr per leksak. Köparna beställer efter betyget.', fmt(boothCost(F.y))), r.w), r.x, by - 12, { color: C.ink2 });
       button(c, r.x, by, 110, 18, t('Hoppa över'), () => { F.res = { skipped: true }; close(); }, { big: false });
-      button(c, r.x + r.w - 150, by, 150, 18, t('Visa på mässan'), () => {
+      button(c, r.x + r.w - 150, by, 150, 18, F.picked.length ? t('Visa på mässan · {0} kr', fmt(cost)) : t('Visa på mässan'), () => {
         const res = runFair(S, sim.demandOf);
         if (res.cash - res.cost > 0) st.coins = { t: 0, n: 10, delta: res.cash - res.cost, got: 0 };
         const top = res.rows[0];
@@ -535,7 +547,7 @@ export function makeGame(G) {
         play(res.win ? 'star' : 'cash');
         try { window.stats8?.h(res.win ? 'massan_vinst' : 'massan'); } catch { /* ingen statistik */ }
         G.persist();
-      }, { color: 'green', big: false, disabled: !F.picked.length || S.cash < cost, sub: '-' + fmt(cost) + ' kr' });
+      }, { color: 'green', big: false, disabled: !F.picked.length || S.cash < cost });
       return;
     }
     if (F.res.skipped) { close(); return; }
@@ -549,7 +561,7 @@ export function makeGame(G) {
     R.rows.slice(0, 6).forEach((row, i) => {
       if (row.mine) { c.fillStyle = '#d8f3c0'; c.fillRect(r.x - 1, y - 2, r.w + 2, 11); }
       text(c, fit(`${i + 1}. ${row.name} · ${row.mine ? t('du') : row.rival}`, r.w - 110), r.x, y, { color: C.ink });
-      text(c, row.score.toFixed(1), r.x + r.w - 70, y, { align: 'right', color: C.ink2 });
+      text(c, sc10(row.score), r.x + r.w - 70, y, { align: 'right', color: C.ink2 });
       text(c, t('{0} st', fmt(row.n)), r.x + r.w, y, { align: 'right', color: row.mine ? C.green : C.ink2 });
       y += 11;
     });
