@@ -942,7 +942,11 @@ export function makeSim(S, hooks = {}) {
       // rivalerna. Rivalerna räknas med 5 % avdrag, som förut.
       const best = sales.top[0];
       const rivs = S.rivalToys.filter((r) => r.y === S.year).sort((a, b) => b.score - a.score).slice(0, 3);
-      const rivN = (r) => sim.demandOf({ ...best.p, score: r.score, hit: null, mkt: 0.8, age: 1, price: fairPrice(best.p.d, best.p.year), line: r.line, fairY: null }, 11);
+      // Rivalerna säljer i spelarens storlek (rapporten 21 dec, m22): din bästsäljare i december är skalan, och
+      // betyget avgör om rivalens leksak säljer mer eller mindre. Förut räknades rivalen som en full efterfrågan
+      // (3 803 st mot 123 i provet), så att en ny spelare aldrig kunde vinna.
+      const q = (sc) => Math.pow(clamp(sc, 1, 10) / 10, 2.4), qBest = q(best.p.score) * (best.p.hit ? 2.5 : 1);
+      const rivN = (r) => Math.max(10, Math.round(best.n * q(r.score) / qBest * (0.85 + rnd() * 0.3)));
       duel = [
         ...sales.top.slice(0, 3).filter((x) => x.n > 0).map((x) => ({ name: x.p.name, n: x.n, mine: true })),
         ...rivs.map((r) => ({ name: r.name, rival: r.rival, n: rivN(r), mine: false })),
