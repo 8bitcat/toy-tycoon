@@ -118,6 +118,7 @@ export function makeSim(S, hooks = {}) {
     return 'ok';
   };
   // hur många platser rollen har och hur många som arbetar där
+  sim.noSpot = () => [...sim.agents.values()].some((a) => a.kind === 'p' && a.noSpot && ROLES[a.ref?.role]?.room);
   sim.roleCap = (role) => (ROLES[role].room ? roleSpots(role).length : 99);
   sim.roleCount = (role) => S.staff.filter((p) => p.role === role).length;
 
@@ -253,8 +254,13 @@ export function makeSim(S, hooks = {}) {
       releaseSpot(a);
     }
     if (goSpot(a, sp, 'work')) return;
-    // ingen plats: vänta i korridoren (gnäller lite)
-    if (!a.path) { wander(a); if (!a.noSpot) { a.noSpot = true; sim.life?.emote(a, 'e_question'); } }
+    // ingen plats: vänta vid rummets dörr och säg det (rapporten 21 dec, a21: förut stod de stilla mitt på golvet)
+    if (!a.path) {
+      const room = R.room && roomsOf(w, R.room)[0], door = room?.door;
+      wander(a, door ? [door.ox ?? door.x, door.oy ?? door.y] : null);
+      if (!a.noSpot || rnd() < 0.3) { sim.life?.say(a, 'Ingen plats!'); sim.life?.emote(a, 'e_question'); }
+      a.noSpot = true;
+    }
   }
   function packTile() {
     for (const o of w.objs.values()) {

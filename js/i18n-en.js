@@ -1333,6 +1333,7 @@ export const EN = {
   'Lån taget': 'Loan taken',
   'Säg upp': 'Let go',
   'Byt typ': 'Change type',
+  'Ingen plats!': 'No room!',
   'Köp fler maskiner i Inred': 'Buy more machines in Decorate',
   'Kassan räckte inte till material: {0} missade': 'Not enough cash for materials: {0} missed',
   'Inga lediga maskiner: {0} missade. Köp en maskin': 'No free machines: {0} missed. Buy a machine',

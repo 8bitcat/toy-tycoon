@@ -818,7 +818,7 @@ export function makeGame(G) {
       let x = L0 + Math.floor((R0 - L0 - total) / 2);
       for (const [id, ic, label] of items) {
         const active = st.panel === id;
-        const dot = id === 'research' ? needsResearchDot() : id === 'staff' ? needsStaffDot() : id === 'toys' ? S.projects.some((p) => p.stage === 'ready') : id === 'design' ? designIdle() : false;
+        const dot = id === 'research' ? needsResearchDot() : id === 'decor' ? sim.noSpot() : id === 'staff' ? needsStaffDot() : id === 'toys' ? S.projects.some((p) => p.stage === 'ready') : id === 'design' ? designIdle() : false;
         guide.mark('bar:' + id, x, y, bw, bh);
         button(c, x, y, bw, bh, '', () => (id === 'design' ? openDesigner() : st.panel === id ? closePanel() : openPanel(id, id === 'staff' ? firstRole() : null)), { color: active ? 'green' : 'yellow' });
         const inner = bw - 8, lw = tw(label), showL = 18 + lw <= inner;
