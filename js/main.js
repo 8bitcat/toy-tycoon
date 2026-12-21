@@ -252,9 +252,30 @@ try { window.stats8?.start(STATS_APP, { version: VERSION, befintlig: false }); }
 startNotify(G);
 startOffer();
 startShop(() => { G.persist(); });
-loadAssets().then(() => {
+const ready = loadAssets().then(() => {
   G.goto('start');
   requestAnimationFrame((n) => { last = n; frame(n); });
 });
+// länken från App Store-händelsen Leksaksmässan (toytycoon://massan, rapporten 21 dec p23): fortsätt spelet och öppna
+// årets mässa om den inte redan hållits och det finns leksaker att visa
+function openLink(url) {
+  if (!/massan/.test(url || '')) return;
+  G.st8('lank_massan');
+  ready.then(() => {
+    if (G.sceneName !== 'game') G.play();
+    setTimeout(() => {
+      const g = G.game, S = G.sim?.S;
+      if (!g || !S) return;
+      if (S.fair?.y !== S.year && S.products.some((p) => p.active)) g.openFair();
+      else G.toast(t('Leksaksmässan öppnar varje februari. Visa dina tre bästa leksaker då!'));
+    }, 700);
+  });
+}
+window.__st.openLink = openLink;
+try {
+  const AP = window.Capacitor?.Plugins?.App;
+  AP?.addListener?.('appUrlOpen', (e) => openLink(e?.url));
+  AP?.getLaunchUrl?.()?.then?.((r) => openLink(r?.url))?.catch?.(() => {});
+} catch { /* webben */ }
 // testerna
 window.__st.newGame = (i = 0) => G.playLevel(i, true);

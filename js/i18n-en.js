@@ -1429,6 +1429,12 @@ export const EN = {
   'Senast: «{0}» {1}/10 ({2} {3})': 'Latest: «{0}» {1}/10 ({2} {3})',
   'Inget nytt än': 'Nothing new yet',
   'Slår tillbaka!': 'Striking back!',
+  // rivalernas leksaksnamn (toys.js rivalToyName)
+  'Superhjälten {0}': 'Superhero {0}', 'Docktjejen {0}': 'Doll Girl {0}', 'Gosedjuret {0}': 'Cuddly {0}', 'Robotkapten {0}': 'Robot Captain {0}', 'Prinsessan {0}': 'Princess {0}', 'Monstret {0}': '{0} the Monster',
+  'Turbobilen {0}': 'Turbo Car {0}', 'Snabbtåget {0}': 'Express Train {0}', 'Rymdskeppet {0}': 'Starship {0}', 'Racern {0}': 'Racer {0}', 'Brandbilen {0}': 'Fire Truck {0}',
+  'Borgsatsen {0}': 'Castle Set {0}', 'Byggpaketet {0}': 'Build Kit {0}', 'Rymdbasen {0}': 'Space Base {0}', 'Stadssatsen {0}': 'City Set {0}',
+  'Snurran {0}': 'Spinner {0}', 'Pusslet {0}': 'Puzzle {0}', 'Prylen {0}': 'Gizmo {0}', 'Bollen {0}': 'Ball {0}',
+  'Leksaksmässan öppnar varje februari. Visa dina tre bästa leksaker då!': 'The toy fair opens every February. Show your three best toys then!',
   // fritt läge (s24)
   'Fritt läge': 'Free play',
   'Fritt läge: inga mål och dubbel startkassa. Bygg den leksaksfabrik du alltid velat ha, från 1950 och framåt.': 'Free play: no goals and double starting cash. Build the toy factory you always wanted, from 1950 onwards.',

@@ -5,6 +5,7 @@
 //   barn 4–7, barn 8–12, samlare] (0–3, hur mycket gruppen gillar delen), tags (teman), tier (tekniksteg), fam (familj),
 //   art (bildens nyckel i assets/toys), need (kräver maskin) }
 // Delar med y > startåret och fp > 0 måste forskas fram i labbet (de dyker upp i forskningen när året är inne).
+import { t } from './i18n.js';
 
 export const AUD = [
   { id: 'toddler', name: 'Småbarn', icon: 'aud_toddler', tech: 0.25 },
@@ -502,8 +503,9 @@ const RIVAL_NAMES = {
   build: ['Borgsatsen {0}', 'Byggpaketet {0}', 'Rymdbasen {0}', 'Stadssatsen {0}'],
   gadget: ['Snurran {0}', 'Pusslet {0}', 'Prylen {0}', 'Bollen {0}'],
 };
-const RIVAL_SUFFIX = ['Max', 'Zoom', 'Prima', 'Blixt', 'Nova', 'Bamse', 'Lilla My', 'Turbo', 'Stella', 'Kosmo', 'Pling', 'Roxy', 'Duni', 'Fixa', 'Grym', 'Mysa'];
-export const rivalToyName = (line, rnd = Math.random) => { const a = RIVAL_NAMES[line]; return a[Math.floor(rnd() * a.length)].replace('{0}', RIVAL_SUFFIX[Math.floor(rnd() * RIVAL_SUFFIX.length)]); };
+const RIVAL_SUFFIX = ['Max', 'Zoom', 'Prima', 'Blixt', 'Nova', 'Bumle', 'Lilla Mo', 'Turbo', 'Stella', 'Kosmo', 'Pling', 'Roxy', 'Duni', 'Fixa', 'Grym', 'Mysa'];
+// namnet översätts när det skapas, så att rivalernas leksaker heter något på engelska i det engelska spelet (21 dec)
+export const rivalToyName = (line, rnd = Math.random) => { const a = RIVAL_NAMES[line]; return t(a[Math.floor(rnd() * a.length)], RIVAL_SUFFIX[Math.floor(rnd() * RIVAL_SUFFIX.length)]); };
 
 // ---------- forskningen ----------
 // Allt som kan forskas: delar (part-<slot>-<id>), delbyten (mix-…), klassiker (classic-<id>), maskiner, kontor och
