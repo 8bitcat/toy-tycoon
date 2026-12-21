@@ -20,6 +20,7 @@ const rnd = Math.random;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const TRUCK_IN = 12;   // spelminuter som lastbilen kör in
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const BELT = [{ price: 6000, m: 1.25, p: 1.5 }, { price: 15000, m: 1.5, p: 2 }, { price: 35000, m: 1.8, p: 2.6 }];
 const fmtKr = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const WORK_USES = ['design', 'build', 'machine', 'stock', 'research', 'test', 'market', 'boss'];
 
@@ -823,13 +824,14 @@ export function makeSim(S, hooks = {}) {
   function tickFactory(dm) {
     for (const k in cap) cap[k] = 0;
     const ws = workingAgents('worker');
+    const bl = BELT[(S.belt || 0) - 1];   // löpande bandet (rapporten 21 dec, s21)
     for (const a of ws) {
       const o = objOfSpot(a.spot), M = o && MACHINES[o.key];
       if (!M || !M.rate) continue;
-      cap[M.kind] += M.rate * workRate(a.ref) * dm;
+      cap[M.kind] += M.rate * workRate(a.ref) * dm * (bl ? bl.m : 1);
     }
     // packlinorna går av sig själva så länge någon arbetar i fabriken
-    if (ws.length) for (const o of w.objs.values()) if (o.key === 'packing_line') cap.pack += MACHINES.packing_line.rate * dm;
+    if (ws.length) for (const o of w.objs.values()) if (o.key === 'packing_line') cap.pack += MACHINES.packing_line.rate * dm * (bl ? bl.p : 1);
     if (!cap.pack) return;
     const want = S.products.filter((p) => p.active && p.make);
     if (!want.length) return;
@@ -1000,6 +1002,21 @@ export function makeSim(S, hooks = {}) {
     sim.hooks.onDayEnd?.(summary);
     checkGoals();
   }
+
+  // ---------- löpande bandet i fabriken, nivå 1–3 (rapporten 21 dec, s21) ----------
+  // Varje nivå gör maskinerna snabbare (m) och packlinorna ännu snabbare (p): svaret på «Fabriken hinner inte»
+  // när alla maskiner redan har en arbetare. Bandet syns längst ner på fabriksgolvet (render.js).
+  sim.BELT = BELT;
+  sim.buyBelt = () => {
+    const lv = S.belt || 0, b = BELT[lv];
+    if (!b) return 'max';
+    if (!roomsOf(w, 'factory').length) return 'room';
+    if (S.cash < b.price) return 'cash';
+    S.cash -= b.price; S.belt = lv + 1;
+    news(sim.T('Löpande band nivå {0}: maskinerna går {1} % fortare och packlinorna {2} % fortare.', lv + 1, Math.round((b.m - 1) * 100), Math.round((b.p - 1) * 100)), 'good');
+    st8('band_' + (lv + 1));
+    return 'ok';
+  };
 
   // ---------- kostnaderna och banklånet (rapporten 21 dec, u26) ----------
   sim.salaries = () => S.staff.reduce((s, p) => s + p.salary, 0);

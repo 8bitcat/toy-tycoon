@@ -37,6 +37,8 @@ export function drawWorld(ctx, sim, cam, view, opt = {}) {
     ctx.fillStyle = '#e8c890'; ctx.fillRect(x * T + 6, y * T + 13, 4, 2); ctx.fillRect(x * T + 14, y * T + 9, 3, 2); ctx.fillStyle = '#c89860'; ctx.fillRect(x * T + 11, y * T + 16, 3, 2);
     if (v > 0.6) { ctx.fillStyle = '#fbf7ef'; ctx.fillRect(x * T + 8, y * T + 18, 4, 2); }
   }
+  // löpande bandet längst ner på fabriksgolvet (rapporten 21 dec, s21)
+  if (sim.S.belt > 0) for (const r of w.rooms.values()) if (r.type === 'factory') drawBelt(ctx, r, sim, t);
   // skolgårdens planer och kritmålningar
   sim.life?.ground(ctx);
   // 2. väggrader: byggnadens norra vägg och varje rums översta rad
@@ -128,6 +130,29 @@ export function drawWorld(ctx, sim, cam, view, opt = {}) {
   if (dark > 0) { ctx.fillStyle = `rgba(20,16,40,${dark.toFixed(3)})`; ctx.fillRect(cam.x, cam.y, view.w + T, view.h + T); }
 }
 
+// Bandet: mörk duk med ljusa ränder som rör sig (fortare för varje nivå), rullar i ändarna, sidolist i nivåns färg
+// (grå, blå, guld) och kartonger som åker med när fabriken tillverkar. Dörrens ruta hoppas över.
+function drawBelt(ctx, r, sim, t) {
+  const lv = sim.S.belt, y = (r.y + r.h - 1) * T + 9, X0 = (r.x + 1) * T - 4, X1 = (r.x + r.w - 1) * T + 4;
+  const rail = ['#948c80', '#5b8fd9', '#e8b84a'][lv - 1] || '#948c80';
+  const on = sim.madeAt != null && sim.t - sim.madeAt < 3 && !sim.noMat?.(), sp = on ? 10 + lv * 8 : 0;
+  const d = r.door, segs = d && d.y === r.y + r.h - 1 ? [[X0, d.x * T - 3], [(d.x + 1) * T + 3, X1]] : [[X0, X1]];
+  for (const [x0, x1] of segs) {
+    if (x1 - x0 < 12) continue;
+    ctx.fillStyle = '#2a1c1e'; ctx.fillRect(x0 - 1, y - 1, x1 - x0 + 2, 12);
+    ctx.fillStyle = rail; ctx.fillRect(x0, y, x1 - x0, 2); ctx.fillRect(x0, y + 8, x1 - x0, 2);
+    ctx.fillStyle = '#4a4450'; ctx.fillRect(x0, y + 2, x1 - x0, 6);
+    ctx.fillStyle = '#6a6470';
+    for (let x = x0 + ((t * sp) % 6); x < x1 - 1; x += 6) ctx.fillRect(Math.round(x), y + 3, 2, 4);
+    ctx.fillStyle = '#2a1c1e'; ctx.fillRect(x0, y + 1, 3, 8); ctx.fillRect(x1 - 3, y + 1, 3, 8);
+    if (on) for (let i = 0; i < 1 + lv; i++) {
+      const k = ((t * sp / (x1 - x0)) + i / (1 + lv)) % 1, bx = Math.round(x0 + 4 + k * (x1 - x0 - 14));
+      ctx.fillStyle = '#2a1c1e'; ctx.fillRect(bx - 1, y - 5, 10, 8);
+      ctx.fillStyle = '#d9a066'; ctx.fillRect(bx, y - 4, 8, 6);
+      ctx.fillStyle = '#b87a45'; ctx.fillRect(bx + 3, y - 4, 2, 6);
+    }
+  }
+}
 const STOP_LAMP = new Set(['saw_bench', 'sewing_station', 'tin_press', 'injection_molder', 'packing_line', 'robot_arm', 'paint_booth']);
 function drawObj(ctx, o, t, opt) {
   // vriden sak: sidobild (vänd åt höger, speglas åt vänster) eller baksida; saknas bilden används framsidan

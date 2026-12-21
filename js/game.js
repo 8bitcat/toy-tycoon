@@ -1050,8 +1050,12 @@ export function makeGame(G) {
     } else if (m.missed > 0) {
       // det som faktiskt stoppar (rapporten 21 dec, m21): är alla maskiner upptagna hjälper inte fler arbetare
       const full = sim.roleCount('worker') >= sim.roleCap('worker');
-      para(c, full ? t('Fabriken hann inte med: {0} leksaker missades. Alla maskiner har en arbetare, så köp fler maskiner först.', fmt(m.missed)) : t('Fabriken hann inte med: {0} leksaker missades. Det finns lediga maskiner: anställ fler fabriksarbetare.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
-      if (full) button(c, r.x + r.w - 126, y - 2, 124, 18, t('Köp maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });
+      const beltOk = full && sim.BELT[S.belt || 0];
+      para(c, beltOk ? t('Fabriken hann inte med: {0} leksaker missades. Alla maskiner har en arbetare: köp fler maskiner eller ett löpande band.', fmt(m.missed)) : full ? t('Fabriken hann inte med: {0} leksaker missades. Alla maskiner har en arbetare, så köp fler maskiner först.', fmt(m.missed)) : t('Fabriken hann inte med: {0} leksaker missades. Det finns lediga maskiner: anställ fler fabriksarbetare.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
+      if (beltOk) {
+        button(c, r.x + r.w - 126, y - 2, 62, 18, t('Maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });
+        button(c, r.x + r.w - 62, y - 2, 62, 18, t('Band'), () => { st.monthRep = false; const f = [...w.rooms.values()].find((x) => x.type === 'factory'); if (f) { st.sel = { kind: 'room', id: f.id }; centerOn(f.x + f.w / 2, f.y + f.h / 2); } }, { color: 'green', big: false });
+      } else if (full) button(c, r.x + r.w - 126, y - 2, 124, 18, t('Köp maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });
       else button(c, r.x + r.w - 126, y - 2, 124, 18, t('Anställ'), () => { st.monthRep = false; openPanel('staff', 'worker'); }, { color: 'green', big: false });
     }
   }
@@ -1154,7 +1158,7 @@ export function makeGame(G) {
     } else if (s.kind === 'room') {
       const r = w.rooms.get(s.id); if (!r) { st.sel = null; return; }
       const def = ROOMS[r.type];
-      const inner = paperPanel(c, x, y, w0, 122, null, () => { st.sel = null; });
+      const inner = paperPanel(c, x, y, w0, r.type === 'factory' ? 142 : 122, null, () => { st.sel = null; });
       icon(c, def.icon, inner.x, inner.y - 3);
       text(c, t(def.name), inner.x + 18, inner.y, { big: true });
       let yy = inner.y + 14;
@@ -1162,6 +1166,18 @@ export function makeGame(G) {
       if (r.type === 'factory') { const k = [...sim.machineKinds()].map((x0) => t(MACHINE_NAME[x0])).join(', '); para(c, k || t('Inga maskiner'), inner.x, yy, inner.w, { color: C.ink2 }); yy += 16; }
       if (r.type === 'warehouse') { text(c, t('Lager: {0} av {1}', fmt(sim.stockTotal()), fmt(sim.stockCap())), inner.x, yy); yy += 9; }
       para(c, t(def.desc), inner.x, yy, inner.w, { color: C.ink2 });
+      // löpande bandet: köps här i fabrikens kort, nivå 1–3 (rapporten 21 dec, s21)
+      if (r.type === 'factory') {
+        const lv = S.belt || 0, b = sim.BELT[lv], by = inner.y + inner.h - 55;
+        if (lv) text(c, fit(t('Löpande band nivå {0} av 3', lv), inner.w), inner.x, by - 9, { color: C.green });
+        if (b) button(c, inner.x, by, inner.w, 18, t('Band nivå {0} · {1} kr', lv + 1, fmt(b.price)), () => {
+          const res = sim.buyBelt();
+          if (res === 'cash') { play('fel'); noMoney(); return; }
+          if (res === 'ok') { play('build'); toast(t('Löpande band nivå {0}: fabriken går fortare!', S.belt)); G.persist(); }
+        }, { color: 'green', big: false, disabled: S.cash < b.price });
+        else text(c, t('Bandet har högsta nivån.'), inner.x, by + 5, { color: C.ink2 });
+        guide.mark('sel:belt', inner.x, by, inner.w, 18);
+      }
       guide.mark('sel:turnroom', inner.x, inner.y + inner.h - 35, inner.w, 16);
       button(c, inner.x, inner.y + inner.h - 35, inner.w, 16, t('Vrid (flytta dörren)'), () => {
         tut.room = 1; tipDone('room');
