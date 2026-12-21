@@ -1311,4 +1311,11 @@ export const EN = {
   'Guldlack, glittermönster och tre ikoniska delar i designern: dinosauriehuvud, strålpistol och rymdraket': 'Gold paint, a glitter pattern and three iconic designer parts: dinosaur head, ray gun and rocket',
   'Retro': 'Retro',
   'Retropaketet': 'Retro Pack',
+  // rapporten 21 dec
+  'Sålt {0} st · löner -{1}': 'Sold {0} · wages -{1}',
+  'Tidsanda {0}': 'Zeitgeist {0}',
+  '{0} år': '{0} yr',
+  'Klassiker {0}': 'Classic {0}',
+  'Klar!': 'Done!',
+  '+1 tips': '+1 tip',
 };

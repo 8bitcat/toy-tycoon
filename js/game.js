@@ -168,7 +168,7 @@ export function makeGame(G) {
   function tutStep() {
     if (st.intro) return at('intro:go', t('Tryck här när du är redo'), true);   // underifrån: texten ovanför ska synas
     if (tut.done) return tipStep();
-    if (S.stats.released) { tut.done = 1; G.st8('intro_klar'); toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
+    if (S.stats.released) { tut.done = 1; G.st8('intro_klar'); if (st.celebrate) st.celebrate.bravo = true; else toast(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), 4); G.persist(); return null; }
     if (st.celebrate || st.report || st.monthRep || st.star || sim.events?.card) return null;
     if (st.designer) {
       const ds = st.designer.ds;
@@ -196,7 +196,7 @@ export function makeGame(G) {
   // ---- tipsen efter guiden: inreda, flytta och vrida, första gången de behövs (rapporten 17 dec, s10) ----
   // Sparas för hela appen (toytycoon.tips), inte per tomt. Varje tips visas högst 25 sekunder om spelaren inte gör det.
   let tipLast = performance.now();
-  const tipSeen = (k, dt) => { TIPS.t[k] = (TIPS.t[k] || 0) + dt; if (TIPS.t[k] > 25) tipDone(k); };
+  const tipSeen = (k, dt) => { if (st.tipOn !== k) return; TIPS.t[k] = (TIPS.t[k] || 0) + dt; if (TIPS.t[k] > 25) tipDone(k); };
   function tipStep() {
     const now = performance.now(), dt = Math.min(0.2, (now - tipLast) / 1000); tipLast = now;
     if (!S.stats.released || st.intro || st.celebrate || st.report || st.monthRep || st.star || st.launch || st.designer || sim.events?.card) return null;
@@ -205,34 +205,38 @@ export function makeGame(G) {
     if (!D0.decor && has('staff') && S.staff.some((p) => (p.stress || 0) > 0.55)) {
       if (st.mode === 'decor') { tipDone('decor'); return null; }
       tipSeen('decor', dt);
-      if (st.panel === 'decor' && (st.tab || 'work') === 'fun') { const k = tipFunKey(); return k ? at('decor:' + k, t('Köp {0} till personalrummet', t(DECOR[k].name).toLowerCase())) : null; }
-      if (st.panel === 'decor') return at('tab:fun', t('Fliken Trivsel'));
+      if (st.panel === 'decor' && (st.tab || 'work') === 'fun') { const k = tipFunKey(); return k ? tipK('decor', at('decor:' + k, t('Köp {0} till personalrummet', t(DECOR[k].name).toLowerCase()))) : null; }
+      if (st.panel === 'decor') return tipK('decor', at('tab:fun', t('Fliken Trivsel')));
       if (st.panel || st.mode) return null;
-      return at('bar:decor', t('Tips: personalen är stressad. Inred personalrummet'));
+      return tipK('decor', at('bar:decor', t('Tips: personalen är stressad. Inred personalrummet')));
     }
     // 2. första gången ett rum är fullt: fler arbetsplatser i Inred
     const fullRole = ROLE_ORDER.find((r) => ROLES[r].room && has(ROLES[r].room) && sim.roleCap(r) > 0 && sim.roleCount(r) >= sim.roleCap(r));
     if (!D0.full && fullRole && (st.panel === 'staff' || st.panel === 'decor' || !st.panel) && !st.mode) {
       tipSeen('full', dt);
-      if (st.panel === 'decor') { if ((st.tab || 'work') === 'work') { tipDone('full'); return null; } return at('tab:work', t('Fliken Arbete: fler arbetsplatser')); }
-      if (st.panel === 'staff') return at('bar:decor', t('Rummet är fullt: köp fler arbetsplatser i Inred'));
-      return at('bar:decor', t('Tips: ett rum är fullt. Köp fler arbetsplatser i Inred'));
+      if (st.panel === 'decor') { if ((st.tab || 'work') === 'work') { tipDone('full'); return null; } return tipK('full', at('tab:work', t('Fliken Arbete: fler arbetsplatser'))); }
+      if (st.panel === 'staff') return tipK('full', at('bar:decor', t('Rummet är fullt: köp fler arbetsplatser i Inred')));
+      return tipK('full', at('bar:decor', t('Tips: ett rum är fullt. Köp fler arbetsplatser i Inred')));
     }
     // 3. flytta och vrida en sak, när det finns något utställt
     if (!D0.move && !st.panel && !st.mode) {
-      if (st.sel?.kind === 'obj' && w.objs.get(st.sel.id)?.deco) { tipSeen('move', dt * 3); return at('sel:move', t('Tips: här flyttar och vrider du saken')); }
+      if (st.sel?.kind === 'obj' && w.objs.get(st.sel.id)?.deco) { tipSeen('move', dt * 3); return tipK('move', at('sel:move', t('Tips: här flyttar och vrider du saken'))); }
       const o = [...w.objs.values()].find((q) => q.deco && !DECOR[q.deco]?.wall && DECOR[q.deco]?.tab === 'fun');
-      if (o && !st.sel) { tipSeen('move', dt); return atTile(o.x, o.y, t('Tips: tryck på en sak för att flytta eller vrida den')); }
+      if (o && !st.sel) { tipSeen('move', dt); return tipK('move', atTile(o.x, o.y, t('Tips: tryck på en sak för att flytta eller vrida den'))); }
     }
     // 4. vrida rummet: första gången ett rum är markerat
-    if (!D0.room && st.sel?.kind === 'room' && !st.panel && !st.mode) { tipSeen('room', dt * 4); return at('sel:turnroom', t('Tips: Vrid flyttar dörren till en annan vägg')); }
+    if (!D0.room && st.sel?.kind === 'room' && !st.panel && !st.mode) { tipSeen('room', dt * 4); return tipK('room', at('sel:turnroom', t('Tips: Vrid flyttar dörren till en annan vägg'))); }
     return null;
   }
+  const tipK = (k, s) => ({ ...s, k });
   const tipFunKey = () => DECOR_ORDER.find((k) => { const d = DECOR[k]; return d.tab === 'fun' && !d.iap && !decorLock(d) && (d.room === 'staff' || !d.room) && S.cash >= d.price; });
   function drawTut(c, dt) {
     tm += dt;
-    const s = tutStep();
+    let s = tutStep();
     game.tutAt = null;
+    // Efter guiden leder bara lappen (rapporten 21 dec, u22): ett tips väntar bakom «+1 tips» tills spelaren trycker.
+    st.tipPending = s?.k && st.tipOn !== s.k ? s : null;
+    if (st.tipPending) s = null;
     if (!s) return;
     let x, y, up;
     if (s.tile) {
@@ -256,6 +260,7 @@ export function makeGame(G) {
     drawArrow(c, x, y, s.label, tm, ui.W, up, s.n ? t('Steg {0} av {1}', s.n, TUT_N) : null);
   }
   game.tutStep = () => { const s = tutStep(); return s && { ...s }; };
+  function openTip() { const k = st.tipPending?.k; if (!k) return; st.tipOn = k; st.tipPending = null; play('open'); }
 
   // ---------- rutorna ----------
   function openPanel(p, tab = null) { st.panel = p; st.tab = tab; st.mode = null; st.ghost = null; st.sel = null; ui.resetScroll(p); play('open'); }
@@ -594,18 +599,6 @@ export function makeGame(G) {
       sim.news(t('{0} hann inte få sina leksaker. I morgon kommer en ny beställning.', t(o.chain)), 'bad');
     }
   }
-  function drawOrderCard(c, R0, y) {
-    const o = S.order; if (!o || o.gone || (o.done && S.orderDay !== o.day)) return;
-    const cw = 140, ch = 22, x = R0 - cw, got = Math.min(o.n, orderGot(S));
-    nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, o.done ? '#c8f0b0' : C.paper, C.ink));
-    icon(c, o.done ? 'check' : 'box', x + 1, y + 3);
-    const left = Math.max(0, o.until - nowM());
-    text(c, fit(o.done ? t('Beställningen klar!') : t('Beställning · {0} mån kvar', left), cw - 22), x + 18, y + 5, { color: o.done ? C.green : C.ink });
-    text(c, fit(`${fmt(got)}/${orderWhat(o)}`, cw - 22), x + 18, y + 13, { color: C.ink2 });
-    if (!o.done) { c.fillStyle = C.green2; c.fillRect(x + 3, y + ch - 4, Math.round((cw - 6) * got / o.n), 1); }
-    ui.hit(x, y, cw, ch, () => { st.orderCard = true; play('open'); });
-    guide.mark('order', x, y, cw, ch);
-  }
   function drawOrderModal(c) {
     const o = S.order, W = ui.W, H = ui.H;
     if (!o) { st.orderCard = false; return; }
@@ -714,6 +707,17 @@ export function makeGame(G) {
       guide.mark('note', L0, 24, nw, nh);
       stars(c, L0 + nw + 4, 27, S.stars.filter(Boolean).length, 3, 12);
       ui.hit(L0 + nw + 4, 24, 40, 18, () => openPanel('goals'));
+      st.noteTxt = ns.txt;
+      // ett tips som väntar: ett blått märke, tryck så pekar pilen (rapporten 21 dec, u22)
+      if (st.tipPending) {
+        const s0 = t('+1 tips'), tw0 = tw(s0) + 8, right = S.lastMonth ? R0 - CARD_W - 3 : R0;
+        // bredvid stjärnorna, eller under dem när lappen är lång och månadsraden tar platsen
+        const roomy = L0 + nw + 46 + tw0 <= right, tx = roomy ? L0 + nw + 46 : L0 + nw + 4, ty = roomy ? 26 : 41;
+        box(c, tx, ty, tw0, 13, '#2f5fb3', C.ink);
+        text(c, s0, tx + 4, ty + 4, { color: C.white });
+        ui.hit(tx - 2, ty - 3, tw0 + 4, 19, openTip);
+        guide.mark('tip', tx, ty, tw0, 13);
+      }
       // projekten i arbete: små kort under
       let y = 47;
       for (const pr of S.projects.slice(0, 3)) {
@@ -752,6 +756,19 @@ export function makeGame(G) {
     // ---- meddelanden ----
     // En rad nere till vänster med det senaste och hur många som är olästa (rapporten 17 dec: «I dag klipps de med …»).
     // Texten bryts i stället för att klippas, och ett tryck öppnar alla meddelanden.
+    // Nyhetsraden upprepar inte lappen (rapporten 21 dec, u22), och utan nyheter står ett väntande tips där (u21).
+    const dupNote = (m) => st.noteTxt && m.txt.toLowerCase().includes(st.noteTxt.toLowerCase());
+    if (st.ticker.length && dupNote(st.ticker[0])) st.ticker.shift();
+    if (!st.panel && !st.report && !st.launch && !st.mode && !st.ticker.length && st.tipPending && !st.sel) {
+      const s0 = st.tipPending.label, maxW = Math.min(300, R0 - L0 - 40);
+      const mw = Math.min(maxW, tw(s0) + 32), mh = 12, x = L0, y = barY() - mh - 3;
+      c.fillStyle = C.ink; c.fillRect(x - 1, y - 1, mw + 2, mh + 2);
+      c.fillStyle = '#dfe9ff'; c.fillRect(x, y, mw, mh);
+      icon(c, 'idea', x + 1, y + 1, 10);
+      text(c, fit(s0, mw - 24), x + 14, y + 4, { color: '#2f5fb3' });
+      text(c, '>', x + mw - 7, y + 4, { color: '#2f5fb3' });
+      ui.hit(x, y, mw, mh, openTip);
+    }
     if (!st.panel && !st.report && !st.launch && !st.mode && st.ticker.length) {
       const m = st.ticker[0];
       const col = m.kind === 'good' ? C.green : m.kind === 'bad' ? C.red : m.kind === 'warn' ? '#a8323a' : C.ink;
@@ -767,7 +784,7 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
-    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) { const yc = S.lastMonth ? 64 : 30; drawClassicClock(c, R0, yc); drawOrderCard(c, R0, yc + 24); }
+    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) drawBadges(c, R0, S.lastMonth ? 30 + MONTH_H + 2 : 30);
     if (st.orderT === undefined || (st.orderT -= dt) <= 0) { st.orderT = 1; tickOrder(); if (tut.done && G.gameCalm() && !G.menus?.open && maybeOffer(S)) { st.offer = true; play('open'); G.st8('erbjudande_visat'); } }
     if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
@@ -808,21 +825,50 @@ export function makeGame(G) {
       guide.mark('toast:shop', bx, by, sb - 4, 16);
     }
   }
-  // ---- månadskortet uppe till höger (rapporten 17 dec: «stannar kvar som ett kort … tryck öppnar en rapport») ----
+  // ---- korten uppe till höger på en rad (rapporten 21 dec, u21: «Företaget syns där korten låg») ----
+  // Månaden är en rad på 20 pt, tidsandan och beställningen två märken på 14 pt under: 36 pt i stället för 80.
+  // Tryck på månaden öppnar månadsrapporten, tidsandan Forska och beställningen beställningskortet, som förut.
+  const CARD_W = 140, MONTH_H = 20, BADGE_H = 14;
   function drawMonthCard(c, R0) {
     const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep + (m.museum || 0);
-    const cw = 140, ch = 32, x = R0 - cw, y = 30;
+    const cw = CARD_W, ch = MONTH_H, x = R0 - cw, y = 30;
     if (st.monthFlash > 0) st.monthFlash -= 1 / 60;
     const flash = st.monthFlash > 0 && Math.floor(st.monthFlash * 4) % 2 === 0;
     nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
     if (flash) { c.fillStyle = '#fff3a8'; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
-    text(c, `${sim.monthName(m.month)} ${m.year}`.toUpperCase(), x + 6, y + 5, { color: C.ink });
-    text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', x + cw - 6, y + 5, { align: 'right', color: profit >= 0 ? C.green : C.red });
-    text(c, fit(t('Sålt {0} st: +{1} kr', fmt(m.sold), fmt(m.revenue)), cw - 12), x + 6, y + 14, { color: C.green });
-    text(c, fit(t('Löner -{0} kr · drift -{1} kr', fmt(m.salaries), fmt(m.upkeep)), cw - 18), x + 6, y + 22, { color: C.red });
-    text(c, '>', x + cw - 8, y + 22, { color: C.ink2 });
+    text(c, `${sim.monthName(m.month)} ${m.year}`.toUpperCase(), x + 5, y + 4, { color: C.ink });
+    text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', x + cw - 12, y + 4, { align: 'right', color: profit >= 0 ? C.green : C.red });
+    text(c, '>', x + cw - 8, y + 4, { color: C.ink2 });
+    text(c, fit(t('Sålt {0} st · löner -{1}', fmt(m.sold), fmt(m.salaries)), cw - 10), x + 5, y + 12, { color: C.ink2 });
     ui.hit(x, y, cw, ch, () => { st.monthRep = true; play('open'); });
     guide.mark('month', x, y, cw, ch);
+  }
+  // tidsandan och beställningen som två märken bredvid varandra
+  function drawBadges(c, R0, y) {
+    const n = nextClassic(), o = S.order, showO = o && !o.gone && !(o.done && S.orderDay !== o.day);
+    const bw = (CARD_W - 2) >> 1, bh = BADGE_H;
+    let x = R0 - CARD_W;
+    if (n) {
+      const hot = n.cur && Math.floor(sim.t * 2) % 2 === 0;
+      nine(c, 'panel_box', x, y, bw, bh, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
+      if (hot) { c.fillStyle = '#fff3a8'; c.fillRect(x + 2, y + 2, bw - 4, bh - 4); }
+      icon(c, 'sparkle', x + 2, y + 2, 10);
+      const s = n.cur ? t('Tidsanda {0}', n.m >= 12 ? t('{0} år', Math.floor(n.m / 12)) : t('{0} mån', n.m)) : t('Klassiker {0}', n.cl.y);
+      text(c, fit(s, bw - 16), x + 14, y + 5, { color: n.cur ? '#a8323a' : C.ink });
+      ui.hit(x, y, bw, bh, () => { openPanel('research'); play('open'); });
+      guide.mark('classic', x, y, bw, bh);
+      x += bw + 2;
+    }
+    if (showO) {
+      const got = Math.min(o.n, orderGot(S)), left = Math.max(0, o.until - nowM());
+      nine(c, 'panel_box', x, y, bw, bh, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, o.done ? '#c8f0b0' : C.paper, C.ink));
+      icon(c, o.done ? 'check' : 'box', x + 2, y + 2, 10);
+      const s = o.done ? t('Klar!') : `${fmt(got)}/${fmt(o.n)} · ${t('{0} mån', left)}`;
+      text(c, fit(s, bw - 16), x + 14, y + 5, { color: o.done ? C.green : C.ink });
+      if (!o.done) { c.fillStyle = C.green2; c.fillRect(x + 2, y + bh - 3, Math.round((bw - 4) * got / o.n), 1); }
+      ui.hit(x, y, bw, bh, () => { st.orderCard = true; play('open'); });
+      guide.mark('order', x, y, bw, bh);
+    }
   }
   // ---- tidsandeklockan (rapporten 17 dec, s1): nästa klassiker med nedräkning, under månadskortet ----
   // Klassiker som redan har träffats hoppas över. Pågår tidsandan räknas tiden kvar ned.
@@ -837,19 +883,6 @@ export function makeGame(G) {
       if (!best || (cur && !best.cur) || (cur === best.cur && m < best.m)) best = { cl, cur, m };
     }
     return best;
-  }
-  const yrMon = (m) => (m >= 12 ? t('{0} år {1} mån', Math.floor(m / 12), m % 12) : t('{0} mån', m));
-  function drawClassicClock(c, R0, y) {
-    const n = nextClassic(); if (!n) return;
-    const cw = 140, ch = 22, x = R0 - cw;
-    nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
-    if (n.cur && Math.floor(sim.t * 2) % 2 === 0) { c.fillStyle = '#fff3a8'; c.fillRect(x + 2, y + 2, cw - 4, ch - 4); }
-    icon(c, 'sparkle', x + 1, y + 3);
-    const head = n.cur ? t('Tidsandan nu! {0} kvar', yrMon(n.m)) : t('Nästa klassiker {0} · om {1}', n.cl.y, yrMon(n.m));
-    text(c, fit(head, cw - 22), x + 18, y + 5, { color: n.cur ? '#a8323a' : C.ink });
-    text(c, fit(t(n.cl.hint), cw - 22), x + 18, y + 13, { color: C.ink2 });
-    ui.hit(x, y, cw, ch, () => { openPanel('research'); play('open'); });
-    guide.mark('classic', x, y, cw, ch);
   }
   // mynten från månadskortet till kassan; kassan räknar upp med varje mynt som kommer fram
   function drawCoins(c, dt, L0, R0) {
@@ -1485,7 +1518,10 @@ export function makeGame(G) {
     text(c, E.prod.name, cx, by + 6, { big: true, align: 'center', color: C.chalk, shadow: C.ink });
     if (!big) {
       const pw = Math.max(180, tw(t('Första beställningarna'), true) + 56), px = (W >> 1) - 30, py = Math.round(H * 0.28);
-      const r = paperPanel(c, px, py, pw, 30 + E.orders.length * 12 + 26, t('Första beställningarna'), null);
+      // första lanseringen: guidens «Bra jobbat» står som en rad här i stället för ett eget band (rapporten 21 dec, u22)
+      const bravo = E.bravo ? wrap(t('Bra jobbat! Nu klarar du dig själv. Följ lappen uppe till vänster.'), pw - 12).slice(0, 2) : [];
+      const r = paperPanel(c, px, py, pw, 30 + E.orders.length * 12 + 26 + bravo.length * 8, t('Första beställningarna'), null);
+      if (done) bravo.forEach((l, i) => text(c, l, r.x, r.y + 4 + E.orders.length * 12 + 2 + i * 8, { color: C.green }));
       E.orders.forEach((o, i) => {
         if (E.t < 1.5 + i * 0.45) return;
         text(c, t(o.shop), r.x, r.y + 4 + i * 12, { color: C.ink });
