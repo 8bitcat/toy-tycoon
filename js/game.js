@@ -102,8 +102,10 @@ export function makeGame(G) {
       if (!has('warehouse')) return { txt: t('Lastningen hinner inte: {0} missade. Bygg ett lager', fmt(m.missed)), go: () => openPanel('build'), warn: true };
       return { txt: t('Lastningen hinner inte: {0} missade. Anställ en lagerarbetare', fmt(m.missed)), go: () => openPanel('staff', 'stock'), warn: true };
     }
-    const full = sim.roleCount('worker') >= sim.roleCap('worker');
-    return { txt: t('Fabriken hinner inte: {0} missade', fmt(m.missed)), go: () => (full ? openPanel('decor', 'mach') : openPanel('staff', 'worker')), warn: true, staff: !full };
+    // lappen säger vad som stoppar (rapporten 21 dec, m21): materialet, inga lediga arbetsplatser eller för få arbetare
+    if (m.noMat > 0) return { txt: t('Kassan räckte inte till material: {0} missade', fmt(m.missed)), go: () => { st.cashCard = true; play('open'); }, warn: true };
+    if (sim.roleCount('worker') >= sim.roleCap('worker')) return { txt: t('Inga lediga maskiner: {0} missade. Köp en maskin', fmt(m.missed)), go: () => openPanel('decor', 'mach'), warn: true };
+    return { txt: t('Fabriken hinner inte: {0} missade. Anställ', fmt(m.missed)), go: () => openPanel('staff', 'worker'), warn: true, staff: true };
   }
   game.shortage = () => shortage();
 
@@ -1015,10 +1017,15 @@ export function makeGame(G) {
       para(c, t('Kassan räckte inte till material, så fabriken stod still. Fler anställda hjälper inte. Ta ett banklån, säg upp någon eller sänk kostnaderna.'), r.x, y, r.w - 130, { color: C.red });
       button(c, r.x + r.w - 126, y - 2, 62, 18, t('Banklån'), () => { st.monthRep = false; st.cashCard = true; play('open'); }, { color: 'green', big: false });
       button(c, r.x + r.w - 62, y - 2, 62, 18, t('Personal'), () => { st.monthRep = false; openPanel('staff', costlyRole()); }, { big: false });
+    } else if (m.missed > 0 && (m.missShip || 0) > (m.missStock || 0)) {
+      para(c, t('Lastningen hann inte: {0} leksaker missades. Bygg ett lager och anställ en lagerarbetare.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
+      button(c, r.x + r.w - 62, y - 2, 62, 18, t('Personal'), () => { st.monthRep = false; openPanel('staff', 'stock'); }, { color: 'green', big: false });
     } else if (m.missed > 0) {
-      para(c, t('Fabriken hann inte med: {0} leksaker missades. Anställ fler fabriksarbetare eller köp en maskin till.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
-      button(c, r.x + r.w - 126, y - 2, 62, 18, t('Personal'), () => { st.monthRep = false; openPanel('staff', 'worker'); }, { color: 'green', big: false });
-      button(c, r.x + r.w - 62, y - 2, 62, 18, t('Maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });
+      // det som faktiskt stoppar (rapporten 21 dec, m21): är alla maskiner upptagna hjälper inte fler arbetare
+      const full = sim.roleCount('worker') >= sim.roleCap('worker');
+      para(c, full ? t('Fabriken hann inte med: {0} leksaker missades. Alla maskiner har en arbetare, så köp fler maskiner först.', fmt(m.missed)) : t('Fabriken hann inte med: {0} leksaker missades. Det finns lediga maskiner: anställ fler fabriksarbetare.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
+      if (full) button(c, r.x + r.w - 126, y - 2, 124, 18, t('Köp maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });
+      else button(c, r.x + r.w - 126, y - 2, 124, 18, t('Anställ'), () => { st.monthRep = false; openPanel('staff', 'worker'); }, { color: 'green', big: false });
     }
   }
   function chip(c, x, y, ic, s, color = C.ink, w0 = 0) {
@@ -1274,12 +1281,14 @@ export function makeGame(G) {
         const cost = sim.hireCost(p);
         const full = R.room && sim.roleCount(role) >= sim.roleCap(role);
         if (i === 0 && y + 24 <= lr.y + lr.h) guide.mark('hire', r.x + r.w - 72, y + 4, 70, 20);
-        button(c, r.x + r.w - 72, y + 4, 70, 20, full ? t('Fullt') : t('Anställ'), () => {
+        // fullt: knappen anställer inte, den leder till Inred (rapporten 21 dec, m21)
+        if (full) button(c, r.x + r.w - 72, y + 4, 70, 20, t('Fullt'), () => { openPanel('decor', role === 'worker' ? 'mach' : 'work'); toast(t('Köp en arbetsplats först, sedan kan du anställa.')); }, { color: 'yellow', sub: t('Till Inred'), big: false });
+        else button(c, r.x + r.w - 72, y + 4, 70, 20, t('Anställ'), () => {
           const res = sim.hire(p);
           if (res === 'cash') { play('fel'); noMoney(); }
           else if (res === 'ok') { toast(t('{0} är anställd!', p.name.split(' ')[0])); G.persist(); }
         }, { color: 'green', disabled: S.cash < cost, sub: fmt(cost) + ' kr', big: false, sound: false });
-        if (full) text(c, t('Köp fler arbetsplatser i Inred'), r.x + 24, y + 25, { color: C.red });
+        if (full) text(c, role === 'worker' ? t('Köp fler maskiner i Inred') : t('Köp fler arbetsplatser i Inred'), r.x + 24, y + 25, { color: C.red });
       } else {
         button(c, r.x + r.w - 46, y + 4, 44, 20, t('Avsked'), () => askFire(p), { color: 'red', big: false });
         if (p.away > 0) text(c, t('På kurs: {0} dagar kvar', p.away), r.x + r.w - 50, y + 10, { align: 'right', color: C.blue });

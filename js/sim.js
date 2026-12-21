@@ -89,6 +89,8 @@ export function makeSim(S, hooks = {}) {
   sim.hireCost = (c) => c.salary * ECON.hireMonths;
   sim.hire = (c) => {
     const cost = sim.hireCost(c);
+    // fullt rum: ingen anställs utan arbetsplats (rapporten 21 dec, m21: knappen «Fullt» anställde ändå)
+    if (ROLES[c.role]?.room && sim.roleCount(c.role) >= sim.roleCap(c.role)) return 'full';
     if (S.cash < cost) return 'cash';
     S.cash -= cost;
     const p = { ...c, id: nid(), energy: 1, hired: S.year * 12 + S.month };
