@@ -34,7 +34,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel && !st.offer;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel && !st.offer && !st.cashCard;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -94,6 +94,8 @@ export function makeGame(G) {
   // Missades mer än en fjärdedel av efterfrågan förra månaden? → lappen säger det och leder rätt
   function shortage() {
     const m = S.lastMonth;
+    // kassan räcker inte till material: lappen leder till kortet med vägarna ut (rapporten 21 dec, u26)
+    if (S.stats.released && (S.cash < 0 || (m?.noMat > 0 && S.cash < sim.salaries() + sim.upkeep()))) return { txt: t('Kassan är slut: fabriken står still'), go: () => { st.cashCard = true; play('open'); }, warn: true };
     if (!m || !S.stats.released || !(m.missed >= 20) || !(m.missed > 0.25 * (m.dem || m.missed + m.sold))) return null;
     if ((m.missShip || 0) > (m.missStock || 0)) {
       if (!has('warehouse')) return { txt: t('Lastningen hinner inte: {0} missade. Bygg ett lager', fmt(m.missed)), go: () => openPanel('build'), warn: true };
@@ -622,6 +624,42 @@ export function makeGame(G) {
     } else button(c, r.x + (r.w >> 1) - 40, by, 80, 18, t('OK'), close, { color: 'green', big: false });
   }
 
+  // ---------- kassan tar slut (rapporten 21 dec, u26) ----------
+  // Ett rött kort första gången materialet stoppar (sedan högst var tredje månad): fabriken står still, lönerna dras,
+  // och tre vägar ut: banklån, säga upp någon eller Liten kassa i butiken. Lappen leder hit så länge kassan är slut.
+  sim.hooks.onNoCash = () => {
+    if (!tut.done || nowM() - (S.cashCardM ?? -99) < 3) return;
+    S.cashCardM = nowM();
+    if (G.gameCalm()) { st.cashCard = true; play('fel'); } else toast(t('Kassan räcker inte till material!'), 3.2);
+    G.st8('kassa_slut');
+  };
+  // den roll som kostar mest i löner
+  function costlyRole() {
+    const sum = {};
+    for (const p of S.staff) sum[p.role] = (sum[p.role] || 0) + p.salary;
+    return Object.keys(sum).sort((a, b) => sum[b] - sum[a])[0] || firstRole();
+  }
+  function drawCashCard(c) {
+    const W = ui.W, H = ui.H, close = () => { st.cashCard = false; };
+    ui.block();
+    c.fillStyle = 'rgba(60,12,16,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 20, 300), ph = 100, px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
+    const r = paperPanel(c, px, py, pw, ph, t('Kassan räcker inte'), close);
+    const cost = sim.salaries() + sim.upkeep() + (S.loan ? S.loan.pay : 0);
+    let y = r.y + 3;
+    text(c, fit(t('Kassan: {0} kr', fmt(S.cash)), r.w), r.x, y, { big: true, color: S.cash < 0 ? C.red : C.ink }); y += 12;
+    y += para(c, t('Fabriken står still utan material, men löner och drift dras ändå: {0} kr i månaden.', fmt(cost)), r.x, y, r.w, { color: C.ink }) + 3;
+    const off = sim.loanOffer();
+    if (S.loan) text(c, fit(t('Banklånet: {0} kr kvar att betala, {1} kr i månaden.', fmt(S.loan.left), fmt(S.loan.pay)), r.w), r.x, y, { color: C.ink2 });
+    else text(c, fit(t('Lånet betalas med {0} kr i månaden i ett år.', fmt(off.pay)), r.w), r.x, y, { color: C.ink2 });
+    const by = r.y + r.h - 20, bw = Math.floor((r.w - 8) / 3);
+    if (!S.loan) button(c, r.x, by, bw, 18, t('Banklån +{0}', fmt(off.amount)), () => { if (sim.takeLoan()) { play('cash'); st.coins = { t: 0, n: 10, delta: off.amount, got: 0 }; close(); G.persist(); } }, { color: 'green', big: false });
+    else text(c, t('Lån taget'), r.x + (bw >> 1), by + 6, { align: 'center', color: C.ink2 });
+    button(c, r.x + bw + 4, by, bw, 18, t('Säg upp'), () => { close(); openPanel('staff', costlyRole()); }, { big: false });
+    button(c, r.x + 2 * (bw + 4), by, bw, 18, t('Liten kassa'), () => { close(); G.openShop('kassa1', 'kassa_slut'); }, { color: 'green', big: false, icon: 'bag' });
+    guide.mark('cash:loan', r.x, by, bw, 18);
+  }
+
   // ---------- toast ----------
   // lapparna i kö: en i taget, samma text två gånger blir en (rapporten 17 dec, a3)
   function toast(txt, life = 2.6) {
@@ -639,7 +677,7 @@ export function makeGame(G) {
 
   // månadens slut, lanseringar och stjärnor (från sim)
   sim.hooks.onDayEnd = (sum) => {
-    const profit = sum.revenue - sum.salaries - sum.upkeep;
+    const profit = sum.revenue - sum.salaries - sum.upkeep - (sum.loan || 0);
     if (profit > 0 && !S.stats.firstProfit) { S.stats.firstProfit = S.year * 12 + S.month; G.st8('forsta_vinst'); }
     st.monthFlash = 2.5;   // månadskortet uppe till höger blinkar till (det stannar kvar till nästa månad)
     // månadens försäljning flyger som mynt till kassan, som räknar upp (rapporten 17 dec, a8)
@@ -803,6 +841,7 @@ export function makeGame(G) {
     else if (st.offer) drawOffer(c);
     else if (st.fair) drawFair(c);
     else if (st.orderCard) drawOrderModal(c);
+    else if (st.cashCard) drawCashCard(c);
     else if (sim.events?.card) drawCard(c);
     drawTut(c, dt);
   }
@@ -830,7 +869,7 @@ export function makeGame(G) {
   // Tryck på månaden öppnar månadsrapporten, tidsandan Forska och beställningen beställningskortet, som förut.
   const CARD_W = 140, MONTH_H = 20, BADGE_H = 14;
   function drawMonthCard(c, R0) {
-    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep + (m.museum || 0);
+    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) + (m.museum || 0);
     const cw = CARD_W, ch = MONTH_H, x = R0 - cw, y = 30;
     if (st.monthFlash > 0) st.monthFlash -= 1 / 60;
     const flash = st.monthFlash > 0 && Math.floor(st.monthFlash * 4) % 2 === 0;
@@ -923,14 +962,20 @@ export function makeGame(G) {
       y += 9;
     }
     c.fillStyle = C.line; c.fillRect(r.x, y, r.w, 1); y += 4;
-    const profit = m.revenue - m.salaries - m.upkeep + (m.museum || 0);
+    const profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) + (m.museum || 0);
     const row = (a, b, col) => { text(c, a, r.x, y, { color: C.ink }); text(c, b, r.x + r.w - 50, y, { align: 'right', color: col }); y += 9; };
     row(t('Försäljning ({0} st)', fmt(m.sold)), '+' + fmt(m.revenue), C.green);
     row(t('Löner ({0} anställda)', m.staff ?? S.staff.length), '-' + fmt(m.salaries), C.red);
     row(t('Drift av rum och maskiner'), '-' + fmt(m.upkeep), C.red);
+    if (m.loan > 0) row(t('Banklånet'), '-' + fmt(m.loan), C.red);
     if (m.museum > 0) row(t('Museet ({0} besökare)', fmt(m.museumN || 0)), '+' + fmt(m.museum), C.green);
     text(c, t('Vinst'), r.x, y + 1, { big: true }); text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', r.x + r.w - 50, y + 1, { big: true, align: 'right', color: profit >= 0 ? C.green : C.red }); y += 14;
-    if (m.missed > 0) {
+    if (m.noMat > 0) {
+      // kassan räckte inte till material: det är det som stoppar, inte personalen (rapporten 21 dec, u26)
+      para(c, t('Kassan räckte inte till material, så fabriken stod still. Fler anställda hjälper inte. Ta ett banklån, säg upp någon eller sänk kostnaderna.'), r.x, y, r.w - 130, { color: C.red });
+      button(c, r.x + r.w - 126, y - 2, 62, 18, t('Banklån'), () => { st.monthRep = false; st.cashCard = true; play('open'); }, { color: 'green', big: false });
+      button(c, r.x + r.w - 62, y - 2, 62, 18, t('Personal'), () => { st.monthRep = false; openPanel('staff', costlyRole()); }, { big: false });
+    } else if (m.missed > 0) {
       para(c, t('Fabriken hann inte med: {0} leksaker missades. Anställ fler fabriksarbetare eller köp en maskin till.', fmt(m.missed)), r.x, y, r.w - 130, { color: C.red });
       button(c, r.x + r.w - 126, y - 2, 62, 18, t('Personal'), () => { st.monthRep = false; openPanel('staff', 'worker'); }, { color: 'green', big: false });
       button(c, r.x + r.w - 62, y - 2, 62, 18, t('Maskiner'), () => { st.monthRep = false; openPanel('decor', 'mach'); }, { color: 'green', big: false });

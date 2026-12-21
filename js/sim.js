@@ -20,6 +20,7 @@ const rnd = Math.random;
 const pick = (a) => a[Math.floor(rnd() * a.length)];
 const TRUCK_IN = 12;   // spelminuter som lastbilen kör in
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const fmtKr = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const WORK_USES = ['design', 'build', 'machine', 'stock', 'research', 'test', 'market', 'boss'];
 
 export function newSave(levelIx) {
@@ -827,7 +828,8 @@ export function makeSim(S, hooks = {}) {
       n = Math.min(n, room);
       if (n <= 0) continue;
       const cost = n * p.cost;
-      if (S.cash < cost) { if (!cashWarn) { cashWarn = true; say(sim.T('Kassan räcker inte till material!'), 'bad'); } continue; }
+      // kassan räcker inte: fabriken står still (rapporten 21 dec, u26: kortet med vägar ut i game.js)
+      if (S.cash < cost) { S.monthNoMat = (S.monthNoMat || 0) + n; if (!cashWarn) { cashWarn = true; say(sim.T('Kassan räcker inte till material!'), 'bad'); sim.hooks.onNoCash?.(); } continue; }
       cashWarn = false;
       cap[p.need] = Math.max(0, (cap[p.need] || 0) - n); cap.robot = Math.max(0, cap.robot - Math.max(0, fromRobot));
       S.cash -= cost;
@@ -915,7 +917,7 @@ export function makeSim(S, hooks = {}) {
   // ---------- dagar (= månader) ----------
   function startDay() {
     S.phase = 'day'; sim.night = 0; S.min = DAY_START; lastPeriod = null; truckDone = {}; buyerToday = 0; kidCool = 10;
-    S.monthMade = 0; S.monthCost = 0; S.monthMuseum = 0; S.monthMuseumN = 0;
+    S.monthMade = 0; S.monthCost = 0; S.monthMuseum = 0; S.monthMuseumN = 0; S.monthNoMat = 0;
     const stressed = S.staff.filter((p) => (p.stress || 0) > 0.7).length, hasStaffRoom = roomsOf(w, 'staff').length > 0;
     if (stressed && S.staff.length >= 2) say(hasStaffRoom ? sim.T('{0} i personalen är stressade. Kaffe, snacks, biljard eller tv i personalrummet hjälper.', stressed) : sim.T('Personalen är stressad och muttrar: bygg ett personalrum!'), 'warn');
     for (const p of S.staff) if (p.away > 0 && --p.away === 0) { p.skill = Math.min(5, p.skill + 1); news(sim.T('{0} är tillbaka från kursen: nu {1} stjärnor.', p.name.split(' ')[0], p.skill), 'good'); }
@@ -930,8 +932,7 @@ export function makeSim(S, hooks = {}) {
     for (const a of [...sim.agents.values()]) releaseSpot(a);
     sim.agents.clear(); claimedLitter.clear(); sim.life?.clear(); sim.truck = null;
     const sales = monthlySales();
-    const salaries = S.staff.reduce((s, p) => s + p.salary, 0);
-    const upkeep = Math.round((w.rooms.size * 40 + [...w.objs.values()].filter((o) => MACHINES[o.key]).length * 25) * (1 + (S.year - 1950) * 0.02));
+    const salaries = sim.salaries(), upkeep = sim.upkeep();
     const isDec = S.month === 11;
     let xmas = null, duel = null;
     if (isDec && sales.top.length) {
@@ -954,14 +955,20 @@ export function makeSim(S, hooks = {}) {
         st8('arets_julklapp');
       } else if (riv) news(sim.T('Årets julklapp {0} blev {1} från {2}.', S.year, riv.name, riv.rival));
     }
-    S.cash += sales.revenue - salaries - upkeep;
+    // banklånet betalas av en gång i månaden (rapporten 21 dec, u26)
+    let loan = 0;
+    if (S.loan?.left > 0) {
+      loan = Math.min(S.loan.left, S.loan.pay); S.loan.left -= loan;
+      if (S.loan.left <= 0) { S.loan = null; news(sim.T('Banklånet är betalt!'), 'good'); }
+    }
+    S.cash += sales.revenue - salaries - upkeep - loan;
     S.stats.sold += sales.sold; S.stats.revenue += sales.revenue;
     S.stats.monthBest = Math.max(S.stats.monthBest, sales.revenue);
     // ryktet: monter, pokaler och kontoret
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0 };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, loan, noMat: Math.round(S.monthNoMat || 0), xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0 };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();
@@ -971,6 +978,25 @@ export function makeSim(S, hooks = {}) {
     sim.hooks.onDayEnd?.(summary);
     checkGoals();
   }
+
+  // ---------- kostnaderna och banklånet (rapporten 21 dec, u26) ----------
+  sim.salaries = () => S.staff.reduce((s, p) => s + p.salary, 0);
+  sim.upkeep = () => Math.round((w.rooms.size * 40 + [...w.objs.values()].filter((o) => MACHINES[o.key]).length * 25) * (1 + (S.year - 1950) * 0.02));
+  // Lånet: tre månaders löner och drift (minst 20 000 kr), 10 % ränta, betalas tillbaka på tolv månader.
+  sim.loanOffer = () => {
+    const amount = clamp(Math.ceil((sim.salaries() + sim.upkeep()) * 3 / 5000) * 5000, 20000, 300000);
+    const total = Math.round(amount * 1.1);
+    return { amount, total, pay: Math.ceil(total / 12) };
+  };
+  sim.takeLoan = () => {
+    if (S.loan) return null;
+    const o = sim.loanOffer();
+    S.loan = { amount: o.amount, left: o.total, pay: o.pay };
+    S.cash += o.amount;
+    news(sim.T('Banken lånar ut {0} kr. Du betalar {1} kr i månaden i ett år.', fmtKr(o.amount), fmtKr(o.pay)), 'good');
+    st8('banklan');
+    return S.loan;
+  };
 
   // ---------- mål ----------
   sim.goalValue = (g) => {
