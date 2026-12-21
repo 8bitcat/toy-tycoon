@@ -1,6 +1,6 @@
 {
-  "version": "0.8.0",
-  "title": "Säsonger, licensleksaker, fritt läge, export och rivaler med ansikten",
-  "zip": "app-paket/toytycoon-0.8.0.zip",
-  "sha256": "5be1ac18bafe8849b3d8d934616807839c239bb3838541728d4654dadf9f193b"
+  "version": "0.8.1",
+  "title": "Länken till Leksaksmässan och rivalernas leksaker på engelska",
+  "zip": "app-paket/toytycoon-0.8.1.zip",
+  "sha256": "303ec482ddecbe192b29c33f61885a75891248bd4fc0b281bc0a6f90a55b1d7a"
 }
