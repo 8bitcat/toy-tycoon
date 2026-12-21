@@ -546,7 +546,7 @@ export function makeGame(G) {
         if (res.cash - res.cost > 0) st.coins = { t: 0, n: 10, delta: res.cash - res.cost, got: 0 };
         const top = res.rows[0];
         sim.news(res.win ? t('BÄST PÅ MÄSSAN: «{0}»! Köparna beställde för {1} kr.', top.name, fmt(res.cash)) : t('Mässan: köparna beställde för {0} kr. Bäst på mässan blev {1} från {2}.', fmt(res.cash), top.name, top.rival), res.win ? 'good' : 'info');
-        play(res.win ? 'star' : 'cash');
+        st.fair.rt = performance.now(); st.fair.shown = 0;   // resultatet rullar upp (rapporten 21 dec, a24)
         try { window.stats8?.h(res.win ? 'massan_vinst' : 'massan'); } catch { /* ingen statistik */ }
         G.persist();
       }, { color: 'green', big: false, disabled: !F.picked.length || S.cash < cost });
@@ -554,19 +554,39 @@ export function makeGame(G) {
     }
     if (F.res.skipped) { close(); return; }
     const R = F.res, top = R.rows[0];
+    // Resultatet rullar upp som julduellen (rapporten 21 dec, a24): raderna kommer en i taget nerifrån, din leksak
+    // lyser, och vinner du blir det fanfar och konfetti. Ett tryck hoppar fram till slutet.
+    const list = R.rows.slice(0, 6), n = list.length, STEP = 0.6;
+    const rt = st.fair.rt ?? (st.fair.rt = performance.now() - 99e3);
+    const T0 = (performance.now() - rt) / 1000, shown = Math.min(n, Math.floor(T0 / STEP)), end = shown >= n && T0 > n * STEP + 0.3;
+    if (shown > (st.fair.shown || 0)) { st.fair.shown = shown; play(shown === n ? (R.win ? 'fanfare' : 'cash') : 'tap'); }
+    if (!end) ui.block(0, 0, W, H, () => { st.fair.rt = performance.now() - 99e3; });
     let y = r.y + 2;
-    if (R.win) { icon(c, 'trophy', r.x, y - 3); text(c, fit(t('BÄST PÅ MÄSSAN: «{0}»!', top.name), r.w - 20), r.x + 20, y + 1, { big: true, color: '#a8323a' }); }
+    if (!end) text(c, t('Domarna räknar …'), r.x, y + 1, { big: true, color: C.ink2 });
+    else if (R.win) { icon(c, 'trophy', r.x, y - 3); text(c, fit(t('BÄST PÅ MÄSSAN: «{0}»!', top.name), r.w - 20), r.x + 20, y + 1, { big: true, color: '#a8323a' }); }
     else text(c, fit(t('Bäst på mässan: «{0}» från {1}', top.name, top.rival), r.w), r.x, y + 1, { big: true, color: C.ink });
     y += 16;
     text(c, t('Plats'), r.x, y, { color: C.ink2 }); text(c, t('Beställt'), r.x + r.w, y, { align: 'right', color: C.ink2 }); text(c, t('Betyg'), r.x + r.w - 70, y, { align: 'right', color: C.ink2 });
     y += 10;
-    R.rows.slice(0, 6).forEach((row, i) => {
-      if (row.mine) { c.fillStyle = '#d8f3c0'; c.fillRect(r.x - 1, y - 2, r.w + 2, 11); }
-      text(c, fit(`${i + 1}. ${row.name} · ${row.mine ? t('du') : row.rival}`, r.w - 110), r.x, y, { color: C.ink });
-      text(c, sc10(row.score), r.x + r.w - 70, y, { align: 'right', color: C.ink2 });
-      text(c, t('{0} st', fmt(row.n)), r.x + r.w, y, { align: 'right', color: row.mine ? C.green : C.ink2 });
+    list.forEach((row, i) => {
+      const k = n - 1 - i;   // plats n visas först
+      if (k >= shown) { y += 11; return; }
+      const slide = Math.max(0, 1 - (T0 - (k + 1) * STEP) / 0.2), dx = Math.round(slide * 24);
+      const glow = row.mine && Math.floor(T0 * 4) % 2 === 0;
+      if (row.mine) { c.fillStyle = glow && !end ? '#b9ec8f' : '#d8f3c0'; c.fillRect(r.x - 1, y - 2, r.w + 2, 11); }
+      if (i === 0 && end) { c.fillStyle = '#ffe680'; c.fillRect(r.x - 1, y - 2, 3, 11); }
+      text(c, fit(`${i + 1}. ${row.name} · ${row.mine ? t('du') : row.rival}`, r.w - 110), r.x + dx, y, { color: C.ink });
+      text(c, sc10(row.score), r.x + r.w - 70 + dx, y, { align: 'right', color: C.ink2 });
+      text(c, t('{0} st', fmt(row.n)), r.x + r.w + dx, y, { align: 'right', color: row.mine ? C.green : C.ink2 });
       y += 11;
     });
+    if (end && R.win) {
+      for (let i = 0; i < 40; i++) {
+        const sx = r.x + (i * 53) % r.w, sp = 26 + (i * 31) % 30, yy = r.y + ((T0 * sp + (i * 47) % r.h) % r.h);
+        c.fillStyle = ['#ffd95c', '#d9493d', '#6cc05a', '#f29bb5'][i % 4]; c.fillRect(Math.round(sx), Math.round(yy), 2, 2);
+      }
+    }
+    if (!end) return;
     y += 3;
     text(c, fit(t('Beställningar +{0} kr · monter -{1} kr', fmt(R.cash), fmt(R.cost)) + (R.win ? ' · ' + t('+4 rykte') : ''), r.w), r.x, y, { color: C.green });
     text(c, fit(t('Leksakerna du visade säljer 20 % mer i år.'), r.w), r.x, y + 10, { color: C.ink2 });
