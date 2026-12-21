@@ -14,6 +14,7 @@ import { seasonMul } from './season.js';
 import { makeEvents } from './events.js';
 import { makeLicenses } from './license.js';
 import { makeExport, FREIGHT } from './export.js';
+import { makeRivals } from './rivals.js';
 import {
   makeWorld, serializeWorld, idx, inBuilding, inMap, findPath, roomsOf, randomCorridor, walkableBase, canStep, truckSpot, roomAt,
 } from './world.js';
@@ -48,14 +49,14 @@ export function makeSim(S, hooks = {}) {
   const sim = { S, L, w, agents: new Map(), msgs: [], floats: [], hooks, speed: 1, paused: false, night: 0, t: 0, truck: null };
   sim.T = (s, ...v) => s.replace(/\{(\d)\}/g, (_, i) => String(v[+i] ?? ''));   // main.js byter till i18n
   // S.log: alla meddelanden (sparas), som fliken Nyheter visar när man trycker på meddelanderaden
-  const say = (text, kind = 'info', at = null) => { sim.msgs.unshift({ text, kind, at, t: performance.now() }); if (sim.msgs.length > 30) sim.msgs.pop(); (S.log ||= []).unshift({ text, y: S.year, m: S.month, kind }); if (S.log.length > 50) S.log.pop(); hooks.onMsg?.(text, kind, at); };
+  const say = (text, kind = 'info', at = null, rv = null) => { sim.msgs.unshift({ text, kind, at, t: performance.now() }); if (sim.msgs.length > 30) sim.msgs.pop(); (S.log ||= []).unshift(rv ? { text, y: S.year, m: S.month, kind, rv } : { text, y: S.year, m: S.month, kind }); if (S.log.length > 50) S.log.pop(); hooks.onMsg?.(text, kind, at); };
   sim.say = say;
   const float = (x, y, text, color) => sim.floats.push({ x, y, text, color, life: 1.6 });
   sim.float = float;
   const sound = (n) => hooks.sound?.(n);
   const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
   sim.st8 = st8;
-  const news = (text, kind = 'news') => { S.news.unshift({ text, y: S.year, m: S.month, kind }); if (S.news.length > 40) S.news.pop(); say(text, kind === 'news' ? 'info' : kind); };
+  const news = (text, kind = 'news', rv = null) => { S.news.unshift(rv ? { text, y: S.year, m: S.month, kind, rv } : { text, y: S.year, m: S.month, kind }); if (S.news.length > 40) S.news.pop(); say(text, kind === 'news' ? 'info' : kind, null, rv); };
   sim.news = news;
 
   // ---------- hjälp ----------
@@ -927,12 +928,13 @@ export function makeSim(S, hooks = {}) {
   function monthlyWorld() {
     const year = S.year;
     for (const R of RIVALS) {
-      if (R.from > year || rnd() > 0.14) continue;
+      const bo = sim.riv.boost(R);   // rivalen slår tillbaka efter ett nej till budet (rivals.js, s26)
+      if (R.from > year || rnd() > (bo ? 0.3 : 0.14)) continue;
       const line = pick(R.lines);
-      const score = Math.round(clamp(4.2 + R.strength * 2 + rnd() * 2.6 + (year - 1950) / 50, 1, 9.6) * 10) / 10;
-      const t = { rival: R.name, line, name: rivalToyName(line), score, y: year, m: S.month };
+      const score = Math.round(clamp(4.2 + R.strength * 2 + rnd() * 2.6 + (year - 1950) / 50 + bo, 1, 9.6) * 10) / 10;
+      const t = { rival: R.name, rid: R.id, line, name: rivalToyName(line), score, y: year, m: S.month };
       S.rivalToys.unshift(t); if (S.rivalToys.length > 40) S.rivalToys.pop();
-      if (score >= 7.5) news(sim.T('{0} släpper «{1}» – recensenterna ger {2}/10.', R.name, t.name, score.toFixed(1)));
+      if (score >= 7.5) sim.riv.launchNews(R, t);
     }
     if (S.month === 0) {
       // nyårsnyheter: tidsandan i år och ryktena om nästa år
@@ -958,6 +960,7 @@ export function makeSim(S, hooks = {}) {
     sim.events?.dayStart();
     sim.lic?.dayStart();
     sim.exp?.dayStart();
+    sim.riv?.dayStart();
     sim.hooks.onDayStart?.();
     checkGoals();
   }
@@ -998,14 +1001,16 @@ export function makeSim(S, hooks = {}) {
       loan = Math.min(S.loan.left, S.loan.pay); S.loan.left -= loan;
       if (S.loan.left <= 0) { S.loan = null; news(sim.T('Banklånet är betalt!'), 'good'); }
     }
-    S.cash += sales.revenue - salaries - upkeep - loan;
+    // delägaren tar sin del av vinsten (budet i rivals.js, s26)
+    const partner = sim.riv.partnerCut(sales.revenue - salaries - upkeep - loan);
+    S.cash += sales.revenue - salaries - upkeep - loan - partner;
     S.stats.sold += sales.sold; S.stats.revenue += sales.revenue;
     S.stats.monthBest = Math.max(S.stats.monthBest, sales.revenue);
     // ryktet: monter, pokaler och kontoret
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, loan, noMat: Math.round(S.monthNoMat || 0), xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0, expN: sales.expN, expKr: sales.expKr };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, loan, noMat: Math.round(S.monthNoMat || 0), xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0, expN: sales.expN, expKr: sales.expKr, partner };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();
@@ -1097,6 +1102,7 @@ export function makeSim(S, hooks = {}) {
   sim.events = makeEvents(sim);
   sim.lic = makeLicenses(sim);
   sim.exp = makeExport(sim);
+  sim.riv = makeRivals(sim, RIVALS);
   sim.randomFloor = () => randomCorridor(w);
   sim.periodNow = () => periodAt(S.min);
   sim.inMap = (x, y) => inMap(w, x, y);

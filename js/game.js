@@ -2,7 +2,7 @@
 // (Bygg, Inred, Personal, Forska, Designa, Leksaker, Mål) och deras rutor. Byggläget: rummet dras på plats med fingret.
 // Designern (designer.js) och lanseringen öppnas ovanpå spelet.
 import { ROOMS, ROOM_ORDER, DECOR, DECOR_ORDER, ROLES, ROLE_ORDER, TRAITS, LEVELS, GOAL_TEXT, periodAt, ECON, MACHINES, MACHINE_NAME } from './data.js';
-import { LINES, MARKETING, AUD, trendsIn, CLASSICS, CLASSIC, CLASSIC_WINDOW, MATERIALS, PACKS } from './toys.js';
+import { LINES, MARKETING, AUD, trendsIn, CLASSICS, CLASSIC, CLASSIC_WINDOW, MATERIALS, PACKS, RIVALS } from './toys.js';
 import { appeal, appealStars, fairPrice, nicePrice, unitCost, rating } from './design.js';
 import { T, canPlaceRoom, buildRoom, demolishRoom, placeDecor, roomAt, inMap, idx, removeObj, doorSide, turnRoom, moveObj, rotateObj } from './world.js';
 import { drawWorld, drawGhost, drawTileCursor } from './render.js';
@@ -753,7 +753,7 @@ export function makeGame(G) {
 
   // månadens slut, lanseringar och stjärnor (från sim)
   sim.hooks.onDayEnd = (sum) => {
-    const profit = sum.revenue - sum.salaries - sum.upkeep - (sum.loan || 0);
+    const profit = sum.revenue - sum.salaries - sum.upkeep - (sum.loan || 0) - (sum.partner || 0);
     if (profit > 0 && !S.stats.firstProfit) { S.stats.firstProfit = S.year * 12 + S.month; G.st8('forsta_vinst'); }
     st.monthFlash = 2.5;   // månadskortet uppe till höger blinkar till (det stannar kvar till nästa månad)
     // månadens försäljning flyger som mynt till kassan, som räknar upp (rapporten 17 dec, a8)
@@ -957,7 +957,7 @@ export function makeGame(G) {
   // Tryck på månaden öppnar månadsrapporten, tidsandan Forska och beställningen beställningskortet, som förut.
   const CARD_W = 140, MONTH_H = 20, BADGE_H = 14;
   function drawMonthCard(c, R0) {
-    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) + (m.museum || 0);
+    const m = S.lastMonth, profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) - (m.partner || 0) + (m.museum || 0);
     const cw = CARD_W, ch = MONTH_H, x = R0 - cw, y = 30;
     if (st.monthFlash > 0) st.monthFlash -= 1 / 60;
     const flash = st.monthFlash > 0 && Math.floor(st.monthFlash * 4) % 2 === 0;
@@ -1073,13 +1073,14 @@ export function makeGame(G) {
       y += 9;
     }
     c.fillStyle = C.line; c.fillRect(r.x, y, r.w, 1); y += 4;
-    const profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) + (m.museum || 0);
+    const profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) - (m.partner || 0) + (m.museum || 0);
     const row = (a, b, col) => { text(c, a, r.x, y, { color: C.ink }); text(c, b, r.x + r.w - 50, y, { align: 'right', color: col }); y += 9; };
     row(t('Försäljning ({0} st)', fmt(m.sold)), '+' + fmt(m.revenue), C.green);
     if (m.expN > 0) row('  ' + t('varav export ({0} st)', fmt(m.expN)), fmt(m.expKr), C.ink2);
     row(t('Löner ({0} anställda)', m.staff ?? S.staff.length), '-' + fmt(m.salaries), C.red);
     row(t('Drift av rum och maskiner'), '-' + fmt(m.upkeep), C.red);
     if (m.loan > 0) row(t('Banklånet'), '-' + fmt(m.loan), C.red);
+    if (m.partner > 0) row(t('Delägaren {0} (25 %)', S.partner ? RIVALS.find((R) => R.id === S.partner.id)?.name || '' : ''), '-' + fmt(m.partner), C.red);
     if (m.museum > 0) row(t('Museet ({0} besökare)', fmt(m.museumN || 0)), '+' + fmt(m.museum), C.green);
     text(c, t('Vinst'), r.x, y + 1, { big: true }); text(c, (profit >= 0 ? '+' : '') + fmt(profit) + ' kr', r.x + r.w - 50, y + 1, { big: true, align: 'right', color: profit >= 0 ? C.green : C.red }); y += 14;
     if (m.noMat > 0) {
@@ -1426,6 +1427,30 @@ export function makeGame(G) {
     });
   }
   // Leksaker: projekten, sortimentet, museet och nyheterna
+  // rivalchefens porträtt: huvudet ur figurbilden i en ram (rivals.js, rapporten 21 dec s26)
+  function drawFace(c, sprite, x, y, s = 1, bg = '#d8f0ff') {
+    const im = charImg(sprite), sz = 16 * s + 4;
+    box(c, x, y, sz, sz, bg, C.ink);
+    if (im) c.drawImage(im, 4, 1, 16, 16, x + 2, y + 2, 16 * s, 16 * s);
+    return sz;
+  }
+  function panelRivals(c, r, lr) {
+    const act = RIVALS.filter((R) => R.from <= S.year + 10);
+    const pa = S.partner && RIVALS.find((R) => R.id === S.partner.id);
+    text(c, pa ? t('{0} äger en fjärdedel av ditt företag.', pa.name) : t('Rivalerna och deras chefer. Deras stora lanseringar syns i Nyheter.'), lr.x, lr.y + 4, { color: pa ? '#a8323a' : C.ink2 });
+    const lr2 = { x: lr.x, y: lr.y + 14, w: lr.w, h: lr.h - 14 };
+    list(c, 'toys', lr2, 46, act.length, (i, y) => {
+      const R = act[i], b = sim.riv.boss(R.id), on = R.from <= S.year;
+      nine(c, 'panel_box', r.x, y, r.w, 44, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, on ? C.paper : C.paper2, C.ink));
+      if (b) drawFace(c, b.sprite, r.x + 4, y + 4, 2, on ? (sim.riv.boost(R) ? '#ffd0c8' : '#d8f0ff') : '#ddd');
+      text(c, R.name, r.x + 46, y + 4, { big: true, color: on ? C.ink : C.grey });
+      text(c, fit(b ? t('Chef: {0} · «{1}»', b.boss, t(b.says)) : '', r.w - 52), r.x + 46, y + 16, { color: C.ink2 });
+      const last = S.rivalToys.find((x) => x.rival === R.name);
+      const s2 = !on ? t('Startar {0}', R.from) : last ? t('Senast: «{0}» {1}/10 ({2} {3})', last.name, last.score.toFixed(1), t(sim.monthName(last.m)).slice(0, 3), last.y) : t('Inget nytt än');
+      text(c, fit(s2, r.w - 52), r.x + 46, y + 27, { color: on ? C.ink : C.grey });
+      if (sim.riv.boost(R)) text(c, t('Slår tillbaka!'), r.x + r.w - 4, y + 4, { align: 'right', color: C.red });
+    });
+  }
   // exporten: fyra marknader med egen smak och egna rivaler (export.js, rapporten 21 dec s25)
   function panelExport(c, r, lr) {
     const m = S.lastMonth;
@@ -1446,9 +1471,10 @@ export function makeGame(G) {
   }
   function panelToys(c, r) {
     const tab = st.tab || (S.projects.length ? 'projects' : 'shop');
-    tabs(c, r, [['projects', 'pencil', t('Projekt')], ['shop', 'box', t('I butik')], ['export', 'truck', t('Export')], ['museum', 'museum', t('Museum')], ['news', 'news', t('Nyheter')]], tab, (id) => { st.tab = id; ui.resetScroll('toys'); });
+    tabs(c, r, [['projects', 'pencil', t('Projekt')], ['shop', 'box', t('I butik')], ['export', 'truck', t('Export')], ['rivals', 'people', t('Rivaler')], ['museum', 'museum', t('Museum')], ['news', 'news', t('Nyheter')]], tab, (id) => { st.tab = id; ui.resetScroll('toys'); });
     const lr = { x: r.x, y: r.y + 20, w: r.w, h: r.h - 20 };
     if (tab === 'export') { panelExport(c, r, lr); return; }
+    if (tab === 'rivals') { panelRivals(c, r, lr); return; }
     if (tab === 'projects') {
       if (!S.projects.length) { para(c, t('Inga leksaker i arbete. Tryck på Designa!'), lr.x, lr.y + 4, lr.w, { big: true }); button(c, lr.x, lr.y + 22, 120, 20, t('Designa'), () => openDesigner(), { color: 'green', icon: 'pencil' }); return; }
       list(c, 'toys', lr, 44, S.projects.length, (i, y) => {
@@ -1519,10 +1545,11 @@ export function makeGame(G) {
     const trends = trendsIn(S.year).map((x0) => t(x0.name)).join(', ');
     text(c, fit(t('Trender {0}: {1}', S.year, trends || '–'), r.w), r.x, lr.y, { color: '#a8323a' });
     list(c, 'toys', { ...lr, y: lr.y + 10, h: lr.h - 10 }, 22, news.length, (i, y) => {
-      const n = news[i];
+      const n = news[i], fb = n.rv && sim.riv.boss(n.rv), fx = fb ? 22 : 0;
       text(c, `${t(sim.monthName(n.m)).slice(0, 3)} ${n.y}`, r.x, y + 2, { color: C.ink2 });
-      const lines = wrap(n.text, r.w - 50).slice(0, 2);
-      lines.forEach((l, k) => text(c, l, r.x + 46, y + 2 + k * 9, { color: n.kind === 'good' ? C.green : n.kind === 'bad' ? C.red : n.kind === 'warn' ? '#a8323a' : C.ink }));
+      if (fb) drawFace(c, fb.sprite, r.x + 44, y, 1);
+      const lines = wrap(n.text, r.w - 50 - fx).slice(0, 2);
+      lines.forEach((l, k) => text(c, l, r.x + 46 + fx, y + 2 + k * 9, { color: n.kind === 'good' ? C.green : n.kind === 'bad' ? C.red : n.kind === 'warn' ? '#a8323a' : C.ink }));
     });
   }
   function stageHelp(pr) {
@@ -1755,12 +1782,14 @@ export function makeGame(G) {
     ui.block();
     c.fillStyle = 'rgba(29,21,32,0.55)'; c.fillRect(0, 0, W, H);
     const pw = Math.min(W - 40, 300), txt = t(e.text, ...e.v.map((x) => t(String(x))));
-    const lines = wrap(txt, pw - 24, true), bh = 24;
-    const ph = 44 + lines.length * 10 + e.opts.length * (bh + 4);
+    const fx = e.face ? 44 : 0;   // rivalchefens ansikte på budet (rivals.js, s26)
+    const lines = wrap(txt, pw - 24 - fx, true), bh = 24, th = Math.max(lines.length * 10, fx ? 38 : 0);
+    const ph = 44 + th + e.opts.length * (bh + 4);
     const px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
     const r = paperPanel(c, px, py, pw, ph, t(e.title), null);
-    lines.forEach((l, i) => text(c, l, r.x, r.y + 4 + i * 10, { big: true }));
-    let y = r.y + 10 + lines.length * 10;
+    if (e.face) drawFace(c, e.face, r.x, r.y + 2, 2);
+    lines.forEach((l, i) => text(c, l, r.x + fx, r.y + 4 + i * 10, { big: true }));
+    let y = r.y + 10 + th;
     e.opts.forEach((o, i) => {
       button(c, r.x, y, r.w, bh, t(o.label), () => { play('tap'); sim.events.choose(i); G.persist(); }, { color: i === 0 ? 'green' : 'yellow', sub: o.sub ? subText(o.sub) : null, sound: false });
       y += bh + 4;
