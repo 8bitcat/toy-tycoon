@@ -852,10 +852,13 @@ export function makeGame(G) {
     const modal = st.panel || st.launch || st.monthRep || st.report || sim.events?.card;
     let a = modal || !st.projR ? L0 : st.projR + 6, b = modal ? R0 - 4 * 26 - 12 : R0;
     if (!modal && !st.designer && S.lastMonth && !st.mode && !st.sel) b = R0 - 144;
+    // i designern: längst ner i högra rutan, så att lappen inte täcker betyget (rapporten 21 dec, u23)
+    const tb = st.designer?.ds?.toastBox;
+    if (st.designer && tb) { a = tb.a; b = tb.b; }
     const sb = st.toast.shop ? 58 : 0;
     const big = tw(s, true) + 16 + sb <= b - a, mw = Math.min(b - a, tw(s, big) + 16 + sb);
     const lh = big ? 10 : 8, lines = wrap(s, mw - 12 - sb, big).slice(0, modal ? 2 : 3), th = 8 + lines.length * lh;
-    const x0 = Math.round((a + b - mw) / 2), y0 = st.designer ? barY() - 4 - th : modal ? Math.max(2, 25 - th) : 47;
+    const x0 = Math.round((a + b - mw) / 2), y0 = st.designer ? (tb ? tb.bottom - th : barY() - 4 - th) : modal ? Math.max(2, 25 - th) : 47;
     chalkPanel(c, x0, y0, mw, th);
     lines.forEach((l, i) => text(c, l, x0 + ((mw - sb) >> 1), y0 + 5 + i * lh, { big, align: 'center', color: C.chalk }));
     if (sb) {

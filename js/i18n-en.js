@@ -1332,4 +1332,5 @@ export const EN = {
   'Banklån +{0}': 'Loan +{0}',
   'Lån taget': 'Loan taken',
   'Säg upp': 'Let go',
+  'Byt typ': 'Change type',
 };

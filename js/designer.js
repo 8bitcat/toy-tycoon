@@ -81,17 +81,27 @@ export function makeDesigner(G, sim, opt = {}) {
     c.fillStyle = '#3a2a55'; c.fillRect(0, 0, W, H);
     // prickig bakgrund (som en leksaksaffisch)
     c.fillStyle = '#46336a'; for (let y = 4; y < H; y += 8) for (let x = (y / 8) % 2 ? 0 : 4; x < W; x += 8) c.fillRect(x, y, 2, 2);
-    // rubrik
+    // rubrik: Byt typ, Förra och Nästa ligger i rubrikraden, inte i hemlinjens zon längst ner (rapporten 21 dec, u23)
     const title = ds.d ? t('Designa: {0}', t(LINES[ds.d.line].name)) : t('Designa en ny leksak');
-    chalkPanel(c, L0, 2, Math.min(260, tw(title, true) + 20), 18);
-    text(c, title, L0 + 10, 7, { big: true, color: C.chalk });
-    text(c, `${sim.dateText()}  ${fmt(S.cash)} kr`, R0 - 26, 8, { align: 'right', color: C.gold });
+    const info = `${sim.dateText()}  ${fmt(S.cash)} kr`;
+    const nav = ds.d ? navButtons() : [];
+    const navW = nav.reduce((s0, b) => s0 + b.w + 4, 0);
+    const room = R0 - 26 - tw(info) - 6 - navW - L0;   // plats kvar för rubriken
+    const tW = Math.min(260, tw(title, true) + 20, Math.max(60, room));
+    chalkPanel(c, L0, 2, tW, 18);
+    text(c, fit(title, tW - 16, true), L0 + 10, 7, { big: true, color: C.chalk });
+    const showInfo = room >= 60 || !nav.length;
+    if (showInfo) text(c, info, R0 - 26, 8, { align: 'right', color: C.gold });
+    let nx = L0 + tW + 6;
+    for (const b of nav) { button(c, nx, 2, b.w, 18, b.label, b.go, { color: b.color, big: false }); if (b.mark) guide.mark(b.mark, nx, 2, b.w, 18); nx += b.w + 4; }
     iconButton(c, R0 - 20, 1, 20, 'close', close, { color: 'red' });
     if (!ds.d) { drawLines(c, L0, R0, H); return; }
-    drawSteps(c, L0, 24, 98, H - 28);
+    const ch = H - 26 - (ui.safeB || 0);   // rutorna slutar ovanför hemlinjen
+    drawSteps(c, L0, 24, 98, ch);
     const px = L0 + 102, pw = 140;
-    drawPreview(c, px, 24, pw, H - 28);
-    drawOptions(c, px + pw + 4, 24, R0 - (px + pw + 4), H - 28);
+    drawPreview(c, px, 24, pw, ch);
+    ds.toastBox = { a: px + pw + 8, b: R0 - 4, bottom: 24 + ch - 4 };   // lapparna längst ner i högra rutan, inte över betyget
+    drawOptions(c, px + pw + 4, 24, R0 - (px + pw + 4), ch);
   }
 
   // ---- steg 0: välj linje eller ritning ----
@@ -130,7 +140,7 @@ export function makeDesigner(G, sim, opt = {}) {
   // ---- vänster: stegen ----
   function drawSteps(c, x, y, w, h) {
     nine(c, 'panel_box', x, y, w, h, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));
-    const list = steps(), rowH = Math.min(15, Math.floor((h - 22) / list.length));
+    const list = steps(), rowH = Math.min(15, Math.floor((h - 4) / list.length));
     list.forEach((s, i) => {
       const yy = y + 3 + i * rowH, on = i === ds.step;
       if (on) { c.fillStyle = C.gold; c.fillRect(x + 2, yy, w - 4, rowH - 1); }
@@ -139,7 +149,15 @@ export function makeDesigner(G, sim, opt = {}) {
       if (rowH >= 14 && val) text(c, fit(val, w - 10), x + w - 4, yy + 2, { align: 'right', color: on ? C.ink : C.ink2 });
       ui.hit(x, yy, w, rowH, () => { ds.step = i; ui.resetScroll('dsgn-opts'); play('tap'); });
     });
-    button(c, x + 2, y + h - 18, w - 4, 16, t('Byt leksakstyp'), () => { ds.d = null; ds.step = -1; }, { color: 'blue', big: false });
+  }
+  // Byt typ, Förra och Nästa till rubrikraden
+  function navButtons() {
+    const out = [], last = ds.step >= steps().length - 1, bw = (s) => tw(s) + 14;
+    const L1 = t('Byt typ'), L2 = t('Förra'), L3 = t('Nästa >');
+    out.push({ label: L1, w: bw(L1), color: 'blue', go: () => { ds.d = null; ds.step = -1; play('tap'); } });
+    if (ds.step > 0) out.push({ label: L2, w: bw(L2), color: 'yellow', go: () => { ds.step--; ui.resetScroll('dsgn-opts'); play('tap'); } });
+    if (!last) out.push({ label: L3, w: bw(L3), color: 'green', mark: 'd:next', go: () => { ds.step++; ui.resetScroll('dsgn-opts'); play('tap'); } });
+    return out;
   }
   function valueText(s) {
     const d = ds.d;
@@ -184,15 +202,10 @@ export function makeDesigner(G, sim, opt = {}) {
     text(c, t(s.name), x + 6, y + 5, { big: true });
     const help = s.help ? t(s.help) : '';
     if (help) text(c, fit(help, w - 12 - tw(t(s.name), true) - 6), x + 10 + tw(t(s.name), true), y + 6, { color: C.ink2 });
-    const r = { x: x + 4, y: y + 17, w: w - 8, h: h - 40 };
+    const r = { x: x + 4, y: y + 17, w: w - 8, h: h - 21 };
     if (s.id === 'look') drawLook(c, r);
     else if (s.id === 'final') drawFinal(c, r);
     else drawGrid(c, r, s);
-    // bläddra
-    const last = ds.step >= steps().length - 1;
-    if (ds.step > 0) button(c, x + 4, y + h - 21, 60, 18, t('Förra'), () => { ds.step--; ui.resetScroll('dsgn-opts'); }, { color: 'yellow', big: false });
-    if (!last) guide.mark('d:next', x + w - 76, y + h - 21, 72, 18);
-    if (!last) button(c, x + w - 76, y + h - 21, 72, 18, t('Nästa >'), () => { ds.step++; ui.resetScroll('dsgn-opts'); }, { color: 'green', big: false });
   }
   function drawGrid(c, r, s) {
     const d = ds.d;
@@ -315,6 +328,7 @@ export function makeDesigner(G, sim, opt = {}) {
     const busy = S.projects.filter((p) => p.stage === 'design').length;
     if (busy) { text(c, t('{0} leksak(er) ritas redan – den här ställer sig i kö.', busy), r.x, y, { color: '#a8323a' }); y += 10; }
     guide.mark('d:start', r.x + r.w - 150, r.y + r.h - 26, 150, 24);
+    if (ds.toastBox) ds.toastBox.bottom = r.y + r.h - 29;   // lappen ovanför Starta
     button(c, r.x + r.w - 150, r.y + r.h - 26, 150, 24, t('Starta ({0} kr)', fmt(devCost)), () => {
       if (!d.name.trim()) d.name = randomName(d.line);
       if (opt.onStart?.(d)) sim.paused = wasPaused;
