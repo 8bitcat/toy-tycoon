@@ -128,6 +128,7 @@ export function drawWorld(ctx, sim, cam, view, opt = {}) {
   if (dark > 0) { ctx.fillStyle = `rgba(20,16,40,${dark.toFixed(3)})`; ctx.fillRect(cam.x, cam.y, view.w + T, view.h + T); }
 }
 
+const STOP_LAMP = new Set(['saw_bench', 'sewing_station', 'tin_press', 'injection_molder', 'packing_line', 'robot_arm', 'paint_booth']);
 function drawObj(ctx, o, t, opt) {
   // vriden sak: sidobild (vänd åt höger, speglas åt vänster) eller baksida; saknas bilden används framsidan
   const dir = o.dir || 'down';
@@ -147,6 +148,13 @@ function drawObj(ctx, o, t, opt) {
   }
   if (o.key === 'pallet_rack' && !objImg('pallet_rack_1', t)) rackFill(ctx, o, bx, bottom, opt.sim);
   if (o.key === 'packing_line' && opt.sim) packFx(ctx, o, bx, bottom, opt.sim, t);
+  // utan material står maskinerna still med en blinkande röd lampa (rapporten 21 dec, a25)
+  if (opt.sim && STOP_LAMP.has(o.key) && opt.sim.noMat?.()) {
+    const lx = bx + o.fw * T - 7, ly = bottom - (im ? im.height : 14) - 2, on = Math.floor(t * 3) % 2 === 0;
+    ctx.fillStyle = '#2a1c1e'; ctx.fillRect(lx - 1, ly - 1, 6, 6);
+    ctx.fillStyle = on ? '#e8453c' : '#7a2a2a'; ctx.fillRect(lx, ly, 4, 4);
+    if (on) { ctx.fillStyle = '#ffb0a0'; ctx.fillRect(lx, ly, 2, 1); }
+  }
   if (o.key === 'display_case' && opt.sim && dir === 'down') caseToy(ctx, o, bx, bottom, opt.sim);
   if (opt.selObj === o.id) { ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.strokeRect(bx + 0.5, (o.y) * T + 0.5, o.fw * T - 1, o.fh * T - 1); }
 }

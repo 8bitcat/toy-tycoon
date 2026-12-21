@@ -776,7 +776,14 @@ export function makeGame(G) {
     if (st.designer) { st.designer.draw(c, dt); if (st.toast) drawToast(c); drawTut(c, dt); return; }
     // ---- översta raden ----
     const cf = st.coins, shown = cf ? Math.round(S.cash - cf.delta * (1 - cf.got / cf.n)) : S.cash;
-    chip(c, L0, 3, 'coin', fmt(shown) + ' kr', shown < 0 ? C.red : C.ink);
+    // kassan under noll: blinkar rött och skakar till när den går under (rapporten 21 dec, a25)
+    const neg = shown < 0;
+    if (neg && !st.wasNeg) { st.cashShake = 0.6; play('fel'); }
+    st.wasNeg = neg;
+    if (st.cashShake > 0) st.cashShake -= dt;
+    const shx = st.cashShake > 0 ? Math.round(Math.sin(st.cashShake * 60) * 2) : 0;
+    chip(c, L0 + shx, 3, 'coin', fmt(shown) + ' kr', neg ? C.red : C.ink);
+    if (neg && Math.floor(sim.t * 2) % 2 === 0) { c.fillStyle = 'rgba(232,69,60,0.28)'; c.fillRect(L0 + shx + 1, 4, tw(fmt(shown) + ' kr') + 22, 16); }
     if (cf && cf.pulse > 0) { c.fillStyle = 'rgba(255,217,92,' + (0.5 * cf.pulse).toFixed(2) + ')'; c.fillRect(L0 + 2, 5, 16, 14); }
     chip(c, L0 + 82, 3, 'star', t('Rykte') + ' ' + Math.floor(S.rep));
     const per = periodAt(S.min);

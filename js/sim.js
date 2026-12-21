@@ -118,6 +118,8 @@ export function makeSim(S, hooks = {}) {
     return 'ok';
   };
   // hur många platser rollen har och hur många som arbetar där
+  // maskinerna står still utan material: röd lampa i render.js (rapporten 21 dec, a25)
+  sim.noMat = () => sim.noMatAt != null && sim.t - sim.noMatAt < 2;
   sim.noSpot = () => [...sim.agents.values()].some((a) => a.kind === 'p' && a.noSpot && ROLES[a.ref?.role]?.room);
   sim.roleCap = (role) => (ROLES[role].room ? roleSpots(role).length : 99);
   sim.roleCount = (role) => S.staff.filter((p) => p.role === role).length;
@@ -845,7 +847,7 @@ export function makeSim(S, hooks = {}) {
       if (n <= 0) continue;
       const cost = n * p.cost;
       // kassan räcker inte: fabriken står still (rapporten 21 dec, u26: kortet med vägar ut i game.js)
-      if (S.cash < cost) { S.monthNoMat = (S.monthNoMat || 0) + n; if (!cashWarn) { cashWarn = true; say(sim.T('Kassan räcker inte till material!'), 'bad'); sim.hooks.onNoCash?.(); } continue; }
+      if (S.cash < cost) { S.monthNoMat = (S.monthNoMat || 0) + n; sim.noMatAt = sim.t; if (!cashWarn) { cashWarn = true; say(sim.T('Kassan räcker inte till material!'), 'bad'); sim.hooks.onNoCash?.(); } continue; }
       cashWarn = false;
       cap[p.need] = Math.max(0, (cap[p.need] || 0) - n); cap.robot = Math.max(0, cap.robot - Math.max(0, fromRobot));
       S.cash -= cost;
