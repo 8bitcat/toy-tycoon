@@ -4,7 +4,7 @@
 - **App Store:** 1.0.1 (bygge 4) är ute (READY_FOR_SALE), med Retropaketet.
 - **Självuppdatering:** spelversion **0.8.1** är ute (sha256 303ec482…, kontrollerad mot Pages). 0.7.0, 0.8.0 och 0.8.1
   innehåller rapportens val.
-- **Rapportens 25 val (kontrolltornet-49):** 24 klara. p25 (PPO) väntar på Apples granskning. En rad per del i BESLUT.md.
+- **Rapportens 25 val (kontrolltornet-49):** 23 klara. p25 (PPO) väntar på Apples granskning och p22 (namnet) på Carls svar i NAMNVAL.md. En rad per del i BESLUT.md.
 
 ## Väntar på Apple
 - **PPO-testet «Kontoret först»** (630bf72f, inskick 88a4f7b1) står WAITING_FOR_REVIEW. När det är godkänt:
