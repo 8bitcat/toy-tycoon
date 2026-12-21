@@ -19,10 +19,12 @@ import { makeDesigner } from './designer.js';
 import { guide, drawArrow } from './guide.js';
 import { startOrder, orderGot, orderWhat, fits } from './order.js';
 import { openFair, runFair, boothCost, FAIR_MONTH, FAIR_MAX } from './fair.js';
+import { seasonAt, seasonNear, seasonOrder } from './season.js';
 
 const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
 const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', stock: 'Lager', researcher: 'Labb', tester: 'Test', marketer: 'Reklam', janitor: 'Städ' };
 const STAGE = { design: 'Ritas', proto: 'Prototyp byggs', test: 'Barntest', ready: 'Redo att lansera!' };
+const SEASON_M = { pask: 3, sommar: 5, skola: 7 };
 const sc10 = (x) => `${(+x || 0).toFixed(1)}/10`;   // betyg «av 10» (rapporten 21 dec, u24)
 const hhmm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(Math.floor(m % 60)).padStart(2, '0')}`;
 
@@ -488,6 +490,18 @@ export function makeGame(G) {
 
   // ---------- leksaksmässan varje februari (rapporten 17 dec, s3) ----------
   sim.hooks.onDayStart = () => {
+    // säsongen börjar: en egen beställning om ingen annan pågår (rapporten 21 dec, s22)
+    const sea = seasonAt(S.month);
+    if (sea && tut.done && S.stats.released && S.seasonY?.[sea.id] !== S.year) {
+      S.seasonY = { ...(S.seasonY || {}), [sea.id]: S.year };
+      sim.news(t('{0} börjar: {1} säljer {2} % mer i en månad.', t(sea.name), t(sea.what), Math.round((sea.boost * sea.all - 1) * 100)), 'good');
+      if (!S.order || S.order.done || S.order.gone) {
+        S.order = seasonOrder(S, sea, nowM());
+        sim.news(t('Ny beställning: {0} vill ha {1}.', t(S.order.chain), orderWhat(S.order)), 'good');
+        if (G.gameCalm()) { st.orderCard = true; play('open'); }
+      }
+      G.persist();
+    }
     if (S.month !== FAIR_MONTH || S.fair?.y === S.year || !tut.done || !S.products.some((p) => p.active)) return;
     openFair(S);
     st.fair = { paused: sim.paused }; sim.paused = true; st.panel = null; st.mode = null;
@@ -642,7 +656,8 @@ export function makeGame(G) {
     ui.block();
     c.fillStyle = 'rgba(29,21,32,0.55)'; c.fillRect(0, 0, W, H);
     const pw = Math.min(W - ui.safeL - ui.safeR - 20, 270), ph = 128, px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
-    const r = paperPanel(c, px, py, pw, ph, t('Dagens beställning'), close);
+    const sea = o.season && seasonAt(SEASON_M[o.season]);
+    const r = paperPanel(c, px, py, pw, ph, sea ? t('Beställning: {0}', t(sea.name)) : t('Dagens beställning'), close);
     const got = Math.min(o.n, orderGot(S)), any = S.products.some((p) => p.active && fits(p, o));
     let y = r.y + 4;
     y += para(c, t('{0} vill ha {1} inom {2} månader.', t(o.chain), orderWhat(o), o.months || 3), r.x, y, r.w, { big: true }) + 4;
@@ -887,7 +902,7 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
-    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) drawBadges(c, R0, S.lastMonth ? 30 + MONTH_H + 2 : 30);
+    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) { const by0 = S.lastMonth ? 30 + MONTH_H + 2 : 30; drawBadges(c, R0, by0); drawSeason(c, R0, by0 + BADGE_H + 2); }
     if (st.orderT === undefined || (st.orderT -= dt) <= 0) { st.orderT = 1; tickOrder(); if (tut.done && G.gameCalm() && !G.menus?.open && maybeOffer(S)) { st.offer = true; play('open'); G.st8('erbjudande_visat'); } }
     if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
@@ -950,6 +965,17 @@ export function makeGame(G) {
     text(c, fit(t('Sålt {0} st · löner -{1}', fmt(m.sold), fmt(m.salaries)), cw - 10), x + 5, y + 12, { color: C.ink2 });
     ui.hit(x, y, cw, ch, () => { st.monthRep = true; play('open'); });
     guide.mark('month', x, y, cw, ch);
+  }
+  // säsongen: en rad under märkena, en månad innan och medan den pågår (rapporten 21 dec, s22)
+  function drawSeason(c, R0, y) {
+    const n = S.stats.released ? seasonNear(S.month) : null; if (!n) return;
+    const s = n.s, x = R0 - CARD_W, pct = Math.round((s.boost * s.all - 1) * 100);
+    const txt = n.now ? t('{0}: {1} +{2} %', t(s.short), t(s.what), pct) : t('{0} om 1 mån: {1}', t(s.short), t(s.what));
+    box(c, x, y, CARD_W, 12, n.now ? '#ffe680' : '#fff3d0', C.ink);
+    icon(c, 'gift', x + 2, y + 1, 10);
+    text(c, fit(txt, CARD_W - 18), x + 14, y + 4, { color: n.now ? '#a8323a' : C.ink });
+    ui.hit(x, y, CARD_W, 12, () => openDesigner());
+    guide.mark('season', x, y, CARD_W, 12);
   }
   // tidsandan och beställningen som två märken bredvid varandra
   function drawBadges(c, R0, y) {

@@ -10,6 +10,7 @@ import {
 } from './toys.js';
 import { rating, classicHit, designNeed, protoNeed, testNeed, unitCost, fairPrice, signature, appeal, copyDesign } from './design.js';
 import { makeLife } from './life.js';
+import { seasonMul } from './season.js';
 import { makeEvents } from './events.js';
 import {
   makeWorld, serializeWorld, idx, inBuilding, inMap, findPath, roomsOf, randomCorridor, walkableBase, canStep, truckSpot, roomAt,
@@ -887,7 +888,8 @@ export function makeSim(S, hooks = {}) {
     const fairB = p.fairY === year ? 1.2 : 1;   // visad på årets leksaksmässa (fair.js)
     // serien: uppföljaren har fans från början, och samlarna köper mer av varje del när flera delar finns ute
     const ser = p.series ? (1 + (p.fans || 0) * Math.pow(0.85, p.age)) * (1 + 0.08 * S.products.filter((q) => q.active && q !== p && q.series === p.series).length) : 1;
-    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB * ser));
+    const sea = seasonMul(p.line, m);   // påsk, sommarlov och skolstart (season.js, rapporten 21 dec s22)
+    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB * ser * sea));
   };
   function monthlySales() {
     const shipMul = S.staff.some((p) => p.role === 'stock') ? 1 : roomsOf(w, 'warehouse').length ? 0.85 : 0.7;
