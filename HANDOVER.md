@@ -1,45 +1,42 @@
-# Överlämning – Toy Tycoon (2026-12-17, toy-tycoon-41)
+# Överlämning – Toy Tycoon (2026-12-21, rapporten 21 dec)
 
 ## Läget nu
-- **App Store:** 1.0 (bygge 2) är ute. **1.0.1 (bygge 4) ligger hos App Review** sedan 17 dec (inskick 3be358ee),
-  med det nya köpet Retropaketet (6848588282, $1.99) i samma inskick. Släpps av sig själv när den är godkänd.
-- **Självuppdatering:** spelversion **0.6.0** «Retropaketet …» är ute (sha256 6c1bc234…, kontrollerad mot Pages).
-- **Rapportens 37 val (kontrolltornet-9e):** 36 klara, p7 (belöningsvideo) hoppad enligt rapportens råd.
-  En rad per del i BESLUT.md. Släpp: 0.3.0, 0.4.0, 0.5.0 och 0.6.0 (självuppdatering) och 1.0.1 (App Store).
+- **App Store:** 1.0.1 (bygge 4) är ute (READY_FOR_SALE), med Retropaketet.
+- **Självuppdatering:** spelversion **0.8.1** är ute (sha256 303ec482…, kontrollerad mot Pages). 0.7.0, 0.8.0 och 0.8.1
+  innehåller rapportens val.
+- **Rapportens 25 val (kontrolltornet-49):** 24 klara. p25 (PPO) väntar på Apples granskning. En rad per del i BESLUT.md.
 
-## När jag väcks (Apple ändrar läge)
-- **1.0.1 godkänd (READY_FOR_SALE):** starta PPO-testet (designern först mot kontoret först), kolla att Retropaketet
-  syns i butiken (StoreKit-pris), skicka klart-notis (`klart.mjs --app 'Toy Tycoon' --typ slappt`).
-- **Avvisad:** läs Apples svar (`asc-app.mjs granskning`), rätta, bygg nytt bygge (5) och skicka in igen.
-- Ingen egen vakt eller loop körs. Inget jobb i byggkön eller grafikkortskön.
+## Väntar på Apple
+- **PPO-testet «Kontoret först»** (630bf72f, inskick 88a4f7b1) står WAITING_FOR_REVIEW. När det är godkänt:
+  `node app/tools/asc-ppo.mjs starta`, sedan `framsteg.mjs --rapport toy-tycoon --klar p25`. Kolla med `asc-ppo.mjs lista`.
+- **In-App Event «Toy Fair 2027»** (6850326918, inskick baae1d43) står WAITING_FOR_REVIEW. Den syns från 18 jan och
+  pågår 1–14 feb. Kolla med `node app/tools/asc-event.mjs lage`.
 
-## Väntar
-- 17 dec 11:5x: inskick 3be358ee står **IN_REVIEW** (1.0.1 + Retropaketet).
-- App Review för 1.0.1 + Retropaketet. Kolla med `node app/tools/asc-app.mjs inskick`.
-- Retropaketet syns i appens butik först när StoreKit svarar med köpet (`late: true` i js/kop.js), alltså efter godkännandet.
-- **PPO-test (p2):** Product Page Optimization med designern först mot kontoret först. Starta när 1.0.1 är
-  READY_FOR_SALE (Apple testar bara en version som är till salu).
-- **Apple Search Ads:** kräver Carls ja (ny kostnad). Inte gjort.
+## Nästa version (1.0.2, nytt bygge)
+- **Namnbytet (p22, NAMNVAL.md):** «Toy Tycoon: Factory Sim» / «Design toys, run a company» på en-US och sv. Gör det
+  först när PPO-testet är klart, eftersom en ny version avslutar testet.
+- Bygg hemma: `wsl.exe -d Ubuntu -- bash /mnt/d/GamesProjects/toy-tycoon/ios-linux/bygg.sh toytycoon <version>`, sedan
+  `asc-testflight.mjs --bundle io.eightbitcat.toytycoon`, `asc-app.mjs bygge`, `koll` och `skicka`.
 
 ## Nästa steg
-- Speländring utan ändring i app/: `node tools/slapp.mjs X.Y.Z "…"`, med tornets .gitignore/.vscode undanstoppade
-  (`git stash push -- .gitignore .vscode`, sedan `git stash pop`). Kör slapp en gång, inte två.
-- Ändring i appskalet: bygg hemma via byggkön (`jobb.mjs ny/kor`, `ios-linux/bygg.sh toytycoon <version>`), sedan
-  `asc-testflight.mjs --bundle io.eightbitcat.toytycoon`, `asc-app.mjs bygge`, `koll`, `skicka`.
-- Skärmbilder: `node tools/storebilder.mjs` (designern först; Retropaketet räknas som köpt så ingen låst del syns),
-  uppladdning `asc-app.mjs bilder --om`. Köpens granskningsbilder: `tools/iap-bild.mjs [retro]`.
+- En speländring utan ändring i app/: `node tools/slapp.mjs X.Y.Z "…"`.
+  - Stoppa först undan tornets .gitignore/.vscode med `git stash push -- .gitignore .vscode`, och kör `git stash pop` efteråt.
+  - Pushen kräver 8bitcat-kontot i samma skal (se fällorna nedan). Kör slapp en gång, inte två.
+- Prov:
+  - `node tools/guide-prov.mjs` (skriver också ut statistikhändelserna) och `node tools/i18n-lista.mjs --saknas`.
+  - Egna scener: `node shots/prov21.mjs <scen>` (shots/ ignoreras av git). Scenerna är sasong, licens, fritt, export,
+    rivaler, betyg, lank, band, kassa, fabrik och fler.
+- Eventbilder: `node tools/event-bilder.mjs`. Ladda upp med `node app/tools/asc-event.mjs bilder massan`.
+
+## Nytt i spelet (moduler)
+- `js/season.js` (påsk, sommarlov, skolstart), `js/license.js` (licensleksaker), `js/export.js` (fyra marknader),
+  `js/rivals.js` (chefer, porträtt, budet). Fritt läge är `LEVELS[3]` (free: true) i data.js.
+- Statistik: guide_1 … guide_12, forsta_rummet, licens_<id>, export_<id>, bud_ja/bud_nej, fritt_lage, lank_massan.
+  Startskärmens demo skickar ingenting (hooks.demo).
 
 ## Öppna frågor och fällor
-- `gh` har ofta carlpalsson aktivt, och då nekas pushen med 403. Pusha med `T=$(gh auth token --user 8bitcat)` i en
+- Pushen nekas ofta med 403, eftersom `gh` har carlpalsson aktivt. Pusha med `T=$(gh auth token --user 8bitcat)` i en
   inline-credential.helper (se BESLUT.md 2026-12-15).
-- Byggkön: uppladdningen till Apple kan hänga utan utskrift. Då startar köns stoppvakt om bygget efter 10 min och får
-  409 (byggnumret är redan registrerat). Bygg om med `--bygge <nästa> --hoppa-over-windows`.
 - Tornets fönsternamn i `.vscode/` och `.gitignore` är ändrade lokalt men inte committade. De tillhör tornet.
-- `tools/smoke.mjs` fungerar inte (väntar på den gamla motorns `__pp`). Använd guide-prov.mjs, menyer.mjs och vy.mjs.
-
-## Bevis
-- `node tools/guide-prov.mjs`: ✓ guiden klar, inga konsolfel. `node tools/menyer.mjs`: 0 texter utan engelska.
-- `node tools/vy.mjs retro`: retrodelarna låsta med «Retro» och upplåsta efter köp, butiken öppen vid paketet.
-- `node app/tools/asc-app.mjs koll`: 1.0.1 PREPARE→inskickad, bygge 4 VALID, 5 bilder per storlek och språk.
-- `asc-testflight.mjs`: bygge 4 IN_BETA_TESTING, Carl INSTALLED.
-- https://8bitcat.github.io/toy-tycoon/version.json = 0.6.0.
+- Gamla sparfiler har kvar rivalnamn på svenska. Bara nya rivalleksaker får engelska namn.
+- appar-8bitcat har ingen git-remote. Ändringen är driftsatt och committad lokalt.
