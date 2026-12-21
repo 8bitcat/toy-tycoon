@@ -6,6 +6,12 @@
   innehåller rapportens val.
 - **Rapportens 25 val (kontrolltornet-49):** 23 klara. p25 (PPO) väntar på Apples granskning och p22 (namnet) på Carls svar i NAMNVAL.md. En rad per del i BESLUT.md.
 
+## När jag väcks (Apple ändrar läge)
+- Ingen egen vakt, loop eller bakgrundsjobb körs. Inget jobb i byggkön eller grafikkortskön.
+- PPO godkänt: `node app/tools/asc-ppo.mjs starta`. Avvisat: läs Apples svar, rätta varianten och kör `skicka` igen.
+- Eventet godkänt: inget att göra, det publiceras 18 jan av sig självt. Avvisat: rätta och kör `asc-event.mjs skicka massan`.
+- NAMNVAL-raden blir «ja (byt)»: gör 1.0.2 enligt avsnittet nedan, efter PPO-testet.
+
 ## Väntar på Apple
 - **PPO-testet «Kontoret först»** (630bf72f, inskick 88a4f7b1) står WAITING_FOR_REVIEW. När det är godkänt:
   `node app/tools/asc-ppo.mjs starta`, sedan `framsteg.mjs --rapport toy-tycoon --klar p25`. Kolla med `asc-ppo.mjs lista`.
@@ -41,3 +47,10 @@
 - Tornets fönsternamn i `.vscode/` och `.gitignore` är ändrade lokalt men inte committade. De tillhör tornet.
 - Gamla sparfiler har kvar rivalnamn på svenska. Bara nya rivalleksaker får engelska namn.
 - appar-8bitcat har ingen git-remote. Ändringen är driftsatt och committad lokalt.
+
+## Bevis
+- BESLUT.md: en rad per rapportdel med commit, rekommenderade val och provresultat.
+- `node tools/guide-prov.mjs`: ✓ guiden klar, alla guide_1–guide_12 skickas, inga konsolfel. `node tools/i18n-lista.mjs --saknas`: bara den kända kommentaren.
+- Provbilder: shots/p21/ (svenska och engelska). Eventbilder: app/store/event/massan/.
+- https://8bitcat.github.io/toy-tycoon/version.json = 0.8.1, zipens sha256 303ec482… stämmer.
+- `asc-ppo.mjs lista` och `asc-event.mjs lage`: båda WAITING_FOR_REVIEW 21 dec.
