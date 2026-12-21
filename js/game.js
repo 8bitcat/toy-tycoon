@@ -35,7 +35,7 @@ export function makeGame(G) {
   const sim = G.sim, S = sim.S, w = sim.w, L = sim.L;
   const cam = { x: 0, y: 0, z: 1 };
   const st = { panel: null, tab: null, mode: null, ghost: null, decor: null, cursor: null, sel: null, toast: null, report: null, star: null, ticker: [], designer: null, launch: null };
-  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel && !st.offer && !st.cashCard;
+  G.gameCalm = () => !st.intro && !st.celebrate && !st.report && !st.monthRep && !st.star && !st.mode && !st.designer && !st.launch && !st.orderCard && !st.fair && !st.duel && !st.offer && !st.cashCard && !st.confirm;
   const game = { cam, st, sim };
   music('dag');
   // knappraden nedtill: 40 pt hög och ovanför hemlinjen (rapporten 17 dec)
@@ -672,6 +672,30 @@ export function makeGame(G) {
     guide.mark('cash:loan', r.x, by, bw, 18);
   }
 
+  // ---------- frågan innan något går förlorat (rapporten 21 dec, u27) ----------
+  game.askFire = (p) => askFire(p);   // för provet
+  function askFire(p, after) {
+    const first = p.name.split(' ')[0];
+    st.confirm = {
+      title: t('Avskeda {0}?', first), text: t('{0} slutar direkt och kommer inte tillbaka. Lönen {1} kr i månaden försvinner.', first, fmt(p.salary)),
+      yes: t('Avskeda'), go: () => { sim.fire(p); play('riv'); after?.(); G.persist(); },
+    };
+    play('open');
+  }
+  function drawConfirm(c) {
+    const q = st.confirm, W = ui.W, H = ui.H, close = () => { st.confirm = null; };
+    ui.block();
+    c.fillStyle = 'rgba(29,21,32,0.6)'; c.fillRect(0, 0, W, H);
+    const pw = Math.min(W - ui.safeL - ui.safeR - 20, 240), lines = wrap(q.text, pw - 12).slice(0, 3);
+    const ph = 50 + lines.length * 8, px = (W - pw) >> 1, py = Math.max(14, (H - ph) >> 1);
+    const r = paperPanel(c, px, py, pw, ph, q.title, close);
+    lines.forEach((l, i) => text(c, l, r.x, r.y + 3 + i * 8, { color: C.ink }));
+    const by = r.y + r.h - 20, bw = (r.w >> 1) - 3;
+    button(c, r.x, by, bw, 18, t('Avbryt'), close, { big: false });
+    button(c, r.x + bw + 6, by, bw, 18, q.yes, () => { close(); q.go(); }, { color: 'red', big: false, sound: false });
+    guide.mark('confirm:yes', r.x + bw + 6, by, bw, 18);
+  }
+
   // ---------- toast ----------
   // lapparna i kö: en i taget, samma text två gånger blir en (rapporten 17 dec, a3)
   function toast(txt, life = 2.6) {
@@ -854,6 +878,7 @@ export function makeGame(G) {
     else if (st.fair) drawFair(c);
     else if (st.orderCard) drawOrderModal(c);
     else if (st.cashCard) drawCashCard(c);
+    else if (st.confirm) drawConfirm(c);
     else if (sim.events?.card) drawCard(c);
     drawTut(c, dt);
   }
@@ -1083,7 +1108,7 @@ export function makeGame(G) {
         text(c, fit(relS, inner.w), inner.x, inner.y + 67, { color: fr.length ? C.green : en.length ? C.red : C.ink2 });
         const hw = (inner.w >> 1) - 2;
         courseBtn(c, p, inner.x, inner.y + 78, hw, 16, () => { st.sel = null; });
-        button(c, inner.x + hw + 4, inner.y + 78, hw, 16, t('Avskeda'), () => { sim.fire(p); st.sel = null; G.persist(); }, { color: 'red', sound: 'riv', big: false });
+        button(c, inner.x + hw + 4, inner.y + 78, hw, 16, t('Avskeda'), () => askFire(p, () => { st.sel = null; }), { color: 'red', big: false });
       } else {
         const v = a.ref;
         const inner = paperPanel(c, x, y, w0, 50, null, () => { st.sel = null; });
@@ -1110,8 +1135,11 @@ export function makeGame(G) {
         else { play('fel'); toast(t('Dörren får inte plats på någon annan vägg här')); }
       }, { color: 'blue', sound: false });
       button(c, inner.x, inner.y + inner.h - 17, inner.w, 16, t('Riv (+{0} kr)', fmt(Math.round(r.cost * ECON.refund))), () => {
-        const back = demolishRoom(w, r); S.cash += back; play('riv'); st.sel = null;
-        sim.afterBuild(); G.persist();
+        const riv = () => { const back = demolishRoom(w, r); S.cash += back; play('riv'); st.sel = null; sim.afterBuild(); G.persist(); };
+        // ett rum med personal: fråga först (rapporten 21 dec, u27)
+        const n = def.staff && ROLES[def.staff] ? sim.roleCount(def.staff) : 0;
+        if (n) st.confirm = { title: t('Riva {0}?', t(def.name).toLowerCase()), text: t('{0} {1} arbetar här och förlorar sina platser i rummet.', n, t(ROLES[def.staff].plural).toLowerCase()), yes: t('Riv'), go: riv };
+        else riv();
       }, { color: 'red', sound: false });
     } else if (s.kind === 'obj' && OUT_NAME[w.objs.get(s.id)?.key] && !w.objs.get(s.id).deco) {
       const o = w.objs.get(s.id);
@@ -1253,7 +1281,7 @@ export function makeGame(G) {
         }, { color: 'green', disabled: S.cash < cost, sub: fmt(cost) + ' kr', big: false, sound: false });
         if (full) text(c, t('Köp fler arbetsplatser i Inred'), r.x + 24, y + 25, { color: C.red });
       } else {
-        button(c, r.x + r.w - 46, y + 4, 44, 20, t('Avsked'), () => { sim.fire(p); G.persist(); }, { color: 'red', big: false, sound: 'riv' });
+        button(c, r.x + r.w - 46, y + 4, 44, 20, t('Avsked'), () => askFire(p), { color: 'red', big: false });
         if (p.away > 0) text(c, t('På kurs: {0} dagar kvar', p.away), r.x + r.w - 50, y + 10, { align: 'right', color: C.blue });
         else courseBtn(c, p, r.x + r.w - 104, y + 4, 56, 20);
       }
