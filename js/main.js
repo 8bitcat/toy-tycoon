@@ -72,7 +72,8 @@ const G = {
   st8(h) { try { window.stats8?.h(h); } catch { /* ingen statistik */ } },
   lastLevel: () => prog.last,
   levelStars: (i) => prog.stars[LEVELS[i].id] || [false, false, false],
-  levelOpen: (i) => i === 0 || G.levelStars(i - 1).some(Boolean),
+  // fritt läge öppnas när första tomten är klar (alla tre stjärnor, rapporten 21 dec s24)
+  levelOpen: (i) => i === 0 || (LEVELS[i].free ? G.levelStars(0).every(Boolean) : G.levelStars(i - 1).some(Boolean)),
   hasSave: (i) => !!localStorage.getItem(saveKey(i)),
   activeSave: () => G.sim?.S || (prog.last !== null ? readJSON(saveKey(prog.last), null) : null),
   persist() {
@@ -89,7 +90,7 @@ const G = {
     if (!G.levelOpen(i)) return;
     if (G.sim) G.persist();
     let s = fresh ? null : readJSON(saveKey(i), null);
-    if (!s || s.v !== 1) { s = newSave(i); claimPendingCash(s); if (i === 0 && !prog.started) { prog.started = true; G.st8('spel_start'); } }
+    if (!s || s.v !== 1) { s = newSave(i); claimPendingCash(s); if (i === 0 && !prog.started) { prog.started = true; G.st8('spel_start'); } if (LEVELS[i].free) G.st8('fritt_lage'); }
     if (s.min === undefined) s.min = 0;
     G.sim = makeSim(s, { sound: play, researchBoost: () => (owns('research') ? 1.5 : 1) });
     G.sim.T = t;
@@ -116,7 +117,7 @@ const G = {
   happy(why) { if (G.sim) happyMoment(why, prog.days.length); },
   onStar(i) {
     G.st8('stjarna'); G.st8('stjarna_' + (i + 1));
-    if (i === 0 && LEVELS[G.sim.S.level + 1]) play('fanfare');
+    if (i === 0 && LEVELS[G.sim.S.level + 1] && !LEVELS[G.sim.S.level + 1].free) play('fanfare');
     G.happy('stjarna');
   },
   recruitBoost: () => owns('recruit'),

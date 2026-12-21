@@ -305,10 +305,11 @@ export function makeMap(G) {
         text(c2, String(i + 1), x + 4, y + 4, { big: true, color: C.ink2 });
         text(c2, String(L.year), x + cw - 4, y + 4, { big: true, align: 'right', color: '#a8323a' });
         para(c2, t(L.name), x + 4, y + 16, cw - 8, { big: true, lh: 10, color: open ? C.ink : C.grey });
-        stars(c2, x + ((cw - 38) >> 1), y + 44, st.filter(Boolean).length, 3, 12);
+        if (L.free) para(c2, t('Inga mål · dubbel startkassa'), x + 4, y + 46, cw - 8, { color: C.ink2, lh: 6 });
+        else stars(c2, x + ((cw - 38) >> 1), y + 44, st.filter(Boolean).length, 3, 12);
         let yy = y + 60;
         L.goals.forEach((g, k) => { icon(c2, st[k] ? 'star' : 'star_empty', x + 3, yy - 2, 8); para(c2, t(GOAL_TEXT[g.t], fmt(g.n)), x + 13, yy, cw - 16, { color: C.ink2, lh: 6 }); yy += 15; });
-        if (!open) { icon(c2, 'lock', x + ((cw - 16) >> 1), y + h - 40); para(c2, t('Klara en stjärna på föregående tomt'), x + 4, y + h - 22, cw - 8, { color: C.grey, lh: 6 }); return; }
+        if (!open) { icon(c2, 'lock', x + ((cw - 16) >> 1), y + h - 40); para(c2, L.free ? t('Klara alla tre stjärnor på första tomten') : t('Klara en stjärna på föregående tomt'), x + 4, y + h - 22, cw - 8, { color: C.grey, lh: 6 }); return; }
         button(c2, x + 3, y + h - 22, cw - 6, 19, save ? t('Fortsätt') : t('Starta'), () => G.playLevel(i), { color: 'green', big: false });
         if (save) button(c2, x + 3, y + h - 40, cw - 6, 15, t('Börja om'), () => { if (sc.confirm === i) { G.playLevel(i, true); } else { sc.confirm = i; G.toast(t('Tryck igen för att börja om tomten')); } }, { color: 'red', big: false });
       });

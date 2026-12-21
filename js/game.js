@@ -20,6 +20,7 @@ import { guide, drawArrow } from './guide.js';
 import { startOrder, orderGot, orderWhat, fits } from './order.js';
 import { openFair, runFair, boothCost, FAIR_MONTH, FAIR_MAX } from './fair.js';
 import { seasonAt, seasonNear, seasonOrder } from './season.js';
+import { MARKETS } from './export.js';
 
 const ROLE_ICON = { designer: 'room_design', builder: 'room_proto', worker: 'room_factory', stock: 'room_warehouse', researcher: 'room_lab', tester: 'room_play', marketer: 'room_marketing', janitor: 'gear' };
 const ROLE_SHORT = { designer: 'Design', builder: 'Proto', worker: 'Fabrik', stock: 'Lager', researcher: 'Labb', tester: 'Test', marketer: 'Reklam', janitor: 'Städ' };
@@ -89,6 +90,7 @@ export function makeGame(G) {
     if (S.stats.released >= 2 && !has('play')) return { txt: t('Bygg ett lekrum: barnen testar'), go: () => openPanel('build') };
     if (has('play') && !hasRole('tester')) return { txt: t('Anställ en testledare'), go: () => openPanel('staff', 'tester') };
     if (!S.projects.some((p) => p.stage === 'design')) return { txt: t('Designa nästa leksak'), go: () => openDesigner() };
+    if (L.free) return { txt: t('Fritt läge: bygg vad du vill'), go: () => openDesigner() };
     const i = S.stars.findIndex((s) => !s);
     if (i >= 0) { const g = L.goals[i]; return { txt: t(GOAL_TEXT[g.t], fmt(g.n)) + ` (${fmt(Math.min(g.n, sim.goalValue(g)))})`, go: () => openPanel('goals') }; }
     return { txt: t('Alla stjärnor! Prova nästa tomt.'), go: () => G.goto('map') };
@@ -824,7 +826,8 @@ export function makeGame(G) {
       text(c, fit(ns.txt, nw - 34, big), L0 + 21, 30 + pr - (big ? 1 : 0), { big, color: nc, shadow: ns.warn ? '#00000055' : null });
       text(c, '>', L0 + nw - 9, 29 + pr, { big: true, color: nc });
       guide.mark('note', L0, 24, nw, nh);
-      stars(c, L0 + nw + 4, 27, S.stars.filter(Boolean).length, 3, 12);
+      if (L.free) { const fw = tw(t('Fritt'), true) + 8; box(c, L0 + nw + 4, 26, fw, 14, '#fff3d0', C.ink); text(c, t('Fritt'), L0 + nw + 8, 29, { big: true, color: '#a8323a' }); }
+      else stars(c, L0 + nw + 4, 27, S.stars.filter(Boolean).length, 3, 12);
       ui.hit(L0 + nw + 4, 24, 40, 18, () => openPanel('goals'));
       st.noteTxt = ns.txt;
       // ett tips som väntar: ett blått märke, tryck så pekar pilen (rapporten 21 dec, u22)
@@ -1073,6 +1076,7 @@ export function makeGame(G) {
     const profit = m.revenue - m.salaries - m.upkeep - (m.loan || 0) + (m.museum || 0);
     const row = (a, b, col) => { text(c, a, r.x, y, { color: C.ink }); text(c, b, r.x + r.w - 50, y, { align: 'right', color: col }); y += 9; };
     row(t('Försäljning ({0} st)', fmt(m.sold)), '+' + fmt(m.revenue), C.green);
+    if (m.expN > 0) row('  ' + t('varav export ({0} st)', fmt(m.expN)), fmt(m.expKr), C.ink2);
     row(t('Löner ({0} anställda)', m.staff ?? S.staff.length), '-' + fmt(m.salaries), C.red);
     row(t('Drift av rum och maskiner'), '-' + fmt(m.upkeep), C.red);
     if (m.loan > 0) row(t('Banklånet'), '-' + fmt(m.loan), C.red);
@@ -1422,10 +1426,29 @@ export function makeGame(G) {
     });
   }
   // Leksaker: projekten, sortimentet, museet och nyheterna
+  // exporten: fyra marknader med egen smak och egna rivaler (export.js, rapporten 21 dec s25)
+  function panelExport(c, r, lr) {
+    const m = S.lastMonth;
+    text(c, m?.expN ? t('Förra månaden: {0} st utomlands, +{1} kr (frakten tar 15 %)', fmt(m.expN), fmt(m.expKr)) : t('Sälj dina leksaker utomlands. Frakten tar 15 % av priset.'), lr.x, lr.y + 4, { color: C.ink2 });
+    const lr2 = { x: lr.x, y: lr.y + 14, w: lr.w, h: lr.h - 14 };
+    list(c, 'toys', lr2, 44, MARKETS.length, (i, y) => {
+      const M = MARKETS[i], open = sim.exp.open(M.id), ready = sim.exp.ready(M);
+      nine(c, open ? 'panel_note' : 'panel_box', r.x, y, r.w, 42, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, open ? C.note : C.paper, C.ink));
+      icon(c, 'truck', r.x + 4, y + 4);
+      text(c, `${t(M.name)} · ${M.y}`, r.x + 24, y + 4, { big: true, color: ready ? C.ink : C.grey });
+      text(c, fit(t('Gillar {0}', t(M.what)) + (M.min ? ' · ' + t('betyg {0}+', M.min) : ''), r.w - 140), r.x + 24, y + 16, { color: C.ink2 });
+      text(c, fit(t('Rivaler: {0}', M.rivals.join(', ')), r.w - 140), r.x + 24, y + 26, { color: C.ink2 });
+      const bx = r.x + r.w - 104;
+      if (open) text(c, t('Öppet'), bx + 100, y + 16, { big: true, align: 'right', color: C.green });
+      else if (!ready) text(c, t('Öppnar {0}', M.y), bx + 100, y + 16, { align: 'right', color: C.grey });
+      else button(c, bx, y + 10, 100, 22, t('Öppna'), () => { const res = sim.exp.buy(M); if (res) toast(res, 2.5); G.persist(); }, { color: S.cash >= M.cost ? 'green' : 'yellow', sub: fmt(M.cost) + ' kr', big: false });
+    });
+  }
   function panelToys(c, r) {
     const tab = st.tab || (S.projects.length ? 'projects' : 'shop');
-    tabs(c, r, [['projects', 'pencil', t('Projekt')], ['shop', 'box', t('I butik')], ['museum', 'museum', t('Museum')], ['news', 'news', t('Nyheter')]], tab, (id) => { st.tab = id; ui.resetScroll('toys'); });
+    tabs(c, r, [['projects', 'pencil', t('Projekt')], ['shop', 'box', t('I butik')], ['export', 'truck', t('Export')], ['museum', 'museum', t('Museum')], ['news', 'news', t('Nyheter')]], tab, (id) => { st.tab = id; ui.resetScroll('toys'); });
     const lr = { x: r.x, y: r.y + 20, w: r.w, h: r.h - 20 };
+    if (tab === 'export') { panelExport(c, r, lr); return; }
     if (tab === 'projects') {
       if (!S.projects.length) { para(c, t('Inga leksaker i arbete. Tryck på Designa!'), lr.x, lr.y + 4, lr.w, { big: true }); button(c, lr.x, lr.y + 22, 120, 20, t('Designa'), () => openDesigner(), { color: 'green', icon: 'pencil' }); return; }
       list(c, 'toys', lr, 44, S.projects.length, (i, y) => {
@@ -1519,7 +1542,7 @@ export function makeGame(G) {
       text(c, `${fmt(Math.min(v, g.n))} / ${fmt(g.n)}`, r.x + 24 + Math.min(160, r.w - 80), y + 11, { color: C.ink2 });
       y += 24;
     });
-    text(c, t('En stjärna låser upp nästa tomt.'), r.x, y + 2, { color: C.ink2 });
+    if (!L.free) text(c, t('En stjärna låser upp nästa tomt.'), r.x, y + 2, { color: C.ink2 });
     text(c, t('Släppta {0} · sålda {1} · tidsandeträffar {2} · julklappar {3}', S.stats.released, fmt(S.stats.sold), S.stats.hits, S.stats.xmas), r.x, y + 12, { color: C.ink2 });
     button(c, r.x, r.y + r.h - 20, 110, 20, t('Alla tomter'), () => G.goto('map'), { color: 'blue', icon: 'trophy' });
   }
@@ -1820,8 +1843,9 @@ export function makeGame(G) {
     text(c, t('Ny stjärna!'), W >> 1, py + 10, { big: true, align: 'center', color: C.gold });
     stars(c, (W >> 1) - 25, py + 24, S.stars.filter(Boolean).length, 3, 16);
     text(c, t(GOAL_TEXT[L.goals[s.i].t], fmt(L.goals[s.i].n)), W >> 1, py + 46, { align: 'center', color: C.chalk });
-    const next = LEVELS[S.level + 1];
-    if (next && S.stars.filter(Boolean).length === 1) text(c, t('{0} är upplåst!', t(next.name)), W >> 1, py + 58, { align: 'center', color: C.chalk });
+    const ns = S.stars.filter(Boolean).length, nx = LEVELS[S.level + 1];
+    const next = nx && !nx.free && ns === 1 ? nx : S.level === 0 && ns === 3 ? LEVELS.find((x) => x.free) : null;
+    if (next) text(c, t('{0} är upplåst!', t(next.name)), W >> 1, py + 58, { align: 'center', color: C.chalk });
     for (let i = 0; i < 30; i++) { const a = i * 2.4 + s.life * 2, rr = 20 + (s.life * 60 + i * 7) % 80; c.fillStyle = ['#ffd95c', '#d9493d', '#5fa8e0', '#6cc05a', '#f29bb5'][i % 5]; c.fillRect(Math.round((W >> 1) + Math.cos(a) * rr * 1.6), Math.round(py + 40 + Math.sin(a) * rr * 0.7 + s.life * 10), 2, 2); }
     button(c, (W >> 1) - 40, py + ph - 26, 80, 20, t('Härligt!'), () => { st.star = null; }, { color: 'green' });
   }

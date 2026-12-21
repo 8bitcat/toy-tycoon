@@ -154,6 +154,13 @@ export const LEVELS = [
     intro: 'År 2000. Huvudkontoret. Fickdjur, fingersnurror och AI-gosedjur – träffa tidsandan om och om igen.',
     goals: [{ t: 'hit', n: 3 }, { t: 'sold', n: 600000 }, { t: 'research', n: 60 }],
   },
+  // fritt läge (apprapporten 21 dec, s24): öppnas när första tomten har alla tre stjärnor. Inga mål, dubbel startkassa
+  // mot första tomten, hela historien från 1950 och en större tomt.
+  {
+    id: 'fri', free: true, name: 'Fritt läge', year: 1950, cash: 80000, size: [28, 17], out: 4, rep: 25,
+    intro: 'Fritt läge: inga mål och dubbel startkassa. Bygg den leksaksfabrik du alltid velat ha, från 1950 och framåt.',
+    goals: [],
+  },
 ];
 export const GOAL_TEXT = {
   released: 'Släpp {0} leksaker',
