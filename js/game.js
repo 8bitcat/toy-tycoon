@@ -770,7 +770,8 @@ export function makeGame(G) {
     G.dayDone?.({ profit });
     G.persist();
   };
-  sim.hooks.onLaunch = (prod, r, hit) => { if (hit) G.happy?.('tidsandetraff'); else if (r.score >= 8) G.happy?.('bra_betyg'); G.persist(); };
+  // betygsfrågan: från andra lanseringen, när det gick bra (rapporten 21 dec, p24)
+  sim.hooks.onLaunch = (prod, r, hit) => { if (hit) G.happy?.('tidsandetraff'); else if (r.score >= 8) G.happy?.('bra_betyg'); else if (S.stats.released === 2 && r.score >= 5) G.happy?.('andra_lans'); G.persist(); };
   sim.hooks.onStar = (i) => { st.star = { i, life: 0 }; play('star'); G.onStar(i); G.persist(); };
 
   // ---------- ritning ----------

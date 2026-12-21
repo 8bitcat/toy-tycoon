@@ -114,7 +114,7 @@ const G = {
   // butik_oppnad + varifrån (rapporten 17 dec, p1): hud, start, inred, pengar, erbjudande, forska, personal
   openShop(k = null, from = 'annat') { G.st8('butik_oppnad'); G.st8('butik_oppnad:' + from); G.menus.show('shop', k); },
   toast(s) { if (G.game && G.sceneName === 'game') G.game.toast(s); else G.flash = { s, life: 2.5 }; },
-  happy(why) { if (G.sim) happyMoment(why, prog.days.length); },
+  happy(why) { if (G.sim) happyMoment(why, G.sim.S.stats.released || 0); },
   onStar(i) {
     G.st8('stjarna'); G.st8('stjarna_' + (i + 1));
     if (i === 0 && LEVELS[G.sim.S.level + 1] && !LEVELS[G.sim.S.level + 1].free) play('fanfare');
