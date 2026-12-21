@@ -186,6 +186,13 @@ function drawAgent(ctx, a, sim, opt) {
     ctx.fillStyle = '#d9a066'; ctx.fillRect(cx, cy, 12, 9);
     ctx.fillStyle = '#b87a45'; ctx.fillRect(cx + 5, cy, 2, 9); ctx.fillRect(cx, cy + 8, 12, 1);
   }
+  // fikat: en kopp i handen på den som sitter i personalrummet (rapporten 21 dec, a22)
+  if (a.kind === 'p' && a.goal === 'rest' && !moving) {
+    const cx = x + (face === 'left' ? 3 : 16), cy = y + 19 + (((sim.t + a.x) % 3) < 0.5 ? -2 : 0);
+    ctx.fillStyle = '#2a1c1e'; ctx.fillRect(cx - 1, cy - 1, 6, 6); ctx.fillRect(cx + 5, cy + 1, 1, 2);
+    ctx.fillStyle = '#fff8ec'; ctx.fillRect(cx, cy, 4, 4);
+    ctx.fillStyle = '#8a5a3c'; ctx.fillRect(cx, cy, 4, 1);
+  }
   // barnet leker med leksaken som testas (rapporten 17 dec, a7)
   if (a.kind === 'v' && p.vk === 'kid' && a.goal === 'kid' && !moving) {
     const pr = sim.testing?.();

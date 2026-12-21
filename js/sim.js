@@ -205,7 +205,9 @@ export function makeSim(S, hooks = {}) {
     const tired = p.energy < 0.3;
     // lunch tar alla; fikat bara den som behöver det (annars går halva arbetsdagen åt till att gå fram och tillbaka
     // till personalrummet, och fabriken står still medan alla fikar samtidigt)
-    const breakTime = per.kind === 'lunch' || (per.kind === 'fika' && (p.energy < 0.65 || a.goal === 'rest'));
+    // a.fikaTo: 2–4 utvalda går alltid på fikat och stannar en stund efteråt, så att personalrummet lever
+    // (rapporten 21 dec, a22). Fikat är 20 spelminuter (2,5 s), kortare än vägen dit.
+    const breakTime = per.kind === 'lunch' || (per.kind === 'fika' && (p.energy < 0.65 || a.goal === 'rest')) || a.fikaTo > S.min;
     const staffRooms = roomsOf(w, 'staff');
     if ((breakTime || tired) && staffRooms.length) {
       if (a.goal === 'rest' && a.spot) return;
@@ -493,6 +495,12 @@ export function makeSim(S, hooks = {}) {
     if (lastPeriod !== per.kind + per.from) {
       const was = lastPeriod; lastPeriod = per.kind + per.from;
       if (was !== null) { sim.life?.period(per); if (per.kind === 'fika' || per.kind === 'lunch') sound('bell'); }
+      // fikat: 2–4 anställda går till personalrummet med en kopp (rapporten 21 dec, a22: rummet var tomt kl. 10.10)
+      if (per.kind === 'fika' && roomsOf(w, 'staff').length) {
+        const crew = [...sim.agents.values()].filter((a) => a.kind === 'p' && a.goal !== 'home' && !(a.ref.away > 0));
+        const n = Math.min(crew.length, 2 + Math.floor(rnd() * 3), spotsIn(roomsOf(w, 'staff'), 'rest').length);
+        for (const a of crew.sort(() => rnd() - 0.5).slice(0, n)) a.fikaTo = per.to + 70;
+      }
       const keep = new Set(['home', 'toilet', 'clean', 'kid', 'sitwait', 'load', 'unload', 'meet', 'visit']);
       for (const a of sim.agents.values()) {
         a.think = 0;
