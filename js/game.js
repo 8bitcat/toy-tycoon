@@ -1476,8 +1476,12 @@ export function makeGame(G) {
       const sw = rw - 126, sy = r.y + r.h - 24;
       button(c, rx, sy, sw, 24, '', () => { L1.seq = (L1.seq + 1) % (cands.length + 1); play('tap'); }, { color: cur ? 'blue' : 'yellow', sound: false });
       const root = cur && (S.products.find((p) => p.id === cur.series) || cur);
-      text(c, fit(cur ? t('Del {0} i serien «{1}»', sim.seriesPart(cur), root.name) : t('Serie: ny leksak'), sw - 10), rx + 5, sy + 6, { color: cur ? C.white : C.ink });
-      text(c, fit(cur ? t('+{0} % fans från förra delen', Math.round(sim.seriesFans(cur) * 100)) : t('Tryck för att göra en uppföljare'), sw - 10), rx + 5, sy + 14, { color: cur ? '#cfe8ff' : C.ink2 });
+      // knappen säger vad den gör, utan «…» (rapporten 21 dec, u25)
+      const nextC = cands[L1.seq] || null, nextPart = nextC ? sim.seriesPart(nextC) : 0;
+      icon(c, 'teddy', rx + 3, sy + 4, 16);
+      text(c, fit(cur ? t('Del {0} i serien «{1}»', sim.seriesPart(cur), root.name) : t('Ny leksak eller serie?'), sw - 26), rx + 21, sy + 6, { color: cur ? C.white : C.ink });
+      const sub = cur ? t('+{0} % fans · tryck: byt', Math.round(sim.seriesFans(cur) * 100)) : t('Tryck: gör den till del {0}', nextPart || 2);
+      text(c, fit(sub, sw - 26), rx + 21, sy + 14, { color: cur ? '#cfe8ff' : C.ink2 });
       guide.mark('launch:series', rx, sy, sw, 24);
     }
     guide.mark('launch:go', rx + rw - 120, r.y + r.h - 24, 120, 24);
