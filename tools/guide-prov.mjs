@@ -18,7 +18,9 @@ page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
 await page.goto(`http://127.0.0.1:${PORT}/`);
 await page.waitForTimeout(2000);
-await page.evaluate(() => { localStorage.clear(); window.__st.G.playLevel(0, true); });
+// händelserna till statistiken spelas in (guidens tratt, rapporten 21 dec p21); startskärmens demo får inte skicka något
+const demoH = await page.evaluate(() => (window.__h || []).slice());
+await page.evaluate(() => { window.__h = []; const o = window.stats8 || {}; window.stats8 = { ...o, h: (x) => window.__h.push(x) }; localStorage.clear(); window.__st.G.playLevel(0, true); });
 await page.waitForTimeout(800);
 
 const at = () => page.evaluate(() => window.__st.G.game?.tutAt || null);
@@ -57,5 +59,6 @@ for (let i = 0; i < 160; i++) {
   }
 }
 await page.screenshot({ path: `shots/guide-${String(n + 1).padStart(2, '0')}-slut.png` });
+console.log('händelser:', (await page.evaluate(() => window.__h)).join(' '));
 console.log(errs.length ? errs.join('\n') : 'Inga konsolfel');
 await br.close(); srv.close();

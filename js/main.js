@@ -125,7 +125,7 @@ const G = {
   makeDemo() {
     const s = newSave(0);
     s.cash = 1e6;
-    const sim = makeSim(s, {});
+    const sim = makeSim(s, { demo: true });
     sim.T = t;
     const w = sim.w, bx = w.bx, by = w.by;
     buildRoom(w, 'design', bx + 1, by, 6, 5);

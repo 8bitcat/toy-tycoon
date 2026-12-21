@@ -266,6 +266,8 @@ export function makeGame(G) {
       x = r.x + r.w / 2; y = up ? r.y + r.h : r.y;
     }
     game.tutAt = { x, y, up, label: s.label, n: s.n || 0, id: s.id || 'tile', W: ui.W, H: ui.H };   // för provet (tools/guide-prov.mjs)
+    // guidens tratt: guide_1 … guide_12 första gången varje steg visas (rapporten 21 dec, p21)
+    if (s.n && !tut.done && !(tut.sent ||= {})[s.n]) { tut.sent[s.n] = 1; G.st8('guide_' + s.n); }
     drawArrow(c, x, y, s.label, tm, ui.W, up, s.n ? t('Steg {0} av {1}', s.n, TUT_N) : null);
   }
   game.tutStep = () => { const s = tutStep(); return s && { ...s }; };
@@ -341,6 +343,7 @@ export function makeGame(G) {
     sim.float(g.x + g.w / 2 - 0.5, g.y + 1, '-' + fmt(g.chk.cost), '#d9493d');
     play('build');
     try { window.stats8?.h('rum_' + g.type); } catch { /* ingen statistik */ }
+    if (!tut.done && !tut.rum1) { tut.rum1 = 1; G.st8('forsta_rummet'); }   // guidens tratt (rapporten 21 dec, p21)
     sim.afterBuild();
     G.persist();
     st.mode = null; st.ghost = null;

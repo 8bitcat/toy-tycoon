@@ -54,7 +54,8 @@ export function makeSim(S, hooks = {}) {
   const float = (x, y, text, color) => sim.floats.push({ x, y, text, color, life: 1.6 });
   sim.float = float;
   const sound = (n) => hooks.sound?.(n);
-  const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
+  // startskärmens levande företag (main.js makeDemo, hooks.demo) mäts inte (rapporten 21 dec, p21)
+  const st8 = (h) => { if (hooks.demo) return; try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
   sim.st8 = st8;
   const news = (text, kind = 'news', rv = null) => { S.news.unshift(rv ? { text, y: S.year, m: S.month, kind, rv } : { text, y: S.year, m: S.month, kind }); if (S.news.length > 40) S.news.pop(); say(text, kind === 'news' ? 'info' : kind, null, rv); };
   sim.news = news;
