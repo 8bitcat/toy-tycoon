@@ -489,6 +489,7 @@ export function makeGame(G) {
   }
 
   // ---------- leksaksmässan varje februari (rapporten 17 dec, s3) ----------
+  sim.hooks.canOffer = () => tut.done && G.gameCalm() && !sim.events.card;
   sim.hooks.onDayStart = () => {
     // säsongen börjar: en egen beställning om ingen annan pågår (rapporten 21 dec, s22)
     const sea = seasonAt(S.month);
@@ -902,7 +903,7 @@ export function makeGame(G) {
       ui.hit(x, y, mw, mh, () => { st.unread = 0; st.ticker = []; openPanel('toys', 'news'); });
     }
     if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && S.lastMonth) drawMonthCard(c, R0);
-    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) { const by0 = S.lastMonth ? 30 + MONTH_H + 2 : 30; drawBadges(c, R0, by0); drawSeason(c, R0, by0 + BADGE_H + 2); }
+    if (!st.panel && !st.mode && !st.launch && !st.sel && !st.report && tut.done) { const by0 = S.lastMonth ? 30 + MONTH_H + 2 : 30; drawBadges(c, R0, by0); const sy = drawSeason(c, R0, by0 + BADGE_H + 2); drawLic(c, R0, sy); }
     if (st.orderT === undefined || (st.orderT -= dt) <= 0) { st.orderT = 1; tickOrder(); if (tut.done && G.gameCalm() && !G.menus?.open && maybeOffer(S)) { st.offer = true; play('open'); G.st8('erbjudande_visat'); } }
     if (st.coins) drawCoins(c, dt, L0, R0);
     if (st.mode === 'build') { drawBuildBar(c); drawGhostSize(c); }
@@ -968,7 +969,7 @@ export function makeGame(G) {
   }
   // säsongen: en rad under märkena, en månad innan och medan den pågår (rapporten 21 dec, s22)
   function drawSeason(c, R0, y) {
-    const n = S.stats.released ? seasonNear(S.month) : null; if (!n) return;
+    const n = S.stats.released ? seasonNear(S.month) : null; if (!n) return y;
     const s = n.s, x = R0 - CARD_W, pct = Math.round((s.boost * s.all - 1) * 100);
     const txt = n.now ? t('{0}: {1} +{2} %', t(s.short), t(s.what), pct) : t('{0} om 1 mån: {1}', t(s.short), t(s.what));
     box(c, x, y, CARD_W, 12, n.now ? '#ffe680' : '#fff3d0', C.ink);
@@ -976,6 +977,18 @@ export function makeGame(G) {
     text(c, fit(txt, CARD_W - 18), x + 14, y + 4, { color: n.now ? '#a8323a' : C.ink });
     ui.hit(x, y, CARD_W, 12, () => openDesigner());
     guide.mark('season', x, y, CARD_W, 12);
+    return y + 14;
+  }
+  // licensen: en rad så länge den gäller (license.js, rapporten 21 dec s23)
+  function drawLic(c, R0, y) {
+    const a = sim.lic.active(); if (!a) return;
+    const d = sim.lic.def(a.id), x = R0 - CARD_W, left = sim.lic.monthsLeft();
+    const txt = t('{0}: {1} · {2} mån', t(d.name), t(d.what), left);
+    box(c, x, y, CARD_W, 12, a.told && !a.hit ? '#e8dcc8' : '#d8f0ff', C.ink);
+    icon(c, 'star', x + 2, y + 1, 10);
+    text(c, fit(txt, CARD_W - 18), x + 14, y + 4, { color: left <= 3 ? '#a8323a' : C.ink });
+    ui.hit(x, y, CARD_W, 12, () => openDesigner());
+    guide.mark('lic', x, y, CARD_W, 12);
   }
   // tidsandan och beställningen som två märken bredvid varandra
   function drawBadges(c, R0, y) {
@@ -1527,7 +1540,15 @@ export function makeGame(G) {
     c.fillStyle = '#f6ecd6'; c.fillRect(r.x, r.y, lw - 4, 66);
     drawToy(c, d, r.x + 32, r.y + 62, 0.75);
     drawPack(c, d, r.x + 62, r.y + 2, 60, 62);
-    const PK = PACKS.find((x0) => x0.id === d.parts.pack) || PACKS[1];
+    // licensen gäller för den här typen: en stämpel på bilden (rapporten 21 dec, s23)
+    const la = sim.lic.active(), ld = la && sim.lic.def(la.id);
+    if (ld && ld.line === d.line) {
+      const lt = fit(t('Licens: {0}', t(ld.name)), lw - 22);
+      box(c, r.x + 1, r.y + 1, tw(lt) + 18, 12, '#d8f0ff', C.ink);
+      icon(c, 'star', r.x + 3, r.y + 2, 10);
+      text(c, lt, r.x + 15, r.y + 5, { color: C.ink });
+    }
+    const PK =PACKS.find((x0) => x0.id === d.parts.pack) || PACKS[1];
     const pkLines = wrap(`${t(PK.name)}: ${packText(PK)}`, lw - 6).slice(0, 2);
     pkLines.forEach((l, i) => text(c, l, r.x, r.y + 70 + i * 8, { color: C.ink2 }));
     const q = sim.quality(pr), sc = rating(d, S, q).score;

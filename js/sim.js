@@ -12,6 +12,7 @@ import { rating, classicHit, designNeed, protoNeed, testNeed, unitCost, fairPric
 import { makeLife } from './life.js';
 import { seasonMul } from './season.js';
 import { makeEvents } from './events.js';
+import { makeLicenses } from './license.js';
 import {
   makeWorld, serializeWorld, idx, inBuilding, inMap, findPath, roomsOf, randomCorridor, walkableBase, canStep, truckSpot, roomAt,
 } from './world.js';
@@ -52,6 +53,7 @@ export function makeSim(S, hooks = {}) {
   sim.float = float;
   const sound = (n) => hooks.sound?.(n);
   const st8 = (h) => { try { window.stats8?.h(h); } catch { /* ingen statistik */ } };
+  sim.st8 = st8;
   const news = (text, kind = 'news') => { S.news.unshift({ text, y: S.year, m: S.month, kind }); if (S.news.length > 40) S.news.pop(); say(text, kind === 'news' ? 'info' : kind); };
   sim.news = news;
 
@@ -791,6 +793,7 @@ export function makeSim(S, hooks = {}) {
       if (r.score < pred.score - 1) { prod.fans = Math.round(prod.fans * 50) / 100; S.rep = clamp(S.rep - 1, 0, 100); news(sim.T('Fansen av «{0}» är besvikna på del {1}.', root.name, prod.part), 'bad'); }
       else news(sim.T('«{0}» är del {1} i serien «{2}». Samlarna vill ha alla!', prod.name, prod.part, root.name), 'good');
     }
+    sim.lic.tag(prod);   // licensleksaker (license.js, rapporten 21 dec s23)
     S.products.push(prod);
     S.projects = S.projects.filter((p) => p !== pr);
     S.stats.released++;
@@ -889,7 +892,8 @@ export function makeSim(S, hooks = {}) {
     // serien: uppföljaren har fans från början, och samlarna köper mer av varje del när flera delar finns ute
     const ser = p.series ? (1 + (p.fans || 0) * Math.pow(0.85, p.age)) * (1 + 0.08 * S.products.filter((q) => q.active && q !== p && q.series === p.series).length) : 1;
     const sea = seasonMul(p.line, m);   // påsk, sommarlov och skolstart (season.js, rapporten 21 dec s22)
-    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB * ser * sea));
+    const lic = sim.lic.mul(p, year * 12 + m);   // licensen för en tv-serie eller film (license.js, s23)
+    return Math.max(0, Math.round(base * q * life * mkt * rep * SEASON[m] * hit * price * comp * fairB * ser * sea * lic));
   };
   function monthlySales() {
     const shipMul = S.staff.some((p) => p.role === 'stock') ? 1 : roomsOf(w, 'warehouse').length ? 0.85 : 0.7;
@@ -947,6 +951,7 @@ export function makeSim(S, hooks = {}) {
     boss.left = false;
     if (S.research.cur == null && sim.availableResearch().length && roomsOf(w, 'lab').length && S.staff.some((p) => p.role === 'researcher')) say(sim.T('Labbet väntar: välj vad forskarna ska ta fram.'), 'warn');
     sim.events?.dayStart();
+    sim.lic?.dayStart();
     sim.hooks.onDayStart?.();
     checkGoals();
   }
@@ -1084,6 +1089,7 @@ export function makeSim(S, hooks = {}) {
   sim.releaseSpot = releaseSpot;
   sim.life = makeLife(sim);
   sim.events = makeEvents(sim);
+  sim.lic = makeLicenses(sim);
   sim.randomFloor = () => randomCorridor(w);
   sim.periodNow = () => periodAt(S.min);
   sim.inMap = (x, y) => inMap(w, x, y);

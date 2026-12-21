@@ -83,5 +83,7 @@ export function makeEvents(sim) {
     S.evAt = going && rnd() < 0.5 ? DAY_START + 60 + Math.floor(rnd() * 360) : 0;
   };
   E.show = showEvent;
+  // ett bestämt kort (licenserbjudandet i license.js)
+  E.offer = (c) => { if (E.card) return false; E.card = { id: 'offer', ...c, wasPaused: sim.paused }; sim.paused = true; sim.hooks.sound?.('open'); return true; };
   return E;
 }
