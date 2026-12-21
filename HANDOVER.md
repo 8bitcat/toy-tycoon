@@ -13,8 +13,9 @@
   pågår 1–14 feb. Kolla med `node app/tools/asc-event.mjs lage`.
 
 ## Nästa version (1.0.2, nytt bygge)
-- **Namnbytet (p22, NAMNVAL.md):** «Toy Tycoon: Factory Sim» / «Design toys, run a company» på en-US och sv. Gör det
-  först när PPO-testet är klart, eftersom en ny version avslutar testet.
+- **Namnbytet (p22):** står som «förslag, väntar Carl» i NAMNVAL.md («Toy Tycoon: Factory Sim» / «Design toys, run a
+  company»). App Store-läget tar frågan till Carl. Byt bara om raden blir «ja (byt)», på en-US och sv i nästa version,
+  och först när PPO-testet är klart, eftersom en ny version avslutar testet.
 - Bygg hemma: `wsl.exe -d Ubuntu -- bash /mnt/d/GamesProjects/toy-tycoon/ios-linux/bygg.sh toytycoon <version>`, sedan
   `asc-testflight.mjs --bundle io.eightbitcat.toytycoon`, `asc-app.mjs bygge`, `koll` och `skicka`.
 
