@@ -821,6 +821,10 @@ def company_sign():
     s.fr(4, 8, 43, 23, Y2)
     for (x, y) in ((4, 8), (43, 8), (4, 23), (43, 23)):
         s.p(x, y, Y1)
+    # TOYS i klossfärger
+    for x, rows, c in ((9, ["###", ".#.", ".#.", ".#.", ".#.", ".#."], R1), (15, ["####", "#..#", "#..#", "#..#", "#..#", "####"], B3),
+                       (22, ["#.#", "#.#", "###", ".#.", ".#.", ".#."], Y3), (28, ["####", "#...", "####", "...#", "...#", "####"], G3)):
+        s.st(x + 2, 13, [q for q in rows], {'#': c})
     # glödlampor längs överkanten
     for i, x in enumerate(range(6, 43, 4)):
         c = [Y1, R1, B2, G2][i % 4]
@@ -896,6 +900,11 @@ def truck():
     s.fr(4, 10, 38, 35, W2)
     for x in (15, 27):
         s.vl(x, 11, 34, '#f3eee4')
+    # nallen i en gul sol på skåpsidan
+    s.el(13, 12, 30, 29, Y2)
+    s.el(14, 13, 28, 27, Y1)
+    s.st(16, 14, [".aa.....aa.", "abba...abba", "abaaaaaaaba", ".aaaaaaaaa.", ".aakaaakaa.", ".aakabbkaa.", ".aabbkbbaa.",
+                  ".aabbkbbaa.", "..aabbbaa..", "...rrrrr..."], {'a': T3, 'b': T1, 'k': K, 'r': R1})
     s.r(2, 36, 42, 37, R1)          # rand nedtill
     s.hl(2, 42, 38, Y2)
     for x in (4, 12, 20, 28, 36):

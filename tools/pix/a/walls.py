@@ -12,7 +12,16 @@ def wall(name):
     return deco
 
 
-def base(face, top=(W1, W2, W2, W4), skirt=(W1, W2, W4)):
+def _shade(s):
+    """Skugga under krönet, så att väggen får djup."""
+    for x in range(24):
+        for y, k in ((4, .72), (5, .86)):
+            c = s.px[x, y]
+            s.px[x, y] = tuple(int(v * k + t * (1 - k) * .5) for v, t in zip(c[:3], (90, 50, 60))) + (255,)
+    return s
+
+
+def base(face, top=('#fff4dc', '#f2e0b8', '#dcc498', '#a07c50'), skirt=('#fff4dc', '#e0c890', '#9c7a48')):
     s = S(24, 24, wrap=True)
     s.r(0, 4, 23, 20, face)
     for i, c in enumerate(top):
@@ -38,12 +47,12 @@ def corridor():
         s.vl(x + 1, 15, 20, '#4fa350')
         s.fr(x + 3, 16, x + 6, 19, '#4fa350')
         s.hl(x + 3, x + 6, 19, G4)
-    return s
+    return _shade(s)
 
 
 @wall('wall_lobby')
 def lobby():
-    s = base('#dc7f52', skirt=(W1, W2, W4))
+    s = base('#dc7f52', skirt=('#fff4dc', '#e0c890', '#9c7a48'))
     s.hl(0, 23, 4, '#b86240')
     # tapetmönster: små romber
     for (x, y) in ((3, 8), (15, 8), (9, 12), (21, 12), (3, 16), (15, 16)):
@@ -56,15 +65,15 @@ def lobby():
     s.hl(0, 23, 18, W1)
     s.hl(0, 23, 19, W2)
     s.hl(0, 23, 20, '#b86240')
-    return s
+    return _shade(s)
 
 
 @wall('wall_design')
 def design():
-    s = base('#b4def2', skirt=(W1, T2, T4))
+    s = base('#a8d4e0', skirt=(W1, T2, T4))
     s.hl(0, 23, 4, '#8cc4e4')
     r = rng('wd')
-    s.speck(r, 6, ['#c4e6f6'], 0, 5, 23, 19)
+    s.speck(r, 6, ['#b8e0e8'], 0, 5, 23, 19)
     # nålade skisser
     s.r(2, 7, 9, 16, K2)
     paper(s, 3, 7, 9, 15, ink='#a6b4c8')
@@ -79,12 +88,12 @@ def design():
     s.hl(20, 22, 8, P3)
     s.r(11, 17, 13, 19, G1)
     s.hl(11, 13, 19, G2)
-    return s
+    return _shade(s)
 
 
 @wall('wall_lab')
 def lab():
-    s = base('#c9d1d9', top=(W1, M1, M1, M3), skirt=(M1, M3, M4))
+    s = base('#ccd6d2', top=(W1, M1, M1, M3), skirt=(M1, M3, M4))
     s.hl(0, 23, 4, M2)
     # plåtskarvar
     s.vl(11, 5, 20, '#b9c2cb')
@@ -108,7 +117,7 @@ def lab():
     s.hl(10, 13, 14, Y1)
     s.vl(11, 12, 13, M3)
     s.hl(9, 13, 12, R1)
-    return s
+    return _shade(s)
 
 
 @wall('wall_workshop')
@@ -127,7 +136,7 @@ def workshop():
     s.p(10, 8, M3)
     s.st(9, 9, ["mmm", "m.m", "mmm", ".m.", ".mm", ".m."], {'m': M3})
     s.p(9, 9, M1)
-    return s
+    return _shade(s)
 
 
 @wall('wall_play')
@@ -149,7 +158,7 @@ def play():
         s.p(x + 1, y, Y2)
         s.p(x, y - 1, Y2)
         s.p(x, y + 1, Y2)
-    return s
+    return _shade(s)
 
 
 def _brick(s, y0, y1, tones, mortar, r):
@@ -192,7 +201,7 @@ def factory():
     # hängande kabel
     for x, y in ((8, 12), (9, 13), (10, 14), (11, 14), (12, 14), (13, 14), (14, 14), (15, 13), (16, 13), (17, 12)):
         s.p(x, y, K2)
-    return s
+    return _shade(s)
 
 
 @wall('wall_warehouse')
@@ -218,17 +227,17 @@ def warehouse():
         s.p(x, 21, Y2 if (x // 3) % 2 == 0 else '#3a3438')
         s.p(x, 22, Y3 if ((x + 1) // 3) % 2 == 0 else '#3a3438')
     s.hl(0, 23, 23, '#45403b')
-    return s
+    return _shade(s)
 
 
 @wall('wall_marketing')
 def marketing():
-    s = base('#d4483e', skirt=(W1, W2, W4))
+    s = base('#c25a48', skirt=('#fff4dc', '#e0c890', '#9c7a48'))
     s.hl(0, 23, 4, R2)
     r = rng('wm')
     for y in range(6, 20, 2):
         for x in range((y // 2) % 2 * 2, 24, 4):
-            s.p(x, y, '#c63d36')
+            s.p(x, y, '#b44e40')
     # affischramar
     s.r(2, 7, 10, 18, K2)
     s.r(3, 8, 9, 17, Y1)
@@ -241,7 +250,7 @@ def marketing():
     s.fr(14, 9, 21, 17, W1)
     teddy_s(s, 15, 10, T3, T1, None)
     s.hl(15, 20, 16, G2)
-    return s
+    return _shade(s)
 
 
 @wall('wall_staff')
@@ -260,7 +269,7 @@ def staff():
     s.r(0, 17, 23, 20, '#ee9a52')
     for x in range(0, 24, 6):
         s.vl(x, 17, 20, '#d9823f')
-    return s
+    return _shade(s)
 
 
 @wall('wall_toilet')
@@ -277,7 +286,7 @@ def toilet():
             s.hl(x0 + 1, x0 + 4, y0 + 4, '#8cc4e4' if ty != 1 else B3)
     s.hl(0, 23, 4, '#8cc4e4')
     s.hl(0, 23, 20, '#c4dce6')
-    return s
+    return _shade(s)
 
 
 @wall('wall_office')
@@ -301,15 +310,15 @@ def office():
         s.hl(x + 4, x + 8, 14, T3)
         s.vl(x + 4, 14, 18, T3)
         s.hl(x + 4, x + 9, 19, T6)
-    return s
+    return _shade(s)
 
 
 @wall('wall_outer')
 def outer():
     s = base(R1, top=(W1, W2, W3, W5), skirt=('#d6d0c3', '#b3ac9f', '#7c766c'))
     r = rng('wout')
-    tones = [('#cf4a3c', '#e2685a', '#a8323a'), ('#c2423a', '#d65a4e', '#9c2e36'),
-             ('#d9553f', '#ea735e', '#b23c3a'), ('#b84038', '#cc584c', '#942c34')]
+    tones = [('#c8503e', '#e8705a', '#a03a32'), ('#bc4a3a', '#d8644e', '#943630'),
+             ('#d05c46', '#ea7c62', '#a8403a'), ('#b44438', '#cc5c4a', '#8c322e')]
     _brick(s, 4, 20, tones, '#ead9c4', r)
     s.hl(0, 23, 4, '#8a2a32')
     # stensockel
@@ -317,7 +326,7 @@ def outer():
     s.hl(0, 23, 19, '#e2ddd2')
     for x in (5, 17):
         s.p(x, 20, '#948c80')
-    return s
+    return _shade(s)
 
 
 @wall('wall_window')

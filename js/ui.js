@@ -4,10 +4,11 @@
 import { SMALL, BIG, textW, eachTextPixel } from './core/floor-pix.js';
 import { uiImg, uiDef, iconImg } from './assets.js';
 import { play } from './sound.js';
+import { shrink } from './pix.js';
 
 export const C = {
-  ink: '#2b1d2e', ink2: '#3d2a3f', paper: '#f3e3c3', paper2: '#e2cca0', line: '#d8c294', margin: '#c9a46a',
-  chalk: '#fbf7ef', chalkDim: '#a9b8d8', board: '#24366e', wood: '#ffd95c', gold: '#ffd95c', red: '#d9493d',
+  ink: '#3a2226', ink2: '#5a3a34', paper: '#fbedcc', paper2: '#e6cfa0', line: '#e0c890', margin: '#c8a468',
+  chalk: '#fbf7ef', chalkDim: '#a9b8d8', board: '#34457c', wood: '#ffd95c', gold: '#ffd95c', red: '#d9493d',
   green: '#3e8f4a', green2: '#6cc05a', blue: '#3b6fc2', note: '#ffe680', grey: '#948c80', white: '#ffffff', dark: '#1d1520',
 };
 export const FONT = { s: SMALL, b: BIG };
@@ -86,10 +87,12 @@ export function box(ctx, x, y, w, h, fill, edge) {
   ctx.fillStyle = edge; ctx.fillRect(x, y, w, h);
   ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 }
+const small = new Map();   // ikoner i mindre storlek, omritade till hela bildpunkter
 export function icon(ctx, name, x, y, size = 0) {
   const im = iconImg(name);
   if (!im) { ctx.fillStyle = C.grey; ctx.fillRect(Math.round(x) + 2, Math.round(y) + 2, (size || 16) - 4, (size || 16) - 4); return; }
-  if (size && size !== im.width) ctx.drawImage(im, Math.round(x), Math.round(y), size, size * im.height / im.width);
+  if (size && size < im.width) { const k = name + size; if (!small.has(k)) small.set(k, shrink(im, size, Math.round(size * im.height / im.width))); ctx.drawImage(small.get(k), Math.round(x), Math.round(y)); }
+  else if (size && size !== im.width) { const m = Math.max(1, Math.round(size / im.width)); ctx.drawImage(im, Math.round(x + (size - im.width * m) / 2), Math.round(y + (size - im.height * m) / 2), im.width * m, im.height * m); }
   else ctx.drawImage(im, Math.round(x), Math.round(y));
 }
 
@@ -165,7 +168,7 @@ export function iconButton(ctx, x, y, size, name, onTap, o = {}) {
   icon(ctx, name, x + ((size - 16) >> 1), y + ((size - 16) >> 1) + (pressed ? 1 : 0));
   if (o.dot) { ctx.fillStyle = C.ink; ctx.fillRect(x + size - 7, y - 1, 7, 7); ctx.fillStyle = C.red; ctx.fillRect(x + size - 6, y, 5, 5); }
   if (o.badge) { const bw = tw(o.badge) + 4; ctx.fillStyle = C.ink; ctx.fillRect(x + size - bw + 2, y + size - 7, bw, 8); text(ctx, o.badge, x + size - bw + 4, y + size - 5, { color: C.gold }); }
-  if (o.active) { ctx.strokeStyle = C.gold; ctx.lineWidth = 1; ctx.strokeRect(x - 0.5, y - 0.5, size + 1, size + 1); }
+  if (o.active) { ctx.fillStyle = C.gold; ctx.fillRect(x - 1, y - 1, size + 2, 1); ctx.fillRect(x - 1, y + size, size + 2, 1); ctx.fillRect(x - 1, y - 1, 1, size + 2); ctx.fillRect(x + size, y - 1, 1, size + 2); }
   if (onTap) ui.hit(x, y, size, size, onTap, { sound: o.sound });
 }
 // HUD-knapp med ikon och kort text under (rapporten 17 dec: «text under ikonerna uppe till höger»)

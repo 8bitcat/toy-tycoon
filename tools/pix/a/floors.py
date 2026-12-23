@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
-"""Golv 24x24, sömlösa. Varje funktion tar varianten ('a', 'b', 'c')."""
+"""Golv 24x24, sömlösa (omritade 23 dec 2026). Lugna ytor i spelets varma palett, så att möbler och figurer syns.
+Varje funktion tar varianten ('a', 'b', 'c'). corridor, lab och staff läggs schackrutigt (js/assets.js CHECK)."""
 from pal import *
 
 FLOORS = {}
@@ -17,45 +18,46 @@ def T(name):
     return S(24, 24, wrap=True), rng(name)
 
 
+def plate(s, x0, y0, x1, y1, c, hi, sh):
+    """En platta: ljus kant uppe till vänster, skugga nere till höger."""
+    s.r(x0, y0, x1, y1, c)
+    s.hl(x0, x1 - 1, y0, hi)
+    s.vl(x0, y0, y1 - 1, hi)
+    s.hl(x0 + 1, x1, y1, sh)
+    s.vl(x1, y0 + 1, y1, sh)
+
+
 @floor('corridor')
 def corridor(v):
+    """Gräddvita plattor, varannan en ton varmare, med en inlagd färgbricka där fyra plattor möts."""
     s, r = T('corridor' + v)
-    s.fill('#efe8d8')
-    s.speck(r, 70, ['#e7dfcd', '#f5f0e4', '#eae2d1'])
-    # små färgprickar i linoleumet
-    for c in [P2, C1, Y2, B2, OR, G2, P3] + ([C2, Y3] if v == 'b' else [B1]):
-        x, y = r.randint(0, 23), r.randint(0, 23)
-        s.p(x, y, c)
-        if r.random() < .35:
-            s.p(x + 1, y, c)
-    s.speck(r, 6, ['#dcd3c0'])
-    # svag blänkrand
-    for i in range(5):
-        s.p(3 + i, (8 if v == 'a' else 15) - i, '#f9f5ec')
+    c, hi, sh = ('#f3e7cf', '#fbf3e0', '#e4d4b6') if v == 'a' else ('#ecdcbf', '#f6ead2', '#dcc8a6')
+    plate(s, 0, 0, 23, 23, c, hi, sh)
+    for i in range(6):
+        s.p(5 + i, 11 - i, hi)
+        s.p(7 + i, 12 - i, hi)
+    k = '#e09a78' if v == 'a' else '#8cc0b0'
+    s.st(0, 0, ["cc", "c."], {'c': k})
+    s.st(22, 0, ["cc", ".c"], {'c': k})
+    s.st(0, 22, ["c.", "cc"], {'c': k})
+    s.st(22, 22, [".c", "cc"], {'c': k})
     return s
 
 
 @floor('lobby')
 def lobby(v):
+    """Klinker i terrakotta och grädde med mässingsbricka i korsningen."""
     s, r = T('lobby' + v)
-    cream = ('#f7edd9', '#fffaf0', '#e6d6bb', '#ecdfc6')
-    terra = ('#dd8a5e', '#eda07a', '#b86a45', '#cf7a50')
+    cream = ('#f4e4c6', '#fdf3de', '#dcc49c', '#ead6b2')
+    terra = ('#d8835a', '#eda17a', '#b0603f', '#cb744d')
     for qy in range(2):
         for qx in range(2):
             f, hi, sh, vein = cream if (qx + qy) % 2 == 0 else terra
             x0, y0 = qx * 12, qy * 12
-            s.r(x0, y0, x0 + 11, y0 + 11, f)
-            # marmorådror
-            for _ in range(2):
-                x, y = x0 + r.randint(1, 8), y0 + r.randint(1, 8)
-                for i in range(r.randint(3, 6)):
-                    s.p(min(x0 + 10, x + i), min(y0 + 10, y + (i + r.randint(0, 1)) // 2), vein)
-            s.speck(r, 3, [hi], x0 + 1, y0 + 1, x0 + 10, y0 + 10)
-            s.hl(x0, x0 + 11, y0, hi)
-            s.vl(x0, y0, y0 + 11, hi)
-            s.hl(x0, x0 + 11, y0 + 11, sh)
-            s.vl(x0 + 11, y0, y0 + 11, sh)
-    # liten mässingsruta i mitten på b
+            plate(s, x0, y0, x0 + 11, y0 + 11, f, hi, sh)
+            x, y = x0 + r.randint(2, 4), y0 + r.randint(4, 8)
+            for i in range(5):
+                s.p(x + i, y - i // 2, vein)
     if v == 'b':
         s.r(11, 11, 12, 12, Y3)
         s.p(11, 11, Y1)
@@ -64,99 +66,84 @@ def lobby(v):
 
 @floor('wood_light')
 def wood_light(v):
+    """Ljus ekparkett med lugn ådring."""
     s, r = T('wood' + v)
-    tones = ['#ecc084', '#e6b676', '#efc78e', '#e2ae6c']
+    tones = [('#e8b87c', '#f4d09c', '#d6a064'), ('#e0ac6e', '#eec48c', '#cc9458'), ('#ecc28a', '#f8d8a8', '#dcaa70')]
     for row in range(4):
         y0 = row * 6
-        off = (0 if row % 2 == 0 else 12) + (6 if v == 'b' else 0)
+        off = [0, 14, 6, 19][row] + (9 if v == 'b' else 0)
         for k in range(2):
             x0 = off + k * 12
-            f = tones[(row * 2 + k + (1 if v == 'b' else 0)) % 4]
+            f, hi, gr = tones[(row * 2 + k + (1 if v == 'b' else 0)) % 3]
             s.r(x0, y0, x0 + 11, y0 + 5, f)
-            for _ in range(3):
-                x = x0 + r.randint(1, 7)
-                s.hl(x, x + r.randint(2, 4), y0 + r.randint(1, 4), r.choice(['#f6d6a0', '#d9a468']))
-            s.vl(x0, y0, y0 + 4, '#c98f55')
-            s.p(x0 + 1, y0 + 1, '#b87a45')
-            s.p(x0 + 11, y0 + 1, '#b87a45')
-        s.hl(0, 23, y0 + 5, '#c98f55')
-        s.hl(0, 23, y0, '#f4d29c')
-    if v == 'b':   # en kvist
-        s.r(16, 14, 17, 15, '#c98f55')
-        s.p(16, 14, T3)
+            s.hl(x0, x0 + 11, y0, hi)
+            x = x0 + r.randint(2, 4)
+            s.hl(x, x + r.randint(3, 5), y0 + 2, gr)
+            s.hl(x + 2, x + 5, y0 + 3, hi)
+            s.vl(x0, y0, y0 + 5, '#b67e48')
+        s.hl(0, 23, y0 + 5, '#c08a52')
     return s
 
 
 @floor('lab')
 def lab(v):
+    """Ljusa labbplattor med en mintgrön bricka."""
     s, r = T('lab' + v)
-    s.fill('#cfd6dc')
-    s.speck(r, 60, ['#c6ced5', '#d8dee4', '#cad2d9'])
-    # epoxiblänk
-    for i in range(7):
-        s.p(14 + i, 9 - i, '#e6ecf1')
-        s.p(15 + i, 9 - i, '#dde4ea')
-    s.speck(r, 4, [M2])
-    if v == 'a':
-        s.st(4, 15, [".cc.", "cccc", ".ccc"], {'c': '#b5dcd6'})
-        s.p(5, 15, C1)
-    else:
-        s.st(13, 14, [".gg..", "ggggg", ".ggg."], {'g': '#c2dcae'})
-        s.p(15, 15, G1)
-        s.st(3, 5, ["pp", "pp"], {'p': '#dcc6dc'})
-        s.p(8, 20, P2)
+    c, hi, sh = ('#dfe6e2', '#f1f6f0', '#c2ccca') if v == 'a' else ('#d2dcda', '#e6eeea', '#b6c2c2')
+    for qy in range(2):
+        for qx in range(2):
+            plate(s, qx * 12, qy * 12, qx * 12 + 11, qy * 12 + 11, c, hi, sh)
+    if v == 'b':
+        s.r(9, 9, 14, 14, '#8ccabc')
+        s.fr(9, 9, 14, 14, '#6caea2')
+        s.hl(9, 13, 9, '#b4e2d4')
+        s.vl(9, 9, 13, '#b4e2d4')
     return s
 
 
 @floor('workshop')
 def workshop(v):
+    """Breda, slitna golvplank med spikar och lite sågspån."""
     s, r = T('workshop' + v)
-    tones = ['#c88e56', '#bd8249', '#cf965e']
+    tones = [('#c48a52', '#d8a26a', '#b07840'), ('#b87e48', '#cc9660', '#a46c38')]
     for row in range(2):
         y0 = row * 12
-        f = tones[(row + (1 if v == 'b' else 0)) % 3]
+        f, hi, gr = tones[row]
         s.r(0, y0, 23, y0 + 11, f)
-        for _ in range(7):
-            x = r.randint(0, 20)
-            s.hl(x, x + r.randint(3, 7), y0 + r.randint(1, 10), r.choice(['#b0763f', '#d6a26c', '#b87a45']))
-        s.hl(0, 23, y0 + 11, T4)
-        s.hl(0, 23, y0, '#dcaa74')
-        jx = (5 if row == 0 else 17) + (6 if v == 'b' else 0)
-        s.vl(jx, y0, y0 + 11, T4)
-        s.p(jx - 2, y0 + 2, T5)
-        s.p(jx - 2, y0 + 9, T5)
-        s.p(jx + 2, y0 + 2, T5)
-        s.p(jx + 2, y0 + 9, T5)
-    # sågspån
-    piles = [(18, 19)] if v == 'a' else [(4, 17), (15, 4)]
-    for (x, y) in piles:
-        for _ in range(6):
-            s.p(x + r.randint(-3, 3), y + r.randint(-2, 2), r.choice([Y1, '#f4d9a0', T1]))
-    s.speck(r, 3, ['#f4d9a0'])
-    if v == 'b':   # en hyvelspån
-        s.st(9, 10, ["yy.", "y.y", ".yy"], {'y': '#f4d9a0'})
+        s.hl(0, 23, y0, hi)
+        for yy, x, n in ((3, 3, 7), (4, 12, 6), (7, 8, 9), (8, 1, 4)):
+            x += r.randint(0, 4)
+            s.hl(x, x + n, y0 + yy, gr)
+        s.hl(r.randint(2, 6), 14, y0 + 6, hi)
+        s.hl(0, 23, y0 + 10, gr)
+        s.hl(0, 23, y0 + 11, '#80502c')
+        jx = (6 if row == 0 else 18) + (5 if v == 'b' else 0)
+        s.vl(jx, y0, y0 + 11, '#80502c')
+        s.vl(jx + 1, y0, y0 + 10, hi)
+        for dy in (3, 8):
+            s.p(jx - 2, y0 + dy, '#6c4226')
+            s.p(jx + 3, y0 + dy, '#6c4226')
+    if v == 'b':
+        for x, y in ((14, 4), (16, 5), (15, 6), (18, 4), (13, 6), (16, 3)):
+            s.p(x, y, '#f4d9a0')
+        s.st(9, 17, ["yy.", "y.y", ".yy"], {'y': '#f0cc90'})
     return s
 
 
 @floor('playmat')
 def playmat(v):
+    """Pusselmatta i skumgummi, dämpade pastellfärger."""
     s, r = T('playmat' + v)
-    sets = {'r': ('#ec8274', '#f6a294', '#d96a5e'), 'y': ('#fbe08a', '#fff3b8', '#ecc45e'),
-            'b': ('#8cc2ea', '#b4dcf6', '#6ca8d8'), 'g': ('#9ad482', '#bce8a4', '#7cbc68')}
-    lay = [['r', 'y'], ['b', 'g']] if v == 'a' else [['g', 'b'], ['y', 'r']]
+    sets = {'r': ('#e88872', '#f6aa92', '#cc6c5a'), 'y': ('#f6d680', '#fff0b0', '#dcb458'),
+            'b': ('#88bce0', '#b0daf0', '#6aa2cc'), 'g': ('#a0cc7c', '#c4e49c', '#80b062')}
+    lay = [['r', 'y'], ['b', 'g']]
     for qy in range(2):
         for qx in range(2):
             f, hi, sh = sets[lay[qy][qx]]
             x0, y0 = qx * 12, qy * 12
-            s.r(x0, y0, x0 + 11, y0 + 11, f)
-            s.hl(x0, x0 + 11, y0, hi)
-            s.vl(x0, y0, y0 + 11, hi)
-            s.hl(x0, x0 + 11, y0 + 11, sh)
-            s.vl(x0 + 11, y0, y0 + 11, sh)
-            # skumstruktur
-            for (xx, yy) in ((3, 3), (8, 3), (3, 8), (8, 8)):
-                s.p(x0 + xx, y0 + yy, sh)
-    # pusselflikar: en knopp in i grannen åt höger och nedåt
+            plate(s, x0, y0, x0 + 11, y0 + 11, f, hi, sh)
+            if v == 'b':
+                s.st(x0 + 5, y0 + 5, [".h.", "hhh", ".h."], {'h': hi})
     for qy in range(2):
         for qx in range(2):
             f, hi, sh = sets[lay[qy][qx]]
@@ -165,6 +152,7 @@ def playmat(v):
             s.r(x0 + 12, y0 + 3, x0 + 13, y0 + 8, f)
             s.vl(x0 + 14, y0 + 4, y0 + 7, sh)
             s.hl(x0 + 12, x0 + 13, y0 + 3, hi)
+            s.hl(x0 + 12, x0 + 13, y0 + 8, sh)
             s.r(x0 + 4, y0 + 11, x0 + 7, y0 + 13, f)
             s.r(x0 + 3, y0 + 12, x0 + 8, y0 + 13, f)
             s.hl(x0 + 4, x0 + 7, y0 + 14, sh)
@@ -172,205 +160,159 @@ def playmat(v):
     return s
 
 
-def _concrete(s, r, base, tones, dark):
-    s.fill(base)
-    s.speck(r, 90, tones)
-    s.speck(r, 8, [dark])
-
-
 @floor('factory')
 def factory(v):
+    """Slipad betong i stora gjutplattor. b har sliten varningsrand."""
     s, r = T('factory' + v)
-    _concrete(s, r, '#bcb6aa', ['#b3ada1', '#c5c0b5', '#b8b2a6'], '#9d978c')
-    # spricka och oljefläck
+    c, hi, sh, sp = '#c4b8a4', '#d4c9b6', '#a89c8a', '#b8ac98'
+    plate(s, 0, 0, 23, 23, c, hi, sh)
+    for x, y, n in ((4, 9, 4), (14, 11, 5), (6, 17, 3), (17, 19, 3)):
+        s.hl(x, x + n, y, sp)
+        s.hl(x + 1, x + n + 1, y + 1, sp)
     if v == 'a':
-        x, y = 4, 17
-        for i in range(8):
-            s.p(x + i, y + (i // 3) - (1 if i == 5 else 0), '#948c80')
-        s.st(15, 6, [".oo.", "oooo", ".ooo"], {'o': '#a39d92'})
-        s.p(16, 7, '#8f897f')
-        s.p(20, 19, M3)   # tappad mutter
-        s.p(21, 19, M2)
+        for x, y in ((2, 2), (21, 2), (2, 21), (21, 21)):
+            s.p(x, y, '#98907e')
     else:
-        # gul/svart varningslinje längs överkanten
-        for y in range(0, 5):
+        for y in range(1, 6):
             for x in range(24):
-                s.p(x, y, Y2 if ((x + y) // 4) % 2 == 0 else '#3a3438')
-        s.hl(0, 23, 0, Y1)
-        for x in range(24):
-            if ((x + 0) // 4) % 2:
-                s.p(x, 0, '#4a4448')
-        s.hl(0, 23, 5, '#9d978c')
-        s.speck(r, 5, ['#d9b84e', '#4a4448'], 0, 1, 23, 4)   # slitage
-        s.st(9, 14, ["oo.", "ooo", ".oo"], {'o': '#a39d92'})
+                s.p(x, y, ('#f2c650' if y > 1 else '#fadc7c') if ((x + y) // 4) % 2 == 0 else '#5a4a48')
+        s.hl(0, 23, 6, sh)
+        for x, y in ((3, 4), (9, 2), (15, 5), (20, 3)):
+            s.p(x, y, c)
     return s
 
 
 @floor('warehouse')
 def warehouse(v):
+    """Gråare betong än fabriken, med golvfog och hjulspår."""
     s, r = T('warehouse' + v)
-    _concrete(s, r, '#a9acb0', ['#a2a5a9', '#b1b4b8', '#adb0b4'], '#8f9297')
-    s.hl(0, 23, 23, '#8a8d92')
-    s.vl(23, 0, 23, '#8a8d92')
-    s.hl(0, 22, 0, '#b9bcc0')
-    s.vl(0, 0, 22, '#b9bcc0')
+    c, hi, sh, sp = '#b2aeaa', '#c4c0ba', '#969290', '#a6a29e'
+    plate(s, 0, 0, 23, 23, c, hi, sh)
+    for x, y, n in ((5, 5, 5), (13, 9, 4), (4, 15, 4), (15, 18, 4)):
+        s.hl(x, x + n, y, sp)
     if v == 'b':
-        # däckspår
-        for y in range(1, 23, 2):
-            s.p(8, y, '#989ba0')
-            s.p(9, y + 1, '#989ba0')
-            s.p(15, y, '#989ba0')
-            s.p(16, y + 1, '#989ba0')
-    else:
-        s.st(13, 13, ["o.o", ".o."], {'o': '#96999e'})
+        for y in range(1, 22, 3):
+            s.vl(8, y, y + 1, sp)
+            s.vl(15, y, y + 1, sp)
     return s
 
 
 @floor('carpet_red')
 def carpet_red(v):
+    """Tegelröd plyschmatta med medaljonger."""
     s, r = T('carpet_red' + v)
-    s.fill('#d2463c')
-    for y in range(24):
-        for x in range(24):
-            if (x + y) % 2 == 0 and r.random() < .5:
-                s.p(x, y, '#c63d36')
-    s.speck(r, 26, ['#dd5a4a', '#bb3634'])
-    # svagt rutmönster i luggen
-    pts = [(6, 6), (18, 18)] if v == 'a' else [(18, 6), (6, 18)]
-    for (x, y) in pts:
-        s.st(x - 2, y - 2, ["..o..", ".o.o.", "o...o", ".o.o.", "..o.."], {'o': '#e2685a'})
-        s.p(x, y, Y2)
+    c, d, l = '#b8463c', '#a63c36', '#cc6250'
+    s.fill(c)
+    for y in range(0, 24, 4):
+        for x in range((y // 4 % 2) * 4, 24, 8):
+            s.hl(x, x + 1, y, d)
+    s.st(8, 8, ["...l...", "..ldl..", ".ldydl.", "ldyYydl", ".ldydl.", "..ldl..", "...l..."],
+         {'l': l, 'd': d, 'y': '#e09a4c', 'Y': '#f6d080'})
+    for x, y in ((23, 23), (22, 23), (0, 23), (1, 23), (23, 22), (23, 0), (23, 1)):
+        s.p(x, y, l)
+    if v == 'b':
+        s.p(11, 5, l)
+        s.p(11, 17, l)
     return s
 
 
 @floor('staff')
 def staff(v):
+    """Varmt persikofärgat linoleum, schackrutigt."""
     s, r = T('staff' + v)
-    s.fill('#f0a45e')
-    s.speck(r, 70, ['#eb9a52', '#f4b06e', '#ee9f58'])
-    s.speck(r, 7, ['#f9cf96', '#d9823f', Y2, '#e8804a'])
-    # linoleumrutor, svagt
-    s.hl(0, 23, 23, '#e29048')
-    s.vl(23, 0, 23, '#e29048')
-    s.hl(0, 22, 0, '#f7bb7e')
-    if v == 'b':
-        s.st(10, 12, ["k.", "kk"], {'k': '#d9823f'})   # kaffefläck
-        s.p(15, 6, '#f9cf96')
+    c, hi, sh = ('#eab078', '#f8c894', '#d2945a') if v == 'a' else ('#e0a064', '#f0ba80', '#c6864c')
+    plate(s, 0, 0, 23, 23, c, hi, sh)
+    s.st(3, 3, ["hh", "h."], {'h': hi})
+    s.st(19, 19, [".s", "ss"], {'s': sh})
     return s
 
 
 @floor('tile_blue')
 def tile_blue(v):
+    """Badrumsklinker: ljusblå med mörkare mönsterplattor."""
     s, r = T('tile_blue' + v)
-    s.fill('#e4f1f6')
+    s.fill('#d8ecec')
     for ty in range(4):
         for tx in range(4):
             x0, y0 = tx * 6, ty * 6
-            f = r.choice([B2, B2, B2, '#6fb4e6', '#5299d2'])
-            if v == 'b' and (tx, ty) in ((1, 2), (3, 0)):
-                f = B3
-            if v == 'a' and (tx, ty) == (2, 1):
-                f = B1
+            mork = (tx + ty) % 4 == 0
+            f, hi, sh = ('#6ea6d6', '#90c0e6', '#588ec0') if mork else ('#8cc2e2', '#b0dcf0', '#76acd2')
             s.r(x0, y0, x0 + 4, y0 + 4, f)
-            s.hl(x0, x0 + 3, y0, '#8cc6f0' if f != B3 else B2)
-            s.p(x0, y0 + 1, '#8cc6f0' if f != B3 else B2)
-            s.hl(x0 + 1, x0 + 4, y0 + 4, '#4a8cc8' if f != B3 else B4)
+            s.hl(x0, x0 + 4, y0, hi)
+            s.vl(x0, y0, y0 + 4, hi)
+            s.hl(x0 + 1, x0 + 4, y0 + 4, sh)
     return s
 
 
 @floor('carpet_blue')
 def carpet_blue(v):
+    """Mörkblå direktörsmatta med guldruter."""
     s, r = T('carpet_blue' + v)
-    s.fill('#34509a')
-    for y in range(24):
-        for x in range(24):
-            if (x + y) % 2 == 0 and r.random() < .5:
-                s.p(x, y, '#2f488e')
-    s.speck(r, 14, ['#3d5cab'])
-    # mönsterkant: inlagd ram med guldprickar i hörnen
-    s.fr(1, 1, 22, 22, '#4668b8')
-    for x in range(3, 21, 2):
-        s.p(x, 1, '#2c4a8a')
-        s.p(x, 22, '#2c4a8a')
-        s.p(1, x, '#2c4a8a')
-        s.p(22, x, '#2c4a8a')
-    for (x, y) in ((1, 1), (22, 1), (1, 22), (22, 22)):
-        s.p(x, y, Y3)
-    # mittornament
-    orn = ["..o..", ".oyo.", "oyyyo", ".oyo.", "..o.."] if v == 'a' else ["o...o", ".oyo.", ".yyy.", ".oyo.", "o...o"]
-    s.st(9, 9, orn, {'o': '#5a7cc8', 'y': Y3})
-    s.p(11, 11, Y1)
+    c, d, l = '#3a4f8e', '#32457e', '#5470b2'
+    s.fill(c)
+    for i in range(12):
+        for a, b in ((i, 11 - i), (12 + i, i), (i, 12 + i), (12 + i, 23 - i)):
+            s.p(a, b, d)
+    s.st(9, 9, ["..l..", ".lyl.", "lyYyl", ".lyl.", "..l.."], {'l': l, 'y': '#d8a040', 'Y': '#fae0a0'})
+    for x, y in ((23, 23), (22, 23), (0, 23), (23, 22), (23, 0)):
+        s.p(x, y, l)
+    if v == 'b':
+        for x, y in ((11, 4), (11, 18), (4, 11), (18, 11)):
+            s.p(x, y, l)
     return s
 
 
 @floor('grass', 'abc')
 def grass(v):
+    """Lugn gräsyta med tuvor. b har klöver, c har blommor."""
     s, r = T('grass' + v)
-    s.fill('#6fc25c')
-    s.speck(r, 60, ['#66b855', '#78c964', '#6cbe59'])
-    for _ in range(9 if v != 'b' else 13):
-        x, y = r.randint(0, 23), r.randint(0, 23)
-        s.p(x, y, G3)
-        s.p(x, y - 1, '#4fa350')
-        s.p(x + 1, y - 2, G1)
-    s.speck(r, 6, [G1])
+    s.fill('#82bc4e')
+    for x, y, n in ((2, 5, 5), (13, 2, 4), (7, 13, 6), (17, 17, 5), (1, 20, 4)):
+        s.hl(x, x + n, y, '#8ac656')
+        s.hl(x + 1, x + n - 1, y + 1, '#8ac656')
+    pts = {'a': [(4, 8), (15, 13)], 'b': [(3, 3), (15, 8), (7, 17)], 'c': [(11, 9)]}[v]
+    for x, y in pts:
+        s.st(x, y, ["l...l", ".g.g.", ".ggd."], {'l': '#a8d65a', 'g': '#67a63e', 'd': '#4c8a36'})
     if v == 'b':
-        s.st(14, 10, ["g.g", ".g."], {'g': G3})
-        s.p(5, 17, '#e8e0c8')   # liten sten
-        s.p(6, 17, W3)
+        s.st(17, 18, ["gg.", "ggg", ".d."], {'g': '#6cb046', 'd': '#4c8a36'})
     if v == 'c':
-        for (x, y, c) in ((5, 6, W1), (16, 4, P2), (10, 15, Y2), (19, 17, W1), (3, 19, P2)):
-            s.p(x, y - 1, c)
-            s.p(x - 1, y, c)
-            s.p(x + 1, y, c)
-            s.p(x, y + 1, c)
-            s.p(x, y, Y3 if c != Y2 else OR)
-            s.p(x, y + 2, G3)
+        for x, y, c, m in ((5, 5, '#fff8ec', '#f6d050'), (18, 4, '#f4a8b8', '#fff0a0'),
+                           (16, 18, '#fff0a0', '#d8a030'), (4, 18, '#fff8ec', '#f6d050')):
+            for dx, dy in ((0, -1), (-1, 0), (1, 0), (0, 1)):
+                s.p(x + dx, y + dy, c)
+            s.p(x, y, m)
+            s.p(x, y + 2, '#4c8a36')
+            s.p(x + 1, y + 2, '#67a63e')
     return s
 
 
 @floor('paving')
 def paving(v):
+    """Varma gatstenar i förband med mossa i fogen."""
     s, r = T('paving' + v)
-    s.fill('#9c958a')
-    tones = ['#cfc8ba', '#c6bfb1', '#d6d0c3', '#cac3b5']
+    s.fill('#94826e')
+    tones = [('#d8c8ac', '#ecdec4', '#bcaa8e'), ('#ccba9e', '#e0d0b4', '#b09c80'), ('#d2c0a2', '#e6d6ba', '#b6a284')]
     for row in range(2):
-        y0 = row * 12
-        off = 0 if row == 0 else 6
         for k in range(2):
-            x0 = off + k * 12
-            f = r.choice(tones)
-            s.r(x0 + 1, y0 + 1, x0 + 11, y0 + 11, f)
-            s.hl(x0 + 1, x0 + 11, y0 + 1, '#e2ddd2')
-            s.vl(x0 + 1, y0 + 1, y0 + 11, '#e2ddd2')
-            s.hl(x0 + 2, x0 + 11, y0 + 11, '#b3ac9f')
-            s.vl(x0 + 11, y0 + 2, y0 + 11, '#b3ac9f')
-            for _ in range(5):
-                s.p(x0 + r.randint(3, 9), y0 + r.randint(3, 9), r.choice(['#bdb6a8', '#dcd6ca']))
+            x0, y0 = (0 if row == 0 else 6) + k * 12, row * 12
+            f, hi, sh = tones[(row + k + (1 if v == 'b' else 0)) % 3]
+            plate(s, x0 + 1, y0 + 1, x0 + 11, y0 + 11, f, hi, sh)
+            s.hl(x0 + 4, x0 + 6, y0 + (5 if k else 7), sh)
     if v == 'b':
-        s.p(0, 0, G2)
-        s.p(1, 0, G3)
-        s.p(0, 23, G1)
-        s.p(18, 12, G3)
-        s.p(18, 11, G2)
-        s.p(9, 5, '#a8a194')
-        s.p(10, 6, '#a8a194')
-        s.p(10, 7, '#a8a194')
-    else:
-        s.p(6, 12, G3)
-        s.p(7, 12, G2)
+        s.st(17, 10, ["gg.", "lgg", ".g."], {'g': '#67a63e', 'l': '#a8d65a'})
+        s.p(0, 0, '#67a63e')
+        s.p(1, 0, '#86c04a')
     return s
 
 
 @floor('asphalt')
 def asphalt(v):
+    """Varmgrå asfalt."""
     s, r = T('asphalt' + v)
-    s.fill('#56525a')
-    s.speck(r, 110, ['#4e4a52', '#5e5a62', '#524e56'])
-    s.speck(r, 12, ['#77737a', '#444048'])
-    s.speck(r, 3, ['#8a868c'])
+    s.fill('#625a5e')
+    for x, y in ((3, 4), (11, 2), (19, 6), (6, 12), (16, 14), (2, 19), (12, 20), (21, 18)):
+        s.p(x, y, '#746a6c')
+        s.p(x + 1, y + 1, '#544c52')
     if v == 'b':
-        s.r(11, 0, 13, 23, '#ece8e0')
-        s.vl(13, 0, 23, '#cfcbc4')
-        s.speck(r, 6, ['#b9b5b0', '#77737a'], 11, 0, 13, 23)
+        s.st(8, 9, ["ss...", ".sss.", "...ss"], {'s': '#544c52'})
     return s

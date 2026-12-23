@@ -34,7 +34,7 @@ export function drawArrow(c, x, y, label, tm, W, up = y < 64, step = null) {
   const lx = Math.max(2, Math.min(W - lw - 2, x - (lw >> 1)));
   const ly = up ? tip + 16 : tip - 16 - lh;
   c.fillStyle = ink; c.fillRect(lx - 1, ly - 1, lw + 2, lh + 2);
-  c.fillStyle = '#2b1d2e'; c.fillRect(lx, ly, lw, lh);
+  c.fillStyle = '#3a2226'; c.fillRect(lx, ly, lw, lh);
   text(c, label, lx + 4, ly + 3, { color: gold });
   if (step) { c.fillStyle = '#4a3a55'; c.fillRect(lx + lw - sw, ly, sw, lh); text(c, step, lx + lw - sw + 4, ly + 3, { color: '#d8cfe8' }); }
 }
