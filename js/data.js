@@ -141,6 +141,8 @@ export const PARENT_SPRITES = ['parent_01', 'parent_02', 'parent_03', 'parent_04
 // open: stjärnor som krävs på tomt lv för att öppna den här (balansrundan 23 dec: en enda stjärna öppnade allt på dag 2).
 // goals0: målen som gäller för tomter som påbörjades före 0.9.0. Ingen får ett höjt mål mitt i.
 export const kravOk = (i, stars) => { const o = LEVELS[i].open; return !o || stars(o.lv).filter(Boolean).length >= o.n; };
+// milstolparna: sålda leksaker på tomten, så att det alltid finns något nära att nå mellan stjärnorna
+export const MILES = [1000, 5000, 10000, 25000, 50000, 75000, 100000, 150000, 200000, 300000, 400000, 500000, 750000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 5000000, 7500000, 10000000];
 export const goalsFor = (i, save) => (save && !save.gv && LEVELS[i].goals0) || LEVELS[i].goals;
 export const LEVELS = [
   {
@@ -162,7 +164,7 @@ export const LEVELS = [
     open: { lv: 1, n: 2 },
     // «Forska fram 60 saker» gick aldrig att klara: efter 1997 finns 32 saker att forska fram. Ändrat för alla sparfiler.
     goals0: [{ t: 'hit', n: 3 }, { t: 'sold', n: 600000 }, { t: 'research', n: 20 }],
-    goals: [{ t: 'hit', n: 5 }, { t: 'sold', n: 2000000 }, { t: 'research', n: 20 }],
+    goals: [{ t: 'hit', n: 7 }, { t: 'sold', n: 3000000 }, { t: 'research', n: 20 }],
   },
   // fritt läge (apprapporten 21 dec, s24): öppnas av Koncernens stjärnor (balansrundan 23 dec). Inga mål, dubbel startkassa
   // mot första tomten, hela historien från 1950 och en större tomt.

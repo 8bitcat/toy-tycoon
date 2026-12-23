@@ -8,7 +8,7 @@ import { startServer } from './serve.mjs';
 const [fil, mapp = 'shots/balans', lang = 'sv', mat = '812x375'] = process.argv.slice(2);
 const D = JSON.parse(fs.readFileSync(fil, 'utf8')), ID = ['jarnvag', 'hamnen', 'koncern', 'fri'], [bw, bh] = mat.split('x').map(Number);
 fs.mkdirSync(mapp, { recursive: true });
-const PORT = 8100 + Math.floor(Math.random() * 800), srv = await startServer(PORT), br = await chromium.launch(), fel = [];
+const PORT = 21000 + Math.floor(Math.random() * 9000), srv = await startServer(PORT), br = await chromium.launch(), fel = [];
 const page = await br.newPage({ viewport: { width: bw, height: bh }, deviceScaleFactor: 2, locale: lang === 'en' ? 'en-US' : 'sv-SE' });
 page.on('console', (m) => { if (m.type() === 'error') fel.push('console: ' + m.text()); }); page.on('pageerror', (e) => fel.push('pageerror: ' + e.message));
 await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));

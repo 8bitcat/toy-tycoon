@@ -3,7 +3,7 @@
 // Allt som sparas ligger i S (sparfilen). Figurernas positioner (agents) räknas fram igen vid start.
 import {
   DAY_START, DAY_END, MIN_PER_SEC, periodAt, ECON, ROOMS, ROLES, TRAITS, FIRST, LAST, KID_SPRITES, PARENT_SPRITES,
-  LEVELS, DECOR, MACHINES, MONTHS, goalsFor,
+  LEVELS, DECOR, MACHINES, MONTHS, goalsFor, MILES,
 } from './data.js';
 import {
   LINES, MATERIALS, MARKETING, TECH, CLASSICS, CLASSIC, CLASSIC_WINDOW, TRENDS, RIVALS, rivalToyName, nodes, partOf,
@@ -1033,7 +1033,7 @@ export function makeSim(S, hooks = {}) {
     const partner = sim.riv.partnerCut(sales.revenue - salaries - upkeep - loan);
     S.cash += sales.revenue + sales.rea - salaries - upkeep - loan - partner;
     if (sales.reaN >= 50) news(sim.T('Lågprisbutiken köpte {0} gamla leksaker ur lagret för {1} kr.', fmtKr(sales.reaN), fmtKr(sales.rea)));
-    S.stats.sold += sales.sold; S.stats.revenue += sales.revenue;
+    S.stats.sold += sales.sold; S.stats.revenue += sales.revenue; checkMiles();
     S.stats.monthBest = Math.max(S.stats.monthBest, sales.revenue);
     // ryktet: monter, pokaler och kontoret
     let rep = 0;
@@ -1181,6 +1181,15 @@ export function makeSim(S, hooks = {}) {
     });
   }
   sim.checkGoals = checkGoals;
+  // gamla sparfiler börjar vid den milstolpe de redan har passerat, utan en rad firanden på en gång
+  if (S.mile == null) S.mile = MILES.filter((n) => n <= S.stats.sold).length;
+  sim.nextMile = () => MILES[S.mile] || 0;
+  function checkMiles() {
+    let hit = 0; while (MILES[S.mile] && S.stats.sold >= MILES[S.mile]) hit = MILES[S.mile++];
+    if (!hit) return;
+    const kr = Math.max(500, Math.round(sim.fixed() / 200) * 100); S.cash += kr;
+    news(sim.T('Milstolpe: {0} sålda leksaker!', fmtKr(hit))); sim.hooks.onMile?.(hit, kr);
+  }
 
   // ---------- bygga ----------
   sim.afterBuild = () => {

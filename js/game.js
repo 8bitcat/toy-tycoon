@@ -294,6 +294,8 @@ export function makeGame(G) {
   game.openLaunch = openLaunch;
   sim.hooks.onReady = (pr) => { toast(t('«{0}» är redo att lanseras!', pr.d.name), 3.5); };
 
+  sim.hooks.onMile = (n, kr) => { play('cash'); toast(t('Milstolpe: {0} sålda leksaker! Butikerna bjuder på {1} kr.', fmt(n), fmt(kr)), 4); };
+
   // ---------- bygga rum ----------
   function startBuild(type) {
     const def = ROOMS[type];
@@ -1599,6 +1601,7 @@ export function makeGame(G) {
     });
     { const k = LEVELS.findIndex((q) => q.open?.lv === S.level); if (k > 0) text(c, G.levelOpen(k) ? t('Nästa tomt är öppen: {0}', t(LEVELS[k].name)) : t('{0} stjärnor öppnar: {1}', LEVELS[k].open.n, t(LEVELS[k].name)), r.x, y + 2, { color: C.ink2 }); }
     text(c, t('Släppta {0} · sålda {1} · tidsandeträffar {2} · julklappar {3}', S.stats.released, fmt(S.stats.sold), S.stats.hits, S.stats.xmas), r.x, y + 12, { color: C.ink2 });
+    if (sim.nextMile()) text(c, t('Nästa milstolpe: {0} sålda leksaker', fmt(sim.nextMile())), r.x + 118, r.y + r.h - 13, { color: C.ink2 });
     button(c, r.x, r.y + r.h - 20, 110, 20, t('Alla tomter'), () => G.goto('map'), { color: 'blue', icon: 'trophy' });
   }
 
