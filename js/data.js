@@ -139,7 +139,7 @@ export const PARENT_SPRITES = ['parent_01', 'parent_02', 'parent_03', 'parent_04
 // typ: 'released' leksaker släppta, 'sold' sålda totalt, 'hit' tidsandeträffar, 'xmas' årets julklapp, 'rep' rykte,
 // 'cash' kassa, 'research' färdiga forskningar, 'month' bästa månadens försäljning i kr.
 // open: stjärnor som krävs på tomt lv för att öppna den här (balansrundan 23 dec: en enda stjärna öppnade allt på dag 2).
-// goals0: målen som gäller för tomter som påbörjades före 0.9.0. Ingen får ett höjt mål mitt i.
+// goals0: målen som gäller för tomter som påbörjades före balansrundan. Ingen får ett höjt mål mitt i.
 export const kravOk = (i, stars) => { const o = LEVELS[i].open; return !o || stars(o.lv).filter(Boolean).length >= o.n; };
 // milstolparna: sålda leksaker på tomten, så att det alltid finns något nära att nå mellan stjärnorna
 export const MILES = [1000, 5000, 10000, 25000, 50000, 75000, 100000, 150000, 200000, 300000, 400000, 500000, 750000, 1000000, 1500000, 2000000, 2500000, 3000000, 4000000, 5000000, 7500000, 10000000];

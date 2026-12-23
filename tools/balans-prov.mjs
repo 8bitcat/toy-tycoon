@@ -1,4 +1,4 @@
-// Balansrundan: sparfiler från före 0.9.0 i riktiga spelet. Ett företag som sitter fast (kassan långt under noll, lånet
+// Balansrundan: sparfiler från före balansrundan i riktiga spelet. Ett företag som sitter fast (kassan långt under noll, lånet
 // taget) ska få förskottet, kunna ta sig tillbaka genom att bara följa lappen, och ingen tomt eller stjärna får försvinna.
 //   node tools/balans-prov.mjs <sparfil.json> [bildmapp] [sv|en] [BREDDxHÖJD]     sparfil: { level, saves: {i: S}, stars: {i: [..]} }
 import { chromium } from 'playwright';
@@ -18,7 +18,7 @@ await page.addInitScript(({ D, ID }) => {
   localStorage.setItem('toytycoon.prog', JSON.stringify({ stars: st, last: ID[D.level] === undefined ? 0 : D.level, days: [], started: true }));
   localStorage.setItem('toytycoon.gavor', JSON.stringify({ ix: 3, last: '2026-12-01', streak: 1, best: 6 }));
 }, { D, ID });
-await page.goto(`http://127.0.0.1:${PORT}/`); await page.waitForFunction(() => window.__st?.G?.playLevel, null, { timeout: 60000 }); await page.waitForTimeout(4000);
+await page.goto(`http://127.0.0.1:${PORT}/`); await page.waitForFunction(() => window.__st?.G?.sceneName === 'start', null, { timeout: 60000 }); await page.waitForTimeout(4000);
 const bild = (n) => page.screenshot({ path: path.join(mapp, `${lang}-${n}.png`) });
 const lage = () => page.evaluate(() => { const S = __st.G.sim.S, m = S.lastMonth || {}; return { ar: S.year + ':' + (S.month + 1), kassa: Math.round(S.cash), folk: S.staff.length, lon: __st.G.sim.salaries(), lager: __st.G.sim.stockTotal(), sald: m.sold, in: m.revenue, slappta: S.stats.released, lan: S.loan, hjalp: S.help, lapp: __st.G.game.nextStep().txt, kort: !!__st.G.game.st.cashCard, stjarnor: S.stars.map(Number).join('') }; });
 console.log('tomter öppna', await page.evaluate(() => [0, 1, 2, 3].map((i) => __st.G.levelOpen(i))), 'mål', await page.evaluate((i) => { __st.G.playLevel(i); return __st.G.sim.L.goals.map((g) => g.t + ' ' + g.n).join(', '); }, D.level));

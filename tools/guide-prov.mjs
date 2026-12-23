@@ -17,7 +17,7 @@ page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.
 page.on('pageerror', (e) => errs.push('pageerror: ' + e.message));
 await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
 await page.goto(`http://127.0.0.1:${PORT}/`);
-await page.waitForTimeout(2000);
+await page.waitForFunction(() => window.__st?.G?.sceneName === 'start', null, { timeout: 120000 }); await page.waitForTimeout(500);   // en seg dator hinner inte ladda bilderna på 2 s
 // händelserna till statistiken spelas in (guidens tratt, rapporten 21 dec p21); startskärmens demo får inte skicka något
 const demoH = await page.evaluate(() => (window.__h || []).slice());
 await page.evaluate(() => { window.__h = []; const o = window.stats8 || {}; window.stats8 = { ...o, h: (x) => window.__h.push(x) }; localStorage.clear(); window.__st.G.playLevel(0, true); });

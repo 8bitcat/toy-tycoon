@@ -6,6 +6,10 @@
 - **Självuppdatering:** spelversion **0.9.0** är ute (omritningen, sha256 8ab7828d…, kontrollerad mot Pages).
 - **Omritningen:** klar. Före och efter: https://kingensdator.taildec823.ts.net/rapport/toy-tycoon-omritning/
 
+## Balansen (grenen balans, klar men inte släppt)
+- Innehåller main 0.9.0. Släpps som självuppdatering 0.10.0 när 1.0.2 är godkänd. Vad som ändrats står i BESLUT.md 2026-12-23.
+- Prov: `node tools/balans-prov.mjs <sparfil.json>` och `node tools/start-prov.mjs 8 sv`. Mätning: `node krav.mjs toytycoon` i C:/GamesProjects/balansagenten.
+
 ## När jag väcks (Apple ändrar läge)
 - 1.0.2 godkänd: den släpps av sig själv. Inget att göra. Avvisad: läs Apples svar, rätta och kör `asc-app.mjs skicka` igen.
 - Så länge 1.0.2 granskas går ingen självuppdatering ut. Nya ändringar byggs till TestFlight (1.0.2, bygge 6 och uppåt).

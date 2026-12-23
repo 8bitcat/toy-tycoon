@@ -12,7 +12,7 @@ const errs = [];
 page.on('pageerror', (e) => errs.push(e.message));
 await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
 await page.goto(`http://127.0.0.1:${PORT}/`);
-await page.waitForTimeout(2000);
+await page.waitForFunction(() => window.__st?.G?.sceneName === 'start', null, { timeout: 120000 }); await page.waitForTimeout(500);
 await page.evaluate(() => { localStorage.clear(); const G = window.__st.G; G.levelOpen = () => true; G.playLevel(1, true); G.sim.S.tut = { done: 1 }; });
 fs.mkdirSync('shots/pack', { recursive: true });
 const packs = ['pk_bag', 'pk_box', 'pk_window', 'pk_blister', 'pk_collector', 'pk_eco', 'pk_surprise'];

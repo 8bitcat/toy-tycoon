@@ -15,7 +15,7 @@ page.on('console', (m) => { if (m.type() === 'error') errs.push('console: ' + m.
 page.on('pageerror', (e) => errs.push('pageerror: ' + e.message + ' ' + (e.stack || '').split('\n')[1]));
 await page.route('https://stats.8bitcat.io/**', (r) => r.fulfill({ status: 204, body: '' }));
 await page.goto(`http://127.0.0.1:${PORT}/`);
-await page.waitForTimeout(2000);
+await page.waitForFunction(() => window.__st?.G?.sceneName === 'start', null, { timeout: 120000 }); await page.waitForTimeout(500);
 const log = (s) => console.log(s);
 
 log(await page.evaluate(async () => {

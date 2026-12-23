@@ -107,3 +107,12 @@
   - Prov: guide-prov (sv och en), i18n, ljud-prov, personal-prov och pack-prov utan fel. smoke.mjs, play-test.mjs och stats-test.mjs är kvar från Cafe Tycoon och går inte att köra mot spelet.
   - 0.9.0 (självuppdatering 19fe443, sha256 8ab7828d…, Pages stämmer).
   - 1.0.2 bygge 5 (ny appikon, 30 nya App Store-bilder på en-US och sv, nya texter): IN_BETA_TESTING, inskickad 23 dec, inskick 8f993ad9, AFTER_APPROVAL. Namnet är oförändrat (p22 väntar på svar i NAMNVAL.md). Noterna till granskaren säger att filmlicenserna i spelet är påhittade.
+- 2026-12-23 Balansrundan (grenen balans, inte släppt):
+  - Rådet på lappen räknas i js/rad.js: det säger vad som stoppar (lagret, packlinan, maskinerna eller för få arbetare) och ber aldrig om något kassan inte tål.
+  - Tom kassa: butikerna betalar ett förskott som inte betalas tillbaka, banklånet vilar i sex månader och laget kan minskas med ett tryck. Högst var tredje månad, och först när lönerna ryms. Kortet öppnas av sig självt, också i gamla sparfiler.
+  - Fabriken tillverkar högst åtta månaders försäljning och gamla leksaker säljs ut. Saknas testledare i två månader kan leksaken lanseras utan barntest.
+  - Två stjärnor öppnar nästa tomt, och Koncernens stjärnor öppnar Fritt läge. Tomter som redan är öppna låses aldrig, och påbörjade tomter behåller sina gamla mål.
+  - Koncernens gamla mål «Forska fram 60 saker» gick inte att nå (32 finns). Det är 20 för alla.
+  - Milstolpar för sålda leksaker, förskott på 1 500 kr när den första designstudion byggs, och gruppkurs i personallistan.
+  - «Populärast» och notisen om sviten är borttagna. En missad dag tar inte bort bonusen. «Liten kassa» visas inte längre i kortet för tom kassa, men finns kvar i butiken till samma pris.
+  - Prov: tools/balans-prov.mjs (gamla sparfiler) och tools/start-prov.mjs (de första minuterna utan spolning).
