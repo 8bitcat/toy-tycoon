@@ -124,6 +124,19 @@ export function makeSim(S, hooks = {}) {
     sound('hire');
     return 'ok';
   };
+  // gruppkursen: en tredjedel av rollen åt gången, de med minst erfarenhet först, så att de andra håller igång arbetet
+  sim.groupCourse = (role) => {
+    const all = S.staff.filter((p) => p.role === role); if (all.length < 4) return null;
+    const n = Math.ceil(all.length / 3) - all.filter((p) => p.away > 0).length;
+    const who = all.filter((p) => p.skill < 5 && !(p.away > 0)).sort((a, b) => a.skill - b.skill).slice(0, Math.max(0, n));
+    return who.length > 1 ? { who, cost: who.reduce((k, p) => k + sim.courseCost(p), 0) } : null;
+  };
+  sim.sendGroup = (role) => {
+    const g = sim.groupCourse(role); if (!g) return 'no';
+    if (S.cash < g.cost) return 'cash';
+    for (const p of g.who) sim.sendCourse(p);
+    return 'ok';
+  };
   // hur många platser rollen har och hur många som arbetar där
   // maskinerna står still utan material: röd lampa i render.js (rapporten 21 dec, a25)
   sim.noMat = () => sim.noMatAt != null && sim.t - sim.noMatAt < 2;

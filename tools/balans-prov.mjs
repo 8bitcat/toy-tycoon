@@ -24,7 +24,7 @@ const lage = () => page.evaluate(() => { const S = __st.G.sim.S, m = S.lastMonth
 console.log('tomter öppna', await page.evaluate(() => [0, 1, 2, 3].map((i) => __st.G.levelOpen(i))), 'mål', await page.evaluate((i) => { __st.G.playLevel(i); return __st.G.sim.L.goals.map((g) => g.t + ' ' + g.n).join(', '); }, D.level));
 await bild('0-start'); console.log('laddad', JSON.stringify(await lage()));
 // spelet ska ha hunnit rita och gå en stund (datorn kan vara belastad), och en ny beställning stängs först
-await page.waitForFunction(() => __st.G.sim.t > 1.5, null, { timeout: 60000 }); await page.evaluate(() => { const st = __st.G.game.st; st.orderCard = false; st.monthRep = false; st.offer = null; }); await page.waitForTimeout(2500); await bild('1-kort'); console.log('efter 2,5 s', JSON.stringify(await lage()));
+await page.waitForFunction(() => __st.G.sim.t > 1.5, null, { timeout: 60000 }).catch(async () => { fel.push('spelet går inte: ' + await page.evaluate(() => JSON.stringify([__st.G.sim.t, __st.G.sim.speed, document.hidden, Object.entries(__st.G.game?.st || {}).filter(([, v]) => v).map(([k]) => k)]))); }); await page.evaluate(() => { const st = __st.G.game.st; st.orderCard = false; st.monthRep = false; st.offer = null; }); await page.waitForTimeout(2500); await bild('1-kort'); console.log('efter 2,5 s', JSON.stringify(await lage()));
 // tryck på den gröna knappen (se över laget, eller ta emot) tills kassan är över noll
 for (let k = 0; k < 40; k++) {
   const h = await page.evaluate(() => __st.G.sim.helpOffer()); if (!h) break;

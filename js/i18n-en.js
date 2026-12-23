@@ -1459,6 +1459,8 @@ export const EN = {
   'Butikerna vill sälja fler av dina leksaker och betalar {0} kr i förskott. Det behöver inte betalas tillbaka.': 'The shops want to sell more of your toys and pay {0} kr in advance. You do not have to pay it back.',
   'Lönerna och driften kostar mer än leksakerna ger. När de är under {0} kr i månaden betalar butikerna ett förskott, så att det går att börja sälja igen.': 'Wages and upkeep cost more than the toys bring in. When they are below {0} kr a month, the shops pay an advance so you can start selling again.',
   'Minska laget': 'Trim the team',
+  'Gruppkurs: {0} personer': 'Group course: {0} people',
+  '{0} går kurs i två dagar och kommer tillbaka med en stjärna till var.': '{0} people take a two-day course and each come back with one more star.',
   'Milstolpe: {0} sålda leksaker!': 'Milestone: {0} toys sold!',
   'Milstolpe: {0} sålda leksaker! Butikerna bjuder på {1} kr.': 'Milestone: {0} toys sold! The shops treat you to {1} kr.',
   'Nästa milstolpe: {0} sålda leksaker': 'Next milestone: {0} toys sold',

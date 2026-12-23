@@ -732,7 +732,7 @@ export function makeGame(G) {
   // laget i ett tryck: vilka som slutar och vad lönerna blir, och frågan först
   function askTrim(go) {
     const n = {}; for (const p of go) n[p.role] = (n[p.role] || 0) + 1;
-    const who = Object.entries(n).map(([r, k]) => `${k} ${t(ROLES[r][k > 1 ? 'plural' : 'name']).toLowerCase()}`).join(', '), pay = sim.salaries();
+    const who = Object.entries(n).map(([r, k]) => `${k} x ${t(ROLES[r].name).toLowerCase()}`).join(', '), pay = sim.salaries();
     st.confirm = {
       title: t('Minska laget?'), text: t('{0} av {1} slutar: {2}. Lönerna går från {3} till {4} kr i månaden.', go.length, S.staff.length, who, fmt(pay), fmt(pay - go.reduce((s, p) => s + p.salary, 0))),
       yes: t('Minska laget'), go: () => { for (const p of go) sim.fire(p); play('riv'); G.persist(); st.helpShown = null; },
@@ -1386,7 +1386,15 @@ export function makeGame(G) {
     const rows = [...cands.map((q) => ({ cand: q })), ...(mine.length ? [{ head: t('Anställda ({0})', mine.length) }] : []), ...mine.map((p) => ({ staff: p }))];
     list(c, 'staff', lr, 30, rows.length, (i, y) => {
       const row = rows[i];
-      if (row.head) { text(c, row.head, r.x, y + 16, { big: true, color: C.ink2 }); return; }
+      if (row.head) {
+        text(c, row.head, r.x, y + 16, { big: true, color: C.ink2 });
+        const g = sim.groupCourse(role);
+        if (g) button(c, r.x + r.w - 132, y + 6, 130, 20, t('Gruppkurs: {0} personer', g.who.length), () => {
+          const res = sim.sendGroup(role);
+          if (res === 'cash') { play('fel'); noMoney(); } else if (res === 'ok') { toast(t('{0} går kurs i två dagar och kommer tillbaka med en stjärna till var.', g.who.length), 3.2); G.persist(); }
+        }, { color: 'blue', big: false, disabled: S.cash < g.cost, sub: fmt(g.cost) + ' kr', sound: false });
+        return;
+      }
       const p = row.cand || row.staff, tr = TRAITS.find((q) => q.id === p.trait);
       const im = charImg(p.sprite);
       if (im) c.drawImage(im, 0, 0, 24, 30, r.x - 2, y, 24, 30);
