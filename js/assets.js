@@ -24,11 +24,13 @@ export async function loadAssets() {
 }
 export const assets = A;
 
+const CHECK = new Set(['corridor', 'staff', 'lab']);
 // golv: variant a/b/c efter rutans läge (fast mönster)
 export function floorImg(name, x, y) {
   const h = ((x * 73856093) ^ (y * 19349663)) >>> 0;
   const vs = ['_a', '_b', '_c'].map((s) => A.floors[name + s]).filter((v) => v && v.img);
   if (!vs.length) return null;
+  if (CHECK.has(name) && vs.length > 1) return vs[(x + y) & 1].img;
   // a är vanligast
   const r = h % 10;
   return (r < 7 || vs.length === 1 ? vs[0] : r < 9 || vs.length === 2 ? vs[1] : vs[2]).img;

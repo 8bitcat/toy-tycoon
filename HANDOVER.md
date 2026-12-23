@@ -1,29 +1,34 @@
-# Överlämning – Toy Tycoon (2026-12-21, rapporten 21 dec)
+# Överlämning – Toy Tycoon (2026-12-23, omritningen)
 
 ## Läget nu
-- **App Store:** 1.0.1 (bygge 4) är ute (READY_FOR_SALE), med Retropaketet.
-- **Självuppdatering:** spelversion **0.8.1** är ute (sha256 303ec482…, kontrollerad mot Pages). 0.7.0, 0.8.0 och 0.8.1
-  innehåller rapportens val.
-- **Rapportens 25 val (kontrolltornet-49):** 23 klara. p25 (PPO) väntar på Apples granskning och p22 (namnet) på Carls svar i NAMNVAL.md. En rad per del i BESLUT.md.
+- **App Store:** 1.0.1 (bygge 4) är ute. **1.0.2 (bygge 5) är inskickad 23 dec** (inskick 8f993ad9, AFTER_APPROVAL), med ny
+  appikon, nya bilder och hela omritningen. Bygget ligger i TestFlight.
+- **Självuppdatering:** spelversion **0.9.0** är ute (omritningen, sha256 8ab7828d…, kontrollerad mot Pages).
+- **Omritningen:** klar. Före och efter: https://kingensdator.taildec823.ts.net/rapport/toy-tycoon-omritning/
 
 ## När jag väcks (Apple ändrar läge)
-- Ingen egen vakt, loop eller bakgrundsjobb körs. Inget jobb i byggkön eller grafikkortskön.
-- PPO godkänt: `node app/tools/asc-ppo.mjs starta`. Avvisat: läs Apples svar, rätta varianten och kör `skicka` igen.
-- Eventet godkänt: inget att göra, det publiceras 18 jan av sig självt. Avvisat: rätta och kör `asc-event.mjs skicka massan`.
-- NAMNVAL-raden blir «ja (byt)»: gör 1.0.2 enligt avsnittet nedan, efter PPO-testet.
+- 1.0.2 godkänd: den släpps av sig själv. Inget att göra. Avvisad: läs Apples svar, rätta och kör `asc-app.mjs skicka` igen.
+- Så länge 1.0.2 granskas går ingen självuppdatering ut. Nya ändringar byggs till TestFlight (1.0.2, bygge 6 och uppåt).
 
-## Väntar på Apple
-- **PPO-testet «Kontoret först»** (630bf72f, inskick 88a4f7b1) står WAITING_FOR_REVIEW. När det är godkänt:
-  `node app/tools/asc-ppo.mjs starta`, sedan `framsteg.mjs --rapport toy-tycoon --klar p25`. Kolla med `asc-ppo.mjs lista`.
-- **In-App Event «Toy Fair 2027»** (6850326918, inskick baae1d43) står WAITING_FOR_REVIEW. Den syns från 18 jan och
-  pågår 1–14 feb. Kolla med `node app/tools/asc-event.mjs lage`.
+## PPO-testet «Kontoret först» (630bf72f)
+- Godkänt och startat 21 dec 22:39 PT, 50 %. Kolla med `node app/tools/asc-ppo.mjs lista`. Det ska inte stoppas.
+- **App Store-bilderna byts när 1.0.2 släpps (inskickad 23 dec).** Siffrorna före och efter går inte att jämföra rakt av.
+  Variantens bilder visar den gamla grafiken, så gör ett nytt test med nya bilder när det här är klart.
+  Sätt sedan `framsteg.mjs --rapport toy-tycoon --klar p25`.
 
-## Nästa version (1.0.2, nytt bygge)
-- **Namnbytet (p22):** står som «förslag, väntar Carl» i NAMNVAL.md («Toy Tycoon: Factory Sim» / «Design toys, run a
-  company»). App Store-läget tar frågan till Carl. Byt bara om raden blir «ja (byt)», på en-US och sv i nästa version,
-  och först när PPO-testet är klart, eftersom en ny version avslutar testet.
-- Bygg hemma: `wsl.exe -d Ubuntu -- bash /mnt/d/GamesProjects/toy-tycoon/ios-linux/bygg.sh toytycoon <version>`, sedan
-  `asc-testflight.mjs --bundle io.eightbitcat.toytycoon`, `asc-app.mjs bygge`, `koll` och `skicka`.
+## Eventet «Toy Fair 2027» (6850326918)
+- Godkänt. Syns från 18 jan, pågår 1–14 feb. Kort och sida visar den gamla grafiken. Gör nya med
+  `node tools/event-bilder.mjs` och ladda upp dem med `asc-event.mjs bilder massan` före 18 jan.
+
+## Namnbytet (p22)
+- Står som «förslag, väntar Carl» i NAMNVAL.md. Byt bara om raden blir «ja (byt)», i nästa version.
+
+## Grafiken
+- Ritas av `tools/pix/` (a golv/väggar/möbler, b figurer/ikoner/UI, c leksaksdelar). Kör sedan `python tools/pix/finish.py [a|b|golv]`
+  (kontur, ljus, värme). I spelet: `js/pix.js` (skuggor, förminskning i hela bildpunkter) och `js/render.js` (väggar, tomt, ljus).
+- Bilder på alla vyer: `bash tools/omritning.sh efter`. Tornsidan: `python tools/tornsida.py "<status>"`.
+- App Store-bilder: `node tools/storebilder.mjs [en|sv] [iphone69|iphone65|ipad]`. Apples timkvot: `node tools/asc-kvot.mjs`.
+- `tools/smoke.mjs`, `play-test.mjs` och `stats-test.mjs` är kvar från Cafe Tycoon och går inte att köra mot spelet.
 
 ## Nästa steg
 - En speländring utan ändring i app/: `node tools/slapp.mjs X.Y.Z "…"`.
@@ -52,5 +57,4 @@
 - BESLUT.md: en rad per rapportdel med commit, rekommenderade val och provresultat.
 - `node tools/guide-prov.mjs`: ✓ guiden klar, alla guide_1–guide_12 skickas, inga konsolfel. `node tools/i18n-lista.mjs --saknas`: bara den kända kommentaren.
 - Provbilder: shots/p21/ (svenska och engelska). Eventbilder: app/store/event/massan/.
-- https://8bitcat.github.io/toy-tycoon/version.json = 0.8.1, zipens sha256 303ec482… stämmer.
-- `asc-ppo.mjs lista` och `asc-event.mjs lage`: båda WAITING_FOR_REVIEW 21 dec.
+- https://8bitcat.github.io/toy-tycoon/version.json = 0.9.0, zipens sha256 8ab7828d… stämmer.

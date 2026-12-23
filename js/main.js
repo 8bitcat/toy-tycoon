@@ -197,7 +197,7 @@ function frame(now) {
     if (G.flash) {
       G.flash.life -= dt;
       if (G.flash.life <= 0) G.flash = null;
-      else { const w0 = tw(G.flash.s) + 16; c.fillStyle = '#2b1d2e'; c.fillRect((ui.W - w0) >> 1, ui.H - 30, w0, 13); uiText(c, G.flash.s, ui.W >> 1, ui.H - 26, { align: 'center', color: '#ffd95c' }); }
+      else { const w0 = tw(G.flash.s) + 16; c.fillStyle = '#3a2226'; c.fillRect((ui.W - w0) >> 1, ui.H - 30, w0, 13); uiText(c, G.flash.s, ui.W >> 1, ui.H - 26, { align: 'center', color: '#ffd95c' }); }
     }
   });
   // efter första dagen med vinst: skolans egen fråga om påminnelser (sedan Apples ruta om spelaren säger ja)

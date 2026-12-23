@@ -5,7 +5,8 @@ import { ROOMS, ROOM_ORDER, DECOR, DECOR_ORDER, ROLES, ROLE_ORDER, TRAITS, LEVEL
 import { LINES, MARKETING, AUD, trendsIn, CLASSICS, CLASSIC, CLASSIC_WINDOW, MATERIALS, PACKS, RIVALS } from './toys.js';
 import { appeal, appealStars, fairPrice, nicePrice, unitCost, rating } from './design.js';
 import { T, canPlaceRoom, buildRoom, demolishRoom, placeDecor, roomAt, inMap, idx, removeObj, doorSide, turnRoom, moveObj, rotateObj, roomsOf } from './world.js';
-import { drawWorld, drawGhost, drawTileCursor } from './render.js';
+import { drawWorld, drawGhost, drawTileCursor, ram } from './render.js';
+import { disc } from './pix.js';
 import { ui, text, tw, para, wrap, fit, button, iconButton, labelIconButton, paperPanel, chalkPanel, notePanel, bar, stars, icon, fmt, C, nine, box, isDown } from './ui.js';
 import { t } from './i18n.js';
 import { play, music } from './sound.js';
@@ -806,7 +807,7 @@ export function makeGame(G) {
     layers.world(cam, (wctx) => {
       const selAgent = st.sel?.kind === 'agent' ? st.sel.id : null, selObj = st.sel?.kind === 'obj' ? st.sel.id : null;
       drawWorld(wctx, sim, cam, view(), { selAgent, selObj, showWork: true });
-      if (st.sel?.kind === 'room') { const r = w.rooms.get(st.sel.id); if (r) { wctx.strokeStyle = C.gold; wctx.lineWidth = 1; wctx.strokeRect(r.x * T + 0.5, r.y * T + 0.5, r.w * T - 1, r.h * T - 1); } }
+      if (st.sel?.kind === 'room') { const r = w.rooms.get(st.sel.id); if (r) { ram(wctx, r.x * T, r.y * T, r.w * T, r.h * T); } }
       if (st.mode === 'build' && st.ghost) drawGhost(wctx, st.ghost, st.ghost.chk.ok, sim.t);
       if (st.cursor) drawTileCursor(wctx, st.cursor.x, st.cursor.y, 1, st.cursor.ok, sim.t);
     });
@@ -921,8 +922,8 @@ export function makeGame(G) {
       const m = st.ticker[0];
       const col = m.kind === 'good' ? C.green : m.kind === 'bad' ? C.red : m.kind === 'warn' ? '#a8323a' : C.ink;
       const maxW = Math.min(300, R0 - L0 - 40);
-      const lines = wrap(m.txt, maxW - 30).slice(0, 2);
-      const mw = Math.min(maxW, Math.max(...lines.map((l) => tw(l))) + 30), mh = 4 + lines.length * 8;
+      const lines = wrap(m.txt, maxW - 36).slice(0, 2);
+      const mw = Math.min(maxW, Math.max(...lines.map((l) => tw(l))) + 36), mh = 4 + lines.length * 8;
       const x = L0, y = barY() - mh - 3;
       c.fillStyle = C.ink; c.fillRect(x - 1, y - 1, mw + 2, mh + 2);
       c.fillStyle = m.kind === 'warn' ? '#ffe680' : C.paper; c.fillRect(x, y, mw, mh);
@@ -1154,7 +1155,7 @@ export function makeGame(G) {
     const mw = Math.min(W - 160, tw(msg, true) + 16);
     chalkPanel(c, (W - mw) >> 1, 26, mw, 18);
     text(c, fit(msg, mw - 10, true), W >> 1, 32, { big: true, align: 'center', color: ok ? C.chalk : '#ff9a8a' });
-    { const hs = t('Dra rummet. Dra i hörnet för storlek. Vrid flyttar dörren.'), hw = tw(hs) + 10; c.fillStyle = '#2b1d2ecc'; c.fillRect((W - hw) >> 1, 45, hw, 11); text(c, hs, W >> 1, 48, { align: 'center', color: C.white }); }
+    { const hs = t('Dra rummet. Dra i hörnet för storlek. Vrid flyttar dörren.'), hw = tw(hs) + 10; c.fillStyle = '#3a2226cc'; c.fillRect((W - hw) >> 1, 45, hw, 11); text(c, hs, W >> 1, 48, { align: 'center', color: C.white }); }
     const bx0 = (W >> 1) - 138;
     guide.mark('bb:ok', bx0, y, 88, 22); guide.mark('bb:turn', bx0 + 92, y, 88, 22); guide.mark('bb:cancel', bx0 + 184, y, 88, 22);
     button(c, bx0, y, 88, 22, t('Bygg'), confirmBuild, { color: 'green', icon: 'check', disabled: !ok || S.cash < cost });
@@ -1734,10 +1735,10 @@ export function makeGame(G) {
     const S0 = 4, cw = 200, ch = 150, cv = document.createElement('canvas');
     cv.width = cw * S0; cv.height = ch * S0;
     const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.scale(S0, S0);
-    g.fillStyle = '#2b1d2e'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#f4ecd8'; g.fillRect(2, 2, cw - 4, ch - 4);
+    g.fillStyle = '#3a2226'; g.fillRect(0, 0, cw, ch); g.fillStyle = '#f4ecd8'; g.fillRect(2, 2, cw - 4, ch - 4);
     g.fillStyle = '#e6d6b4'; for (let y = 6; y < ch - 4; y += 6) g.fillRect(4, y, cw - 8, 1);
     text(g, 'TOY TYCOON', cw >> 1, 7, { big: true, align: 'center', color: '#a8323a' });
-    g.fillStyle = 'rgba(255,233,160,0.6)'; g.beginPath(); g.arc(60, 82, 40, 0, Math.PI * 2); g.fill();
+    disc(g, 60, 82, 40, 'rgba(255,233,160,0.6)');
     drawToy(g, prod.d, 60, 118, 1);
     drawPack(g, prod.d, 112, 34, 72, 84);
     text(g, fit(prod.name, cw - 12, true), cw >> 1, 124, { big: true, align: 'center', color: C.ink });
@@ -1793,7 +1794,7 @@ export function makeGame(G) {
     const big = E.t < 1.5;
     const cx = big ? W >> 1 : (W >> 1) - 90, by = big ? Math.round(H * 0.72) : Math.round(H * 0.62);
     const s = big ? 1.6 * sc : 1.0;
-    c.fillStyle = 'rgba(255,233,160,0.18)'; c.beginPath(); c.arc(cx, by - 30 * s, 46 * s, 0, Math.PI * 2); c.fill();
+    disc(c, cx, by - 30 * s, Math.round(46 * s), 'rgba(255,233,160,0.16)'); disc(c, cx, by - 30 * s, Math.round(38 * s), 'rgba(255,233,160,0.20)');
     drawToy(c, E.prod.d, cx, by, s);
     text(c, E.prod.name, cx, by + 6, { big: true, align: 'center', color: C.chalk, shadow: C.ink });
     if (!big) {

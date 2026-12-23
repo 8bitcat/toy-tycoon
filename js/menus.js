@@ -244,7 +244,7 @@ export function makeStart(G) {
       layers.world(sc.demo.cam, (wc) => drawWorld(wc, sc.demo.sim, sc.demo.cam, { w: W / sc.demo.cam.z, h: H / sc.demo.cam.z }));
     }
     layers.ui((c2) => {
-      c2.fillStyle = 'rgba(29,21,32,0.25)'; c2.fillRect(0, 0, W, H);
+      c2.fillStyle = 'rgba(58,34,38,0.12)'; c2.fillRect(0, 0, W, H);
       const L0 = ui.safeL + 8;
       // loggan
       const logo = uiImg('logo');

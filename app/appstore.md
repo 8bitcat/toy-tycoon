@@ -52,12 +52,10 @@ leksaker,leksaksfabrik,företag,uppfinnare,designer,simulator,retro,pixel,bygga,
 
 **What's New**
 ```
-Stor uppdatering:
-• Dagens order från leksaksbutikerna och leksaksmässan varje februari
-• Julens tv-duell – vem gör årets julklapp?
-• Uppföljare: låt fansen köpa del 2 av en succé
-• Leksaksmuseum, kurser för personalen och en tidsklocka för nästa klassiker
-• Dela din leksak med kompisar
-• Livligare fabrik: packlinje, testbarn med föräldrar, mynt till kassan
-• Nytt frivilligt Retropaket: guldlack, glitter och tre ikoniska delar i designern
+Helt nytt utseende i hela fabriken:
+• Varje rum, golv, maskin, person och leksak är omritad med mer detaljerad pixelgrafik
+• Solljus genom fönstren, tegelfasad med skylt och en grön tomt utanför
+• Tydligare ikoner, knappar och rutor, och en ny appikon
+• Också nytt sedan sist: fritt läge, export till fyra marknader, leksaker från påhittade filmer och rivalernas chefer
+• Småfixar i texterna i designern och butiken
 ```

@@ -5,6 +5,7 @@
 import { toyDef, toyImg } from './assets.js';
 import { colorOf, skinOf, hairOf } from './design.js';
 import { partOf, COLORS } from './toys.js';
+import { finish, epx2, shrink } from './pix.js';
 
 const KEYS = {
   c1: ['#ff40ff', '#d000d0', '#900090'], c2: ['#40ffff', '#00c0c0', '#008080'],
@@ -129,14 +130,24 @@ export function toyCanvas(d) {
   } else {
     put('gadget', art('gadget'));
   }
+  finish(c);
+  c.key = key;
   if (toyCache.size > 300) toyCache.clear();
   toyCache.set(key, c);
   return c;
 }
-// rita leksaken med nederkanten mitt på (cx, by) i skala sc (heltal)
+// rita leksaken med nederkanten mitt på (cx, by) i skala sc. Andra storlekar än 1 ritas om till hela bildpunkter.
+const sizeCache = new Map();
 export function drawToy(ctx, d, cx, by, sc = 1) {
-  const c = toyCanvas(d);
-  ctx.drawImage(c, Math.round(cx - 32 * sc), Math.round(by - 64 * sc), 64 * sc, 64 * sc);
+  let c = toyCanvas(d);
+  const n = Math.max(8, Math.round(64 * sc));
+  if (n !== 64) {
+    const key = c.key + n;
+    let k = sizeCache.get(key);
+    if (!k) { k = n < 64 ? shrink(c, n, n) : n % 128 === 0 ? epx2(c) : shrink(epx2(c), n, n); if (sizeCache.size > 400) sizeCache.clear(); sizeCache.set(key, k); }
+    c = k;
+  }
+  ctx.drawImage(c, Math.round(cx - n / 2), Math.round(by - n), n, n);
 }
 // förpackningen (enkel, ritad i kod): w × h runt leksaken
 // ---------- förpackningen, med leksaken i (Carl 13 dec: «en kartong … genomskinlig, så man ser att det är plast framför») ----------
@@ -183,7 +194,7 @@ function logo(ctx, x, y, w, col) { ctx.fillStyle = col; for (let i = 0, cx = x; 
 
 export function drawPack(ctx, d, x, y, w, h) {
   const pk = d.parts.pack || 'pk_box', c1 = colorOf(d.c1), c2 = colorOf(d.c2);
-  const ink = '#2b1d2e';
+  const ink = '#4a2c2a';
   x = Math.round(x); y = Math.round(y); w = Math.round(w); h = Math.round(h);
   const shell = (fill, top = c2[1]) => {
     ctx.fillStyle = ink; ctx.fillRect(x, y, w, h);
