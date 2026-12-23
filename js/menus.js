@@ -3,7 +3,7 @@
 import { ui, text, tw, para, fit, wrap, button, iconButton, paperPanel, chalkPanel, notePanel, stars, icon, fmt, C, nine, box } from './ui.js';
 import { t, LANG, setLang } from './i18n.js';
 import { play, music, isMuted, setMuted, isMusicOff, setMusicOff } from './sound.js';
-import { LEVELS, GOAL_TEXT, MONTHS } from './data.js';
+import { LEVELS, GOAL_TEXT, MONTHS, goalsFor } from './data.js';
 import { CARDS, preview, giftReady, claim, gv, streakNow } from './gavor.js';
 import { notisOn, setNotis, askOnce, declineAsk } from './notify.js';
 import { PRODUCTS, ORDER, owns, kop } from './kop.js';
@@ -134,7 +134,7 @@ export function makeMenus(G) {
     const now = Date.now(), ready = giftReady(now), pv = preview(now);
     const streak = ready ? streakNow(now) : gv.streak;
     icon(c, 'fire', r.x, r.y);
-    text(c, t('{0} dagar i rad', streak), r.x + 18, r.y + 4, { big: true, color: C.red });
+    text(c, t('Dag {0} i fabriken', streak), r.x + 18, r.y + 4, { big: true, color: C.red });
     text(c, t('Bonus +{0} %', Math.round(pv.bonus * 100)), r.x + r.w, r.y + 4, { align: 'right', color: C.ink2 });
     const cw = Math.floor((r.w - 6 * 3) / 7), y = r.y + 20;
     CARDS.forEach((card, i) => {
@@ -156,7 +156,7 @@ export function makeMenus(G) {
   }
   // Butiken (rapporten 17 dec): märken på Allt och Startpaketet, hela texterna på två rader och «Återställ köp»
   // sist i listan i stället för i rubrikraden där den såg ut som en flik.
-  const BADGE = { allt: 'Bästa köp', starter: 'Populärast' };
+  const BADGE = { allt: 'Tre köp i ett' };   // bara det som går att kontrollera, «Populärast» saknade siffror (balansrundan 23 dec)
   function drawShop(c) {
     const r = panel(330, 214, t('Leksaksbutiken'));
     const rowH = 30;
@@ -278,7 +278,7 @@ export function makeStart(G) {
         y += 18;
       }
       const sn = gr ? streakNow() : gv.streak;
-      if (sn > 0) { icon(c2, 'fire', L0 + (pw >> 1) - 30, y - 3); text(c2, t('{0} dagar i rad', sn), L0 + (pw >> 1) - 12, y + 2, { color: C.gold }); }
+      if (sn > 0) { icon(c2, 'fire', L0 + (pw >> 1) - 30, y - 3); text(c2, t('Dag {0} i fabriken', sn), L0 + (pw >> 1) - 12, y + 2, { color: C.gold }); }
       text(c2, versionText(), L0 + (pw >> 1), H - 16, { align: 'center', color: C.chalk });
       if (APP.vantar) text(c2, t('Version {0} är hämtad – starta om appen', APP.vantar), L0 + (pw >> 1), H - 26, { align: 'center', color: C.gold });
     });
@@ -308,8 +308,8 @@ export function makeMap(G) {
         if (L.free) para(c2, t('Inga mål · dubbel startkassa'), x + 4, y + 46, cw - 8, { color: C.ink2, lh: 6 });
         else stars(c2, x + ((cw - 38) >> 1), y + 44, st.filter(Boolean).length, 3, 12);
         let yy = y + 60;
-        L.goals.forEach((g, k) => { icon(c2, st[k] ? 'star' : 'star_empty', x + 3, yy - 2, 8); para(c2, t(GOAL_TEXT[g.t], fmt(g.n)), x + 13, yy, cw - 16, { color: C.ink2, lh: 6 }); yy += 15; });
-        if (!open) { icon(c2, 'lock', x + ((cw - 16) >> 1), y + h - 40); para(c2, L.free ? t('Klara alla tre stjärnor på första tomten') : t('Klara en stjärna på föregående tomt'), x + 4, y + h - 22, cw - 8, { color: C.grey, lh: 6 }); return; }
+        goalsFor(i, save ? G.levelSave(i) : null).forEach((g, k) => { icon(c2, st[k] ? 'star' : 'star_empty', x + 3, yy - 2, 8); para(c2, t(GOAL_TEXT[g.t], fmt(g.n)), x + 13, yy, cw - 16, { color: C.ink2, lh: 6 }); yy += 15; });
+        if (!open) { icon(c2, 'lock', x + ((cw - 16) >> 1), y + h - 40); para(c2, t('Ta {0} stjärnor på tomt {1}', L.open.n, L.open.lv + 1), x + 4, y + h - 22, cw - 8, { color: C.grey, lh: 6 }); return; }
         button(c2, x + 3, y + h - 22, cw - 6, 19, save ? t('Fortsätt') : t('Starta'), () => G.playLevel(i), { color: 'green', big: false });
         if (save) button(c2, x + 3, y + h - 40, cw - 6, 15, t('Börja om'), () => { if (sc.confirm === i) { G.playLevel(i, true); } else { sc.confirm = i; G.toast(t('Tryck igen för att börja om tomten')); } }, { color: 'red', big: false });
       });

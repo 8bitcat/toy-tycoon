@@ -474,6 +474,28 @@ export function placeDecor(w, key, x, y) {
   const o = { key: d.obj, x, y, fw: d.w || 1, fh: d.wall ? 0 : 1, room: room ? room.id : 0, deco: key, wall: !!d.wall, price: d.price };
   return tryPlace(w, o);
 }
+// får saken plats någonstans? Lappen ber aldrig om en maskin som inte går att ställa ut (rad.js). Minns svaret tills
+// något byggs eller rivs.
+function spotCache(w) {
+  const sig = [...w.rooms.values()].map((r) => `${r.id}.${r.x}.${r.y}.${r.w}.${r.h}`).join() + ':' + [...w.objs.keys()].join();
+  if (w.spotSig !== sig) { w.spotSig = sig; w.spotFor = {}; }
+  return w.spotFor;
+}
+// ryms ett rum till av typen (minsta storleken)?
+export function hasRoomSpot(w, type) {
+  const c = spotCache(w), k = 'rum:' + type; if (k in c) return c[k];
+  const [rw, rh] = ROOMS[type].min;
+  for (let y = w.by; y <= w.by + w.bh - rh; y++) for (let x = w.bx; x <= w.bx + w.bw - rw; x++) if (canPlaceRoom(w, type, x, y, rw, rh).ok) return (c[k] = true);
+  return (c[k] = false);
+}
+export function hasSpotFor(w, key) {
+  const c = spotCache(w); if (key in c) return c[key];
+  for (const r of roomsOf(w, DECOR[key].room)) for (let y = r.y; y < r.y + r.h; y++) for (let x = r.x; x < r.x + r.w; x++) {
+    const o = placeDecor(w, key, x, y);
+    if (o) { removeObjRaw(w, o); return (c[key] = true); }
+  }
+  return (c[key] = false);
+}
 // ---------- flytta och vrida utplacerad inredning ----------
 export const ROT_ORDER = ['down', 'left', 'up', 'right'];   // medsols sett uppifrån
 const footFor = (d, dir) => (d.wall ? [d.w || 1, 0] : dir === 'left' || dir === 'right' ? [1, d.w || 1] : [d.w || 1, 1]);

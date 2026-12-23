@@ -5,7 +5,7 @@ import { ui, text as uiText, tw } from './ui.js';
 import { loadAssets } from './assets.js';
 import { unlockAudio, play } from './sound.js';
 import { t } from './i18n.js';
-import { LEVELS } from './data.js';
+import { LEVELS, kravOk } from './data.js';
 import { newSave, makeSim } from './sim.js';
 import { makeGame } from './game.js';
 import { makeMenus, makeStart, makeMap } from './menus.js';
@@ -66,21 +66,31 @@ const saveKey = (i) => 'toytycoon.save.' + LEVELS[i].id;
 const readJSON = (k, d) => { try { return JSON.parse(localStorage.getItem(k) || 'null') ?? d; } catch { return d; } };
 const writeJSON = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* full eller privat */ } };
 const prog = readJSON(PROG, { stars: {}, last: null, days: [] });
+// Tomter som en gång varit öppna låses aldrig (balansrundan 23 dec, då kraven höjdes). Första starten efter
+// uppdateringen sparar allt som den gamla regeln hade öppnat: en stjärna på tomten före, eller en sparfil.
+if (!prog.open) {
+  const old = (i) => prog.stars[LEVELS[i].id] || [];
+  prog.open = LEVELS.filter((L, i) => i === 0 || !!localStorage.getItem(saveKey(i)) || (L.free ? old(0).length > 0 && old(0).every(Boolean) : old(i - 1).some(Boolean))).map((L) => L.id);
+  writeJSON(PROG, prog);
+}
 
 const G = {
   scene: null, sim: null, game: null, menus: null, sceneName: null, prevScene: null,
   st8(h) { try { window.stats8?.h(h); } catch { /* ingen statistik */ } },
   lastLevel: () => prog.last,
   levelStars: (i) => prog.stars[LEVELS[i].id] || [false, false, false],
-  // fritt läge öppnas när första tomten är klar (alla tre stjärnor, rapporten 21 dec s24)
-  levelOpen: (i) => i === 0 || (LEVELS[i].free ? G.levelStars(0).every(Boolean) : G.levelStars(i - 1).some(Boolean)),
+  levelOpen: (i) => prog.open.includes(LEVELS[i].id) || kravOk(i, G.levelStars),
+  levelSave: (i) => (G.sim?.S.level === i ? G.sim.S : readJSON(saveKey(i), null)),
   hasSave: (i) => !!localStorage.getItem(saveKey(i)),
   activeSave: () => G.sim?.S || (prog.last !== null ? readJSON(saveKey(prog.last), null) : null),
   persist() {
     if (!G.sim) return;
     const s = G.sim.serialize();
     writeJSON(saveKey(s.level), s);
-    prog.stars[LEVELS[s.level].id] = s.stars.slice();
+    // en tagen stjärna försvinner inte när tomten börjas om
+    const had = G.levelStars(s.level);
+    prog.stars[LEVELS[s.level].id] = s.stars.map((x, k) => x || !!had[k]);
+    LEVELS.forEach((L, i) => { if (!prog.open.includes(L.id) && kravOk(i, G.levelStars)) prog.open.push(L.id); });
     prog.last = s.level;
     writeJSON(PROG, prog);
   },
@@ -117,7 +127,11 @@ const G = {
   happy(why) { if (G.sim) happyMoment(why, G.sim.S.stats.released || 0); },
   onStar(i) {
     G.st8('stjarna'); G.st8('stjarna_' + (i + 1));
-    if (i === 0 && LEVELS[G.sim.S.level + 1] && !LEVELS[G.sim.S.level + 1].free) play('fanfare');
+    window.balans8?.niva(LEVELS.reduce((n, L, k) => n + (k === G.sim.S.level ? G.sim.S.stars : G.levelStars(k)).filter(Boolean).length, 0));
+    // nästa tomt öppnades just nu
+    const k = LEVELS.findIndex((L) => L.open?.lv === G.sim.S.level), opened = k > 0 && !prog.open.includes(LEVELS[k].id);
+    G.persist();
+    if (opened && prog.open.includes(LEVELS[k].id)) { play('fanfare'); G.toast(t('Ny tomt öppen: {0}!', t(LEVELS[k].name))); }
     G.happy('stjarna');
   },
   recruitBoost: () => owns('recruit'),
@@ -176,6 +190,7 @@ function frame(now) {
   ui.begin(); ui.markScrolls();
   retro.on = owns('retro'); retro.sold = sold('retro');
   if (G.menus.open && G.sim) G.sim.paused = true;
+  if (G.sceneName === 'game') window.balans8?.tick(dt);
   G.scene?.draw(ctx, dt, layers);
   layers.ui((c) => {
     G.menus.draw(c);

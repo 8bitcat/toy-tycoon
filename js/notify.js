@@ -7,7 +7,7 @@
 // start), efter 14 dagar utan appen kommer inget mer lokalt.
 // Läget sparas för sig (toytycoon.notis), så att «Börja om» inte frågar om lov igen.
 import { t, LANG } from './i18n.js';
-import { streakNow, giftReady, dayKey as dk } from './gavor.js';
+import { streakNow, bonusFor, giftReady, dayKey as dk } from './gavor.js';
 import { makeOrder, orderShort } from './order.js';
 
 const KEY = 'toytycoon.notis';
@@ -42,7 +42,7 @@ export function plan(save, now = Date.now()) {
   const out = [];
   if (!save) return out;
   const ss = streak(now);
-  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 0, t: at(1, 18, 30), body: t('Håll sviten vid liv: {0} dagar i rad. Öppna fabriken i kväll!', ss.n) });
+  if (ss.today && ss.n >= 2) out.push({ id: IDS.streak, prio: 0, t: at(1, 18, 30), body: t('Dagens belöning ligger framme i fabriken, med din bonus på +{0} %.', Math.round(bonusFor(ss.n + 1) * 100)) });
   const ready = (save.projects || []).filter((p) => p.stage === 'ready').length;
   // dag 2 och framåt pekar notisen på morgondagens beställning (rapporten 17 dec, s2)
   const tom = at(1, usualHour()), ord = save.stats?.released ? makeOrder(save, dk(tom)) : null;

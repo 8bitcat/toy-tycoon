@@ -1,7 +1,7 @@
 // DAGENS BELÖNING och sviten (streak). Sju kort, ett per kalenderdag man öppnar fabriken: dag 1–4 kronor,
 // dag 5 en mysterielåda, dag 6 kronor och dag 7 den stora (kronor + rykte). En missad dag tar inte
-// bort något: kortserien fortsätter där man var. Sviten (dagar i rad) är en bonus ovanpå, +10 % per dag och högst
-// +100 %; en missad dag nollar bara bonusen. Dagen räknas på telefonens lokala datum.
+// bort något: kortserien fortsätter där man var, och bonusen (+10 % per hämtad dag, högst +100 %) ligger kvar.
+// Före 0.9.0 nollade en missad dag bonusen; den längsta sviten räknas därför som start. Dagen räknas på telefonens lokala datum.
 // Läget sparas för sig (toytycoon.gavor), så att «Börja om» inte tar bort sviten.
 const KEY = 'toytycoon.gavor';
 export const CARDS = [
@@ -10,17 +10,14 @@ export const CARDS = [
 ];
 function read() { try { return { ix: 0, last: '', streak: 0, ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch { return { ix: 0, last: '', streak: 0 }; } }
 export const gv = read();
+if (gv.best > gv.streak) gv.streak = gv.best;
 function persist() { try { localStorage.setItem(KEY, JSON.stringify(gv)); } catch { /* ingen lagring */ } }
 
 export const dayKey = (ms = Date.now()) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-const yesterday = (ms = Date.now()) => { const d = new Date(ms); d.setDate(d.getDate() - 1); return dayKey(d.getTime()); };
 
 export const giftReady = (now = Date.now()) => gv.last !== dayKey(now);
-// sviten som gäller i dag: tas i dag → +1 om i går togs, annars 1
-export function streakNow(now = Date.now()) {
-  if (gv.last === dayKey(now)) return gv.streak;
-  return gv.last === yesterday(now) ? gv.streak : 0;
-}
+// antal hämtade dagar, en missad dag ändrar ingenting
+export const streakNow = () => gv.streak;
 export const bonusFor = (streak) => Math.min(1, Math.max(0, streak - 1) * 0.1);
 // vad dagens kort ger (med sviten inräknad). Mysterielådan slumpas en gång per dag (fast för dagen).
 export function preview(now = Date.now()) {

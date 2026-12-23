@@ -138,25 +138,36 @@ export const PARENT_SPRITES = ['parent_01', 'parent_02', 'parent_03', 'parent_04
 // year: startåret. size: byggnaden i rutor. goals: tre stjärnor.
 // typ: 'released' leksaker släppta, 'sold' sålda totalt, 'hit' tidsandeträffar, 'xmas' årets julklapp, 'rep' rykte,
 // 'cash' kassa, 'research' färdiga forskningar, 'month' bästa månadens försäljning i kr.
+// open: stjärnor som krävs på tomt lv för att öppna den här (balansrundan 23 dec: en enda stjärna öppnade allt på dag 2).
+// goals0: målen som gäller för tomter som påbörjades före 0.9.0. Ingen får ett höjt mål mitt i.
+export const kravOk = (i, stars) => { const o = LEVELS[i].open; return !o || stars(o.lv).filter(Boolean).length >= o.n; };
+export const goalsFor = (i, save) => (save && !save.gv && LEVELS[i].goals0) || LEVELS[i].goals;
 export const LEVELS = [
   {
     id: 'jarnvag', name: 'Fabrikshuset vid järnvägen', year: 1950, cash: 40000, size: [22, 14], out: 4, rep: 25,
     intro: 'År 1950. Ett tomt fabrikshus och en dröm om leksaker. Bygg en designstudio, en prototypverkstad och ett fabriksgolv – och rita din första leksak!',
-    goals: [{ t: 'released', n: 3 }, { t: 'hit', n: 1 }, { t: 'sold', n: 5000 }],   // 25 000 tog ca 7 speltimmar (rapporten 17 dec)
+    goals0: [{ t: 'released', n: 3 }, { t: 'hit', n: 1 }, { t: 'sold', n: 5000 }],
+    goals: [{ t: 'released', n: 3 }, { t: 'hit', n: 2 }, { t: 'sold', n: 150000 }],
   },
   {
     id: 'hamnen', name: 'Leksaksfabriken vid hamnen', year: 1975, cash: 90000, size: [28, 17], out: 4, rep: 35,
     intro: 'År 1975. En stor fabrik vid hamnen. Rymden, robotarna och vridkuben är på väg – och rivalerna blir fler.',
-    goals: [{ t: 'xmas', n: 1 }, { t: 'rep', n: 70 }, { t: 'month', n: 150000 }],
+    open: { lv: 0, n: 2 },
+    goals0: [{ t: 'xmas', n: 1 }, { t: 'rep', n: 70 }, { t: 'month', n: 150000 }],
+    goals: [{ t: 'xmas', n: 8 }, { t: 'rep', n: 90 }, { t: 'month', n: 1000000 }],
   },
   {
     id: 'koncern', name: 'Leksakskoncernen', year: 2000, cash: 180000, size: [34, 20], out: 4, rep: 45,
     intro: 'År 2000. Huvudkontoret. Fickdjur, fingersnurror och AI-gosedjur – träffa tidsandan om och om igen.',
-    goals: [{ t: 'hit', n: 3 }, { t: 'sold', n: 600000 }, { t: 'research', n: 60 }],
+    open: { lv: 1, n: 2 },
+    // «Forska fram 60 saker» gick aldrig att klara: efter 1997 finns 32 saker att forska fram. Ändrat för alla sparfiler.
+    goals0: [{ t: 'hit', n: 3 }, { t: 'sold', n: 600000 }, { t: 'research', n: 20 }],
+    goals: [{ t: 'hit', n: 5 }, { t: 'sold', n: 2000000 }, { t: 'research', n: 20 }],
   },
-  // fritt läge (apprapporten 21 dec, s24): öppnas när första tomten har alla tre stjärnor. Inga mål, dubbel startkassa
+  // fritt läge (apprapporten 21 dec, s24): öppnas av Koncernens stjärnor (balansrundan 23 dec). Inga mål, dubbel startkassa
   // mot första tomten, hela historien från 1950 och en större tomt.
   {
+    open: { lv: 2, n: 2 },
     id: 'fri', free: true, name: 'Fritt läge', year: 1950, cash: 80000, size: [28, 17], out: 4, rep: 25,
     intro: 'Fritt läge: inga mål och dubbel startkassa. Bygg den leksaksfabrik du alltid velat ha, från 1950 och framåt.',
     goals: [],

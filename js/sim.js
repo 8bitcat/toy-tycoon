@@ -3,7 +3,7 @@
 // Allt som sparas ligger i S (sparfilen). Figurernas positioner (agents) räknas fram igen vid start.
 import {
   DAY_START, DAY_END, MIN_PER_SEC, periodAt, ECON, ROOMS, ROLES, TRAITS, FIRST, LAST, KID_SPRITES, PARENT_SPRITES,
-  LEVELS, DECOR, MACHINES, MONTHS,
+  LEVELS, DECOR, MACHINES, MONTHS, goalsFor,
 } from './data.js';
 import {
   LINES, MATERIALS, MARKETING, TECH, CLASSICS, CLASSIC, CLASSIC_WINDOW, TRENDS, RIVALS, rivalToyName, nodes, partOf,
@@ -31,7 +31,7 @@ const WORK_USES = ['design', 'build', 'machine', 'stock', 'research', 'test', 'm
 export function newSave(levelIx) {
   const L = LEVELS[levelIx];
   const S = {
-    v: 1, level: levelIx, cash: L.cash, rep: L.rep, startYear: L.year, year: L.year, month: 0, min: DAY_START, phase: 'day',
+    v: 1, gv: 2, level: levelIx, cash: L.cash, rep: L.rep, startYear: L.year, year: L.year, month: 0, min: DAY_START, phase: 'day',
     world: null, staff: [], nextId: 1,
     research: { done: [], cur: null, pts: 0 },
     projects: [], products: [], rivalToys: [], news: [], hits: [], xmasYears: [],
@@ -44,7 +44,7 @@ export function newSave(levelIx) {
 }
 
 export function makeSim(S, hooks = {}) {
-  const L = LEVELS[S.level];
+  const L = { ...LEVELS[S.level], goals: goalsFor(S.level, S) };
   const w = makeWorld(L, S.world);
   const sim = { S, L, w, agents: new Map(), msgs: [], floats: [], hooks, speed: 1, paused: false, night: 0, t: 0, truck: null };
   sim.T = (s, ...v) => s.replace(/\{(\d)\}/g, (_, i) => String(v[+i] ?? ''));   // main.js byter till i18n
@@ -828,6 +828,22 @@ export function makeSim(S, hooks = {}) {
   const cap = { saw: 0, sew: 0, press: 0, mold: 0, robot: 0, pack: 0 };
   sim.cap = cap;
   let rr = 0;
+  // Taket: fabriken tillverkar högst det butikerna hinner sälja på åtta månader (julen räknas med, så att det går att lägga upp ett lager).
+  // Förut fylldes lagret med leksaker ingen köpte längre, kassan gick till deras material och nya leksaker fick inte
+  // plats (balansrundan 23 dec). Räknas om varje speltimme.
+  const maxAt = new Map();
+  function makeMax(p) {
+    const k = (S.year * 12 + S.month) * 24 + Math.floor(S.min / 60), c = maxAt.get(p.id);
+    if (c && c.k === k) return c.n;
+    let n = 0;
+    const f = p.hit ? 0.94 : 0.88;
+    for (let i = 0; i < 8; i++) { const d = sim.demandOf(p, (S.month + i) % 12) * Math.pow(f, i); n += d + sim.exp.demand(p, d); }
+    n = Math.max(60, Math.round(n));
+    maxAt.set(p.id, { k, n });
+    return n;
+  }
+  sim.makeMax = makeMax;
+  const cap0 = { make: 0, pack: 0, full: 0, tid: 0 };   // månadens kapacitet, så att rådet ser om packlinan eller maskinerna stoppar
   function tickFactory(dm) {
     for (const k in cap) cap[k] = 0;
     const ws = workingAgents('worker');
@@ -840,9 +856,13 @@ export function makeSim(S, hooks = {}) {
     // packlinorna går av sig själva så länge någon arbetar i fabriken
     if (ws.length) for (const o of w.objs.values()) if (o.key === 'packing_line') cap.pack += MACHINES.packing_line.rate * dm * (bl ? bl.p : 1);
     if (!cap.pack) return;
-    const want = S.products.filter((p) => p.active && p.make);
-    if (!want.length) return;
+    cap0.pack += cap.pack; for (const k in cap) if (k !== 'pack') cap0.make += cap[k];
+    // ryms inte allt i lagret får varje leksak plats efter hur många som vill ha den, så att de långsamma inte tar storsäljarens plats
+    const alla = S.products.filter((p) => p.active && p.make), del = Math.min(1, sim.stockCap() / Math.max(1, alla.reduce((s, p) => s + makeMax(p), 0)));
+    const want = alla.filter((p) => p.stock < Math.max(20, makeMax(p) * del));
     let room = sim.stockCap() - sim.stockTotal();
+    cap0.tid += dm; if (room <= 0 || (del < 1 && !want.length)) cap0.full += dm;
+    if (!want.length) return;
     if (room <= 0) { if (!fullWarn) { fullWarn = true; say(sim.T('Lagret är fullt! Bygg pallställ eller sluta tillverka något.'), 'warn'); } return; }
     fullWarn = false;
     let pack = cap.pack;
@@ -900,7 +920,8 @@ export function makeSim(S, hooks = {}) {
   };
   function monthlySales() {
     const shipMul = S.staff.some((p) => p.role === 'stock') ? 1 : roomsOf(w, 'warehouse').length ? 0.85 : 0.7;
-    let revenue = 0, sold = 0, missStock = 0, missShip = 0, expN = 0, expKr = 0;
+    let revenue = 0, sold = 0, missStock = 0, missShip = 0, expN = 0, expKr = 0, rea = 0, reaN = 0;
+    const full = sim.stockTotal() > sim.stockCap() * 0.9;
     const top = [];
     for (const p of S.products) {
       if (!p.active && !p.stock) continue;
@@ -917,12 +938,15 @@ export function makeSim(S, hooks = {}) {
       // varför det missades: fabriken hann inte (lagret tog slut) eller lastningen hann inte (ingen lagerarbetare)
       if (p.active && p.missed > 0) { const ship = Math.round((dem + xd) * (1 - shipMul)); missShip += Math.min(p.missed, ship); missStock += Math.max(0, p.missed - ship); }
       revenue += n * p.price; sold += n;
+      // utförsäljning: det som inte hinner säljas på ett halvår går till en lågprisbutik, så att gamla leksaker aldrig
+      // blockerar lagret (utgångna leksaker alltid, de andra bara när lagret är fullt)
+      if (!p.active || full) { const x = p.stock - dem * 6; if (x > 0) { p.stock -= x; reaN += x; rea += Math.round(x * p.cost * 0.6); } }
       top.push({ p, n: n + xn });
       p.age++;
       // utgången: ingen vill ha den längre
       if (p.active && p.age > 4 && dem < 12) { p.active = false; p.make = false; news(sim.T('«{0}» har gått ur tiden. Den säljs inte längre i butikerna.', p.name)); }
     }
-    return { revenue, sold, missStock, missShip, expN, expKr, top: top.sort((a, b) => b.n - a.n) };
+    return { revenue, sold, missStock, missShip, expN, expKr, rea, reaN, top: top.sort((a, b) => b.n - a.n) };
   }
 
   // ---------- rivalerna och nyheterna ----------
@@ -951,12 +975,14 @@ export function makeSim(S, hooks = {}) {
   // ---------- dagar (= månader) ----------
   function startDay() {
     S.phase = 'day'; sim.night = 0; S.min = DAY_START; lastPeriod = null; truckDone = {}; buyerToday = 0; kidCool = 10;
-    S.monthMade = 0; S.monthCost = 0; S.monthMuseum = 0; S.monthMuseumN = 0; S.monthNoMat = 0;
+    cap0.make = cap0.pack = cap0.full = cap0.tid = 0; S.monthMade = 0; S.monthCost = 0; S.monthMuseum = 0; S.monthMuseumN = 0; S.monthNoMat = 0;
     const stressed = S.staff.filter((p) => (p.stress || 0) > 0.7).length, hasStaffRoom = roomsOf(w, 'staff').length > 0;
     if (stressed && S.staff.length >= 2) say(hasStaffRoom ? sim.T('{0} i personalen är stressade. Kaffe, snacks, biljard eller tv i personalrummet hjälper.', stressed) : sim.T('Personalen är stressad och muttrar: bygg ett personalrum!'), 'warn');
     for (const p of S.staff) if (p.away > 0 && --p.away === 0) { p.skill = Math.min(5, p.skill + 1); news(sim.T('{0} är tillbaka från kursen: nu {1} stjärnor.', p.name.split(' ')[0], p.skill), 'good'); }
     for (const p of S.staff) { p.left = false; p.energy = clamp(p.energy + 0.6, 0, 1); p.toilet = rnd() * 0.3; p.stress = clamp((p.stress || 0) * (hasStaffRoom ? 0.55 : 0.85), 0, 1); }
     boss.left = false;
+    // ingen testledare på två månader: leksaken kan lanseras utan barntest i stället för att fastna för alltid
+    if (!S.staff.some((p) => p.role === 'tester')) for (const p of S.projects) if (p.stage === 'test' && (p.noTest = (p.noTest || 0) + 1) > 2) { p.stage = 'ready'; say(sim.T('«{0}» kan lanseras utan barntest.', p.d.name), 'good'); }
     if (S.research.cur == null && sim.availableResearch().length && roomsOf(w, 'lab').length && S.staff.some((p) => p.role === 'researcher')) say(sim.T('Labbet väntar: välj vad forskarna ska ta fram.'), 'warn');
     sim.events?.dayStart();
     sim.lic?.dayStart();
@@ -998,20 +1024,22 @@ export function makeSim(S, hooks = {}) {
     }
     // banklånet betalas av en gång i månaden (rapporten 21 dec, u26)
     let loan = 0;
-    if (S.loan?.left > 0) {
+    if (S.loan?.rest > 0) S.loan.rest--;   // lånet vilar efter ett förskott
+    else if (S.loan?.left > 0) {
       loan = Math.min(S.loan.left, S.loan.pay); S.loan.left -= loan;
       if (S.loan.left <= 0) { S.loan = null; news(sim.T('Banklånet är betalt!'), 'good'); }
     }
     // delägaren tar sin del av vinsten (budet i rivals.js, s26)
     const partner = sim.riv.partnerCut(sales.revenue - salaries - upkeep - loan);
-    S.cash += sales.revenue - salaries - upkeep - loan - partner;
+    S.cash += sales.revenue + sales.rea - salaries - upkeep - loan - partner;
+    if (sales.reaN >= 50) news(sim.T('Lågprisbutiken köpte {0} gamla leksaker ur lagret för {1} kr.', fmtKr(sales.reaN), fmtKr(sales.rea)));
     S.stats.sold += sales.sold; S.stats.revenue += sales.revenue;
     S.stats.monthBest = Math.max(S.stats.monthBest, sales.revenue);
     // ryktet: monter, pokaler och kontoret
     let rep = 0;
     for (const o of w.objs.values()) if (o.deco) rep += DECOR[o.deco]?.rep || 0;
     S.rep = clamp(S.rep + Math.min(1.5, rep * 0.12) + (roomsOf(w, 'office').length ? 0.2 : 0) - (sales.sold === 0 && S.products.some((p) => p.active) ? 0.5 : 0) - 0.15, 0, 100);
-    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, loan, noMat: Math.round(S.monthNoMat || 0), xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0, expN: sales.expN, expKr: sales.expKr, partner };
+    const summary = { year: S.year, month: S.month, revenue: sales.revenue, sold: sales.sold, salaries, upkeep, made: S.monthMade || 0, cost: Math.round(S.monthCost || 0), top: sales.top.slice(0, 8).map((t) => ({ name: t.p.name, n: t.n, kr: t.n * t.p.price, missed: t.p.missed })), missed: sales.top.reduce((a, t) => a + (t.p.active ? t.p.missed || 0 : 0), 0), missStock: sales.missStock, missShip: sales.missShip, dem: sales.top.reduce((a, t) => a + (t.p.active ? t.p.lastDem || 0 : 0), 0), staff: S.staff.length, loan, noMat: Math.round(S.monthNoMat || 0), xmas, duel, museum: S.monthMuseum || 0, museumN: S.monthMuseumN || 0, expN: sales.expN, expKr: sales.expKr, partner, rea: sales.rea, capMake: Math.round(cap0.make), capPack: Math.round(cap0.pack), full: cap0.tid ? Math.round(cap0.full / cap0.tid * 100) : 0 };
     S.lastMonth = summary;
     S.stats.months.push({ y: S.year, m: S.month, rev: sales.revenue, sold: sales.sold, cash: Math.round(S.cash) }); if (S.stats.months.length > 36) S.stats.months.shift();
     monthlyWorld();
@@ -1054,6 +1082,82 @@ export function makeSim(S, hooks = {}) {
     news(sim.T('Banken lånar ut {0} kr. Du betalar {1} kr i månaden i ett år.', fmtKr(o.amount), fmtKr(o.pay)), 'good');
     st8('banklan');
     return S.loan;
+  };
+
+  // ---------- vägen tillbaka när kassan är slut (balansrundan 23 dec) ----------
+  // Förut fanns bara ett lån. Var det taget och kassan under noll gick den bara nedåt, för alltid. Nu betalar butikerna i
+  // förskott: kassan lyfts till en nivå som räcker till lönerna och det som saknas för att sälja igen, och banklånet
+  // vilar ett halvår. Det kostar ingenting, betalas inte tillbaka och går att få igen efter tre månader. Lånet erbjuds
+  // först när något har släppts. Gäller också sparfiler som redan sitter fast.
+  const HELP_WAIT = 3, HELP_REST = 6, nowM = () => S.year * 12 + S.month;
+  const infl = () => 1 + (S.year - 1950) * 0.02;
+  sim.fixed = () => sim.salaries() + sim.upkeep() + (S.loan && !(S.loan.rest > 0) ? S.loan.pay : 0);
+  sim.devGuess = () => Math.round(1800 * infl());
+  // det som saknas för att kunna rita, bygga och tillverka en leksak
+  sim.missing = () => {
+    let n = 0;
+    for (const [room, role] of [['design', 'designer'], ['proto', 'builder'], ['factory', 'worker']]) {
+      const R = ROOMS[room];
+      if (!roomsOf(w, room).length) n += R.base + R.min[0] * R.min[1] * ECON.tilePrice;
+      if (!sim.roleCount(role)) n += Math.round((ROLES[role].salary + ROLES[role].per) * (1 + (S.year - 1950) * 0.012));
+    }
+    if (!S.projects.length && !S.products.some((p) => p.active)) n += sim.devGuess();
+    if (S.projects.some((p) => p.stage === 'test') && !sim.roleCount('tester') && !S.products.some((p) => p.active)) n += Math.round(ROLES.tester.salary * 1.3 * infl());
+    return n;
+  };
+  sim.broke = () => {
+    if (S.cash < 0) return true;
+    const miss = sim.missing();
+    if (miss > 0 && S.cash < miss) return true;
+    const fixed = sim.fixed();
+    if (!S.stats.released) return S.cash < fixed;
+    return S.cash < fixed && (S.lastMonth?.noMat > 0 || (S.monthNoMat || 0) > 0 || S.cash < fixed * 0.5);
+  };
+  // null: behövs inte, eller så är banklånet kvar att ta. wait: månader tills nästa förskott
+  sim.helpOffer = () => {
+    if (!sim.broke() || (S.stats.released && !S.loan)) return null;
+    const base = (S.stats.released ? 20000 : 10000) * infl(), m = S.lastMonth;
+    // ett stort lag som kostar mer än det säljer äter upp förskottet på en månad: då behöver laget ses över först.
+    // Det går alltid, eftersom det inte kostar något att säga upp.
+    const max = Math.round(Math.max(base, m ? m.revenue - (m.cost || 0) : 0)), pay = sim.salaries() + sim.upkeep();
+    if (pay > max) return { over: pay, max, wait: 0, amount: 0, rest: 0 };
+    const goal = clamp(sim.fixed() * 2, base, base * 3) + sim.missing();
+    return { amount: Math.ceil((goal - S.cash) / 500) * 500, wait: S.help ? Math.max(0, S.help.m + HELP_WAIT - nowM()) : 0, rest: S.loan ? HELP_REST : 0 };
+  };
+  sim.takeHelp = () => {
+    const o = sim.helpOffer();
+    if (!o || o.wait || o.over) return null;
+    S.cash += o.amount; S.help = { m: nowM(), n: (S.help?.n || 0) + 1 };
+    if (S.loan) S.loan.rest = HELP_REST;
+    news(sim.T('Butikerna beställer fler leksaker och betalar {0} kr i förskott.', fmtKr(o.amount)), 'good');
+    st8('forskott');
+    return o;
+  };
+  // första beställningen: en butik betalar i förskott när designstudion är byggd (första belöningen kom efter 4,5 minuter)
+  sim.firstOrder = () => {
+    if (S.level !== 0 || S.firstOrder || S.stats.released || S.products.length || S.projects.length) return 0;
+    S.firstOrder = 1; S.cash += 1500;
+    return 1500;
+  };
+  // Vem som kan sluta när lönerna är för höga, i den ordning det märks minst. Testledaren är aldrig med så länge lekrummet
+  // finns: utan testledare fastnar varje ny leksak i barntestet.
+  const LEAN = [['worker', 4], ['researcher', 1], ['stock', 1], ['marketer', 0], ['designer', 1], ['builder', 1], ['worker', 2], ['janitor', 0], ['researcher', 0], ['worker', 1]];
+  sim.spareRole = (staff = S.staff) => {
+    const c = (r) => staff.filter((p) => p.role === r).length, m = S.lastMonth;
+    if (c('researcher') && !S.research.cur && !sim.availableResearch().length) return 'researcher';
+    if (c('tester') > 1 || (c('tester') && !roomsOf(w, 'play').length)) return 'tester';
+    if (m && c('worker') > 2 && (m.made || 0) < (m.capMake || 0) * 0.7) return 'worker';
+    return LEAN.find(([r, n]) => c(r) > n)?.[0] || null;
+  };
+  // förslaget «Minska laget»: de som slutar för att lönerna ska rymmas i max (minst erfarna först)
+  sim.trimPlan = (max) => {
+    let left = S.staff.slice(); const go = [];
+    while (left.reduce((s, p) => s + p.salary, 0) + sim.upkeep() > max) {
+      const role = sim.spareRole(left); if (!role) break;
+      const p = left.filter((q) => q.role === role).sort((a, b) => a.skill - b.skill || b.salary - a.salary)[0];
+      left = left.filter((q) => q !== p); go.push(p);
+    }
+    return go;
   };
 
   // ---------- mål ----------
