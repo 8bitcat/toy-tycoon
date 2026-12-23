@@ -56,7 +56,7 @@ A brand-new look for the whole factory:
 • Every room, floor, machine, person and toy redrawn in richer pixel art
 • Sunlight through the windows, a brick front with your sign, and a green yard outside
 • Clearer icons, buttons and windows, and a new app icon
-• Also new since last time: free play, export to four markets, licensed toys and rival bosses
+• Also new since last time: free play, export to four markets, toys from made-up movies and rival bosses
 • Small text fixes in the designer and the shop
 ```
 
@@ -77,7 +77,7 @@ https://8bitcat.github.io/toy-tycoon/
 
 **Notes**
 ```
-1) No account or login. The app opens on the title screen. Tap PLAY to start your toy company in 1950. The round buttons on the start screen open the daily reward (gift), the in-app purchases (bag), MORE GAMES (only lists our other apps and opens the App Store) and the settings (gear).
+1) No account or login. The app opens on the title screen. Tap PLAY to start your toy company in 1950. The buttons on the start screen open the daily reward (gift), the in-app purchases (bag), MORE GAMES (only lists our other apps and opens the App Store) and the settings (gear).
 
 2) How to play (landscape): build rooms with BUILD in the bottom bar, hire staff with STAFF, pick research in the lab with RESEARCH and design a toy with DESIGN. Staff arrive in the morning and go home in the evening; one office day is one month. Finished toys are produced in the factory and sold every month. A note at the top always shows the next step.
 
@@ -93,5 +93,5 @@ https://8bitcat.github.io/toy-tycoon/
 
 8) Sharing: SHARE in the celebration after a launch opens the iOS share sheet with a picture of the toy and the App Store link. Nothing is sent to us.
 
-9) Third-party content: none. All art, characters, names, music, sounds and code are original (8bitcat); sounds and music are made with our own local AI tools.
+9) Third-party content: none. The movie and TV licenses you can buy in the game are fictional and invented by us. All art, characters, names, music, sounds and code are original (8bitcat); sounds and music are made with our own local AI tools.
 ```

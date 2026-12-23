@@ -56,6 +56,6 @@ Helt nytt utseende i hela fabriken:
 • Varje rum, golv, maskin, person och leksak är omritad med mer detaljerad pixelgrafik
 • Solljus genom fönstren, tegelfasad med skylt och en grön tomt utanför
 • Tydligare ikoner, knappar och rutor, och en ny appikon
-• Också nytt sedan sist: fritt läge, export till fyra marknader, licensleksaker och rivalernas chefer
+• Också nytt sedan sist: fritt läge, export till fyra marknader, leksaker från påhittade filmer och rivalernas chefer
 • Småfixar i texterna i designern och butiken
 ```

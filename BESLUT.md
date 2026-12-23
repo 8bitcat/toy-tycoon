@@ -100,3 +100,10 @@
   - p25 PPO-testet «Kontoret först» (630bf72f) mot originalet med designern först: 50 %, en-US och sv, alla tre bildstorlekar sorterade om (app/tools/asc-ppo.mjs). Inskickat till granskning (88a4f7b1), WAITING_FOR_REVIEW. Startas med `node app/tools/asc-ppo.mjs starta` när det är godkänt. (bdbda5f)
   - p26 «Fler spel» på appar.8bitcat.io: frågar ett tycoonspel, kommer de andra tycoonspelen först (namnet innehåller tycoon, empire, manager, business eller inc), sedan LYFT och resten nyast först. Det gäller alla appar. Driftsatt (version 28170450), commit 93b03de i appar-8bitcat (repot har ingen remote). Kontroll: Toy Tycoon får tio tycoonspel först, och Kitebell Tower är oförändrat.
   - 0.8.1 (självuppdatering bbde3af, sha256 303ec482…, Pages stämmer): länken till mässan och rivalnamnen på engelska.
+- 2026-12-23 Omritningen (OMRITNING.md, Opus 5.6), spelets egen stil: färgade konturer, formljus uppifrån vänster, varma toner, nya golv, väggar, tegelfasad, tomt, skuggor, rutor och appikon. En bildpunktsstorlek överallt, även i miniatyrer. Tornsidan: rapport/toy-tycoon-omritning (37 vyer).
+  - Rekommenderade val: golven blev lugnare schackrutor så att möbler och folk syns bättre; startskärmens slöja ljusare; ikonen har samma motiv men ny grafik.
+  - Rättat på vägen: klippt korttext i designern, för högt sittande text på små knappar, siffran över nyhetsraden, suddiga småstjärnor.
+  - app/build.mjs tar bara med ljud som är incheckat i git (20 ljudfiler i zipen, lika många som i git).
+  - Prov: guide-prov (sv och en), i18n, ljud-prov, personal-prov och pack-prov utan fel. smoke.mjs, play-test.mjs och stats-test.mjs är kvar från Cafe Tycoon och går inte att köra mot spelet.
+  - 0.9.0 (självuppdatering 19fe443, sha256 8ab7828d…, Pages stämmer).
+  - 1.0.2 bygge 5 (ny appikon, 30 nya App Store-bilder på en-US och sv, nya texter): IN_BETA_TESTING, inskickad 23 dec, inskick 8f993ad9, AFTER_APPROVAL. Namnet är oförändrat (p22 väntar på svar i NAMNVAL.md). Noterna till granskaren säger att filmlicenserna i spelet är påhittade.
