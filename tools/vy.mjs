@@ -9,7 +9,7 @@ import { bygg } from './foretag.mjs';
 
 const want = (process.argv[2] || 'start,ny,foretag,manad,personal,butik').split(',');
 const VW = +(process.argv[3] || 844), VH = +(process.argv[4] || 390), EN = process.argv[5] === 'en';
-const OUT = 'shots/vy';
+const OUT = process.env.VY_OUT || 'shots/vy', SUF = process.env.VY_SUF || '', SEED = +(process.env.VY_SEED || 0);
 fs.mkdirSync(OUT, { recursive: true });
 const PORT = 8100 + Math.floor(Math.random() * 800);
 const srv = await startServer(PORT);
@@ -27,6 +27,7 @@ async function sida() {
       return r;
     };
   }, [EN, !!process.env.VY_TIPS]);
+  if (SEED) await ctx.addInitScript((s) => { let a = s; Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }, SEED);
   const page = await ctx.newPage();
   page.on('pageerror', (e) => errs.push(String(e.message)));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errs.push('console: ' + m.text()); });
@@ -38,7 +39,7 @@ async function sida() {
   await page.waitForTimeout(900);
   return { page, ctx };
 }
-const shot = async (page, name) => { await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}/${name}.jpg`, type: 'jpeg', quality: 85, scale: 'css' }); console.log('📸', `${OUT}/${name}.jpg`); };
+const shot = async (page, name) => { await page.waitForTimeout(400); await page.screenshot({ path: `${OUT}/${name}${SUF}.${SUF ? 'png' : 'jpg'}`, ...(SUF ? {} : { type: 'jpeg', quality: 85, scale: 'css' }) }); console.log('📸', `${OUT}/${name}.jpg`); };
 const ev = (page, f, a) => page.evaluate(f, a);
 
 const SCEN = {

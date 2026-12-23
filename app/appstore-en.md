@@ -52,14 +52,12 @@ maker,toymaker,simulator,company,inventor,designer,management,retro,pixel,builde
 
 **What's New**
 ```
-Big update:
-• Daily orders from toy stores and a toy fair every February
-• The Christmas TV showdown – who makes the toy of the year?
-• Sequels: let fans buy part 2 of a hit
-• Toy museum, staff courses and a time-travel clock for the next classic
-• Share your toy with friends
-• Livelier factory: packing line, test kids with parents, coins to the cash
-• New optional Retro Pack: gold paint, glitter and three iconic designer parts
+A brand-new look for the whole factory:
+• Every room, floor, machine, person and toy redrawn in richer pixel art
+• Sunlight through the windows, a brick front with your sign, and a green yard outside
+• Clearer icons, buttons and windows, and a new app icon
+• Also new since last time: free play, export to four markets, licensed toys and rival bosses
+• Small text fixes in the designer and the shop
 ```
 
 **Support URL**

@@ -38,61 +38,48 @@ def frame(w, h, cut=1):
 
 # ---------------------------------------------------------------- paneler
 def panel_box():
-    K, k, e, E, ln = '#f4e3bd', '#fbf0d6', '#d9a066', '#b87a45', '#e8cf9c'
+    """Varmt papper med ljus överkant, läpp i trä nedtill och små mässingshörn."""
+    INK, K, k, e, E, ln = '#5a3424', '#fbedcc', '#fff8e4', '#e6cfa0', '#c08a50', '#f0dcb0'
     c, inner = frame(24, 24)
+    for x in range(24):
+        for y in range(24):
+            if c.get(x, y):
+                c.set(x, y, INK)
     for (x, y) in inner:
         c.set(x, y, K)
     c.hl(1, 22, 1, k)
-    c.vl(1, 2, 20, k)
+    c.vl(1, 1, 20, k)
     c.vl(22, 2, 20, e)
-    c.hl(1, 22, 21, e)
-    c.hl(1, 22, 22, E)
-    for x in range(4, 20):
-        c.set(x, 4, ln)
-        c.set(x, 18, ln)
-    for y in range(4, 19):
-        c.set(4, y, ln)
-        c.set(19, y, ln)
-    # tejp över de övre hörnen, stämpel nere till höger
-    for x in range(1, 8):
-        for y in range(1, 8):
-            s = x + y
-            if 5 <= s <= 8:
-                col = '#fff3a8' if s in (7, 8) else '#ffd95c'
-                c.set(x, y, col)
-                c.set(23 - x, y, col)
-            elif s == 9:
-                c.set(x, y, e)
-                c.set(23 - x, y, e)
-    st = '#e59a86'
-    c.pts([(18, 16), (19, 16), (17, 17), (20, 17), (17, 18), (20, 18), (18, 19), (19, 19)], st)
-    c.set(18, 18, st)
-    c.pts([(2, 19), (3, 19), (2, 20)], ln)
+    c.hl(1, 22, 20, e)
+    c.hl(1, 22, 21, E)
+    c.hl(1, 22, 22, '#9a6638')
+    c.hl(6, 17, 3, ln)
+    c.hl(6, 17, 18, ln)
+    c.vl(3, 6, 15, ln)
+    c.vl(20, 6, 15, ln)
+    for fx in (0, 1):                 # mässingshörn
+        for fy in (0, 1):
+            for x, y, q in ((1, 1, '#ffe89a'), (2, 1, '#f6d050'), (3, 1, '#f6d050'), (4, 1, '#d8a030'), (1, 2, '#f6d050'),
+                            (1, 3, '#f6d050'), (1, 4, '#d8a030'), (2, 2, '#f6d050'), (3, 2, '#d8a030'), (2, 3, '#d8a030')):
+                c.set(23 - x if fx else x, 21 - y if fy else y, q)
     return c
 
 
 def panel_dark():
-    B, b, hi, dk = '#2c4a8a', '#3b6fc2', '#5fa8e0', '#22366a'
+    """Nattblå skylt med guldlist och stjärnor i hörnen."""
+    B, b, dk, g, gd = '#34457c', '#4c62a2', '#283562', '#e0ac48', '#a87434'
     c, inner = frame(24, 24, 2)
+    for x in range(24):
+        for y in range(24):
+            if c.get(x, y):
+                c.set(x, y, '#262244')
     for (x, y) in inner:
-        c.set(x, y, B)
-    for x in range(1, 23):
-        for y in range(1, 23):
-            d = min(x, y, 23 - x, 23 - y)
-            if (x, y) not in inner:
-                continue
-            if d == 1:
-                c.set(x, y, b)
-            elif d == 3:
-                c.set(x, y, hi)
-    c.hl(2, 21, 22, dk)
+        d = min(x, y, 23 - x, 23 - y)
+        c.set(x, y, (b if y < 12 and (y == 1 or x == 1) else dk) if d == 1 else (g if (y == 3 or x == 3) else gd) if d == 3 else B)
     for (cx, cy) in ((3, 3), (20, 3), (3, 20), (20, 20)):
         c.rect(cx - 1, cy - 1, cx + 1, cy + 1, B)
-        c.rect(cx, cy, cx, cy, '#ffd95c')
-        c.pts([(cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)], '#ffd95c')
-        c.set(cx, cy, '#fff3a8')
-    for (x, y) in ((6, 3), (17, 3), (6, 20), (17, 20), (3, 6), (3, 17), (20, 6), (20, 17)):
-        c.set(x, y, W)
+        c.pts([(cx - 1, cy), (cx + 1, cy), (cx, cy - 1), (cx, cy + 1)], '#f6d050')
+        c.set(cx, cy, '#fff8e4')
     return c
 
 
@@ -400,17 +387,33 @@ def shaded(c, pts, L, D, H, off=2):
         c.set(x, y, col)
 
 
+def fin(cv):
+    """Lagret genom efterarbetet (tools/pix/finish.py): färgad kontur och formljus."""
+    import sys
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+    from finish import finish
+    im = finish(cv.image())
+    px, o = im.load(), Cv(cv.w, cv.h)
+    for y in range(cv.h):
+        for x in range(cv.w):
+            if px[x, y][3]:
+                o.p[(x, y)] = '#%02x%02x%02x' % px[x, y][:3]
+    return o
+
+
 def appicon():
     S = 64
     c = Cv(S, S)
-    # strålande himmel
+    # solnedgångshimmel med strålar bakom nallen
     for y in range(S):
         for x in range(S):
-            ang = math.atan2(y - 40.5, x - 31.5)
-            k = int(math.floor((ang + math.pi) / (math.pi / 9)))
-            c.set(x, y, '#5fa8e0' if k % 2 else '#7dbdea')
+            ang = math.atan2(y - 38.5, x - 31.5)
+            k = int(math.floor((ang + math.pi) / (math.pi / 10)))
+            r = math.hypot(y - 38.5, x - 31.5)
+            a, b = ('#ffe49a', '#ffd673') if r < 27 else ('#ffd07a', '#ffbe5e') if r < 38 else ('#f8b45c', '#f0a04c')
+            c.set(x, y, a if k % 2 else b)
     # mark
-    c.rect(0, 52, 63, 63, '#6cc05a')
+    c.rect(0, 52, 63, 63, '#86c04a')
     c.hl(0, 63, 52, '#b8e07a')
     # fabrik
     f = Cv(S, S)
@@ -435,14 +438,14 @@ def appicon():
         f.hl(16, 17, yy, '#a8323a')
     f.rect(7, 4, 18, 5, '#615a52')
     f.outline()
-    c.blit(f)
+    c.blit(fin(f))
     # rökpuffar och stjärnor
     p = Cv(S, S)
     for (cx, cy, r) in ((20, 5, 3.2), (26, 8, 2.6), (15, 2, 2.2)):
         for q in ell(cx, cy, r, r):
             p.set(q[0], q[1], '#fbf7ef')
     p.outline()
-    c.blit(p)
+    c.blit(fin(p))
 
     def star(cx, cy, big):
         s = Cv(S, S)
@@ -457,11 +460,9 @@ def appicon():
         s.set(cx, cy - 1, '#fff3a8')
         s.set(cx - 1, cy, '#fff3a8')
         s.outline()
-        c.blit(s)
-    star(33, 8, True)
-    star(47, 5, False)
-    star(56, 14, True)
-    star(42, 16, False)
+        c.blit(fin(s))
+    star(36, 9, True)
+    star(54, 13, True)
     # nallen
     Lc, Dc, Hc, T, Td = '#b87a45', '#8f5a32', '#d9a066', '#e8b878', '#d9a066'
     t = Cv(S, S)
@@ -472,7 +473,7 @@ def appicon():
     arm_l = ell(14, 56, 5, 7)
     shaded(t, arm_l, Lc, Dc, Hc)
     t.outline()
-    c.blit(t)
+    c.blit(fin(t))
     # skiftnyckel i höjd tass
     wv = Cv(S, S)
     for i in range(0, 16):
@@ -490,14 +491,14 @@ def appicon():
         elif (q[0] + 1, q[1] + 1) not in head:
             wv.set(q[0], q[1], '#6f7a88')
     wv.outline()
-    c.blit(wv)
+    c.blit(fin(wv))
     a = Cv(S, S)
     arm_r = ell(50, 50, 5, 6.5)
     shaded(a, arm_r, Lc, Dc, Hc)
     for q in ell(50.5, 47, 2.6, 2.2):
         a.set(q[0], q[1], T)
     a.outline()
-    c.blit(a)
+    c.blit(fin(a))
     h = Cv(S, S)
     ears = ell(18.5, 26.5, 6, 6) | ell(44.5, 26.5, 6, 6)
     shaded(h, ears, Lc, Dc, Hc)
@@ -510,6 +511,11 @@ def appicon():
     for q in ell(31.5, 42.5, 7.5, 5.5):
         if (q[0] + 1, q[1] + 2) not in ell(31.5, 42.5, 7.5, 5.5):
             h.set(q[0], q[1], Td)
+    for y in range(26, 33, 2):
+        h.set(31, y, Dc)
+        h.set(32, y + 1, Dc)
+    for x, y in ((18, 33), (19, 34), (44, 33), (43, 34), (21, 46), (22, 47), (41, 46), (40, 47), (25, 28), (37, 28)):
+        h.set(x, y, Hc)
     # ögon, nos, mun, kinder
     for ex in (23, 37):
         h.rect(ex, 33, ex + 2, 36, OUT)
@@ -527,13 +533,13 @@ def appicon():
     for q in ell(20.5, 40.5, 2.4, 1.6) | ell(42.5, 40.5, 2.4, 1.6):
         h.set(q[0], q[1], '#f29bb5')
     h.outline()
-    c.blit(h)
+    c.blit(fin(h))
     # rosett
     b = Cv(S, S)
     b.art(['rr....rr', 'rrr..rrR', 'rrrRRrrR', 'rrr..rRR', 'rR....RR'], 28, 50)
     b.rect(31, 51, 32, 53, '#ffd95c')
     b.outline()
-    c.blit(b)
+    c.blit(fin(b))
     return c
 
 

@@ -106,7 +106,7 @@ export function makeDesigner(G, sim, opt = {}) {
 
   // ---- steg 0: välj linje eller ritning ----
   function drawLines(c, L0, R0, H) {
-    const n = LINE_ORDER.length, gw = R0 - L0, cw = Math.floor((gw - (n - 1) * 6) / n), ch = 92;
+    const n = LINE_ORDER.length, gw = R0 - L0, cw = Math.floor((gw - (n - 1) * 6) / n), ch = 100;
     LINE_ORDER.forEach((line, i) => {
       const x = L0 + i * (cw + 6), y = 26, Li = LINES[line];
       nine(c, 'panel_box', x, y, cw, ch, (cc, X, Y, Wd, Hd) => box(cc, X, Y, Wd, Hd, C.paper, C.ink));

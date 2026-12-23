@@ -8,7 +8,7 @@ import { startServer } from './serve.mjs';
 
 const arg = (k, d) => (process.argv.includes('--' + k) ? process.argv[process.argv.indexOf('--' + k) + 1] : d);
 const STAGE = +arg('lokal', 1), DAYS = +arg('dagar', 3), SPEED = +arg('fart', 1), CLERK = process.argv.includes('--kassor');
-const PORT = 8976 + STAGE + (CLERK ? 2 : 0);
+const PORT = +(process.env.PP_PORT || 8476) + STAGE + (CLERK ? 2 : 0);
 const log = (...a) => console.log(`[lokal ${STAGE}${CLERK ? '+kassör' : ''}]`, ...a);
 
 const srv = await startServer(PORT);

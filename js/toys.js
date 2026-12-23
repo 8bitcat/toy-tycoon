@@ -256,7 +256,7 @@ export const COLORS = [   // [ljus, mellan, mörk]
   { id: 'brown', name: 'Brun', c: ['#d9a066', '#b87a45', '#6b3f22'] },
   { id: 'white', name: 'Vit', c: ['#ffffff', '#e6e0d4', '#b0a898'] },
   { id: 'grey', name: 'Grå', c: ['#c4bdb0', '#948c80', '#615a52'] },
-  { id: 'black', name: 'Svart', c: ['#615a52', '#3d2a3f', '#2b1d2e'] },
+  { id: 'black', name: 'Svart', c: ['#615a52', '#3d2a3f', '#3a2226'] },
   { id: 'navy', name: 'Marin', c: ['#5a78b8', '#2c4a8a', '#1d2f5c'] },
   { id: 'mint', name: 'Mint', y: 1955, c: ['#d8fbe8', '#a6e8c8', '#6cc0a0'] },
   { id: 'neon', name: 'Neongrön', y: 1985, c: ['#e8ff8a', '#b8ff3a', '#6cc01a'] },
