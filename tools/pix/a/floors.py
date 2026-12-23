@@ -33,9 +33,10 @@ def corridor(v):
     s, r = T('corridor' + v)
     c, hi, sh = ('#f3e7cf', '#fbf3e0', '#e4d4b6') if v == 'a' else ('#ecdcbf', '#f6ead2', '#dcc8a6')
     plate(s, 0, 0, 23, 23, c, hi, sh)
-    for i in range(6):
-        s.p(5 + i, 11 - i, hi)
-        s.p(7 + i, 12 - i, hi)
+    if v == 'a':
+        for i in range(6):
+            s.p(5 + i, 11 - i, hi)
+            s.p(7 + i, 12 - i, hi)
     k = '#e09a78' if v == 'a' else '#8cc0b0'
     s.st(0, 0, ["cc", "c."], {'c': k})
     s.st(22, 0, ["cc", ".c"], {'c': k})

@@ -5,7 +5,7 @@ import { COLORS } from './toys.js';
 import { drawToy } from './toyart.js';
 import { floorImg, wallImg, objImg, objDef, charImg, iconImg, uiDef } from './assets.js';
 import { text, C } from './ui.js';
-import { skugga } from './pix.js';
+import { skugga, fot } from './pix.js';
 
 const FLOOR_FALL = { corridor: '#e6e0d4', lobby: '#d9c8a8', wood_light: '#e0b47a', workshop: '#b08860', playmat: '#7fc6e0', factory: '#9a9a96', warehouse: '#b8ae9a', carpet_blue: '#3b6fc2', carpet_red: '#d9493d', tile_blue: '#5fa8e0', lab: '#d8d4cc', staff: '#ee9b5a', grass: '#6cc05a', paving: '#c4bdb0', asphalt: '#625a5e' };
 const ROW = { down: 0, up: 1, right: 2, left: 2 };
@@ -228,7 +228,7 @@ function drawObj(ctx, o, t, opt) {
   const im = open || (fill ? objImg('pallet_rack_' + fill, t) : null) || (dir === 'up' ? objImg(o.key + '_back', t) : dir !== 'down' ? objImg(o.key + '_side', t) : null) || objImg(o.key, t);
   const bx = o.x * T, bottom = (o.y + o.fh) * T;
   if (im) {   // platt skugga på golvet, lite åt höger (ljuset kommer uppifrån vänster)
-    const sw = Math.min(im.width, o.fw * T), sx = bx + ((o.fw * T - sw) >> 1) + 2;
+    const [f0, f1] = fot(im), sw = f1 - f0, x0 = bx + ((o.fw * T - im.width) >> 1), sx = (dir === 'left' ? x0 + im.width - f1 : x0 + f0) + 2;
     ctx.fillStyle = 'rgba(46,28,34,0.24)'; ctx.fillRect(sx, bottom - 5, sw + 1, 5); ctx.fillRect(sx + 1, bottom, sw - 2, 2); ctx.fillRect(sx + sw + 1, bottom - 3, 1, 3);
   }
   if (im && dir === 'left') { ctx.save(); ctx.translate(bx + ((o.fw * T + im.width) >> 1), bottom - im.height); ctx.scale(-1, 1); ctx.drawImage(im, 0, 0); ctx.restore(); }

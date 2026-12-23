@@ -88,7 +88,17 @@ export function box(ctx, x, y, w, h, fill, edge) {
   ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
 }
 const small = new Map();   // ikoner i mindre storlek, omritade till hela bildpunkter
+// små stjärnor (≤ 11) ritas för hand, 9×9: en krympt 16-stjärna blir grumlig
+const STAR_S = ['....k....', '...kyk...', '..kkYkk..', 'kkyYYYkkk', 'kyYYYYYak', '.kYYYYak.', '.kYYYYak.', 'kyYakyYak', 'kkkk.kkkk'];
+const STAR_COL = { star: { k: '#7a4a1c', y: '#fff0a8', Y: '#f8c840', a: '#dc922c' }, star_empty: { k: '#6b5a50', y: '#c4b6a6', Y: '#a89a8c', a: '#8e8074' } };
+function starSmall(name) {
+  const k = name + ':s'; if (small.has(k)) return small.get(k);
+  const cv = document.createElement('canvas'); cv.width = cv.height = 9; const g = cv.getContext('2d');
+  STAR_S.forEach((r, y) => [...r].forEach((ch, x) => { const f = STAR_COL[name][ch]; if (f) { g.fillStyle = f; g.fillRect(x, y, 1, 1); } }));
+  small.set(k, cv); return cv;
+}
 export function icon(ctx, name, x, y, size = 0) {
+  if (size && size <= 11 && STAR_COL[name]) { ctx.drawImage(starSmall(name), Math.round(x + (size - 9) / 2), Math.round(y + (size - 9) / 2)); return; }
   const im = iconImg(name);
   if (!im) { ctx.fillStyle = C.grey; ctx.fillRect(Math.round(x) + 2, Math.round(y) + 2, (size || 16) - 4, (size || 16) - 4); return; }
   if (size && size < im.width) { const k = name + size; if (!small.has(k)) small.set(k, shrink(im, size, Math.round(size * im.height / im.width))); ctx.drawImage(small.get(k), Math.round(x), Math.round(y)); }

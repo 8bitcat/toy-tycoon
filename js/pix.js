@@ -105,3 +105,15 @@ export function skugga(ctx, x, y, w) {
   ctx.fillStyle = 'rgba(46,28,34,0.26)';
   ctx.fillRect(x + 2, y, w - 4, 1); ctx.fillRect(x, y + 1, w, 2); ctx.fillRect(x + 2, y + 3, w - 4, 1);
 }
+// hur brett ett föremål står på golvet: vänster- och högerkant i bildens fyra nedersta rader
+const fotter = new WeakMap();
+export function fot(im) {
+  let f = fotter.get(im);
+  if (f) return f;
+  const c = duk(im.width, im.height); c.getContext('2d').drawImage(im, 0, 0);
+  const d = data(c).data; let a = im.width, b = 0;
+  for (let y = im.height - 4; y < im.height; y++) for (let x = 0; x < im.width; x++) if (d[(y * im.width + x) * 4 + 3]) { a = Math.min(a, x); b = Math.max(b, x + 1); }
+  f = b > a ? [a, b] : [0, im.width];
+  fotter.set(im, f);
+  return f;
+}

@@ -133,6 +133,10 @@ def main():
     if 'b' in what:
         jobs.append(subprocess.Popen([sys.executable, 'build.py'], cwd=os.path.join(HERE, 'b'), env=env, stdout=subprocess.DEVNULL))
     assert all([j.wait() == 0 for j in jobs])
+    if 'a' in what or 'golv' in what:
+        for f in ('wall_window', 'wall_door_open'):
+            p = os.path.join(ASSETS, 'walls', f + '.png')
+            finish(Image.open(p)).save(p)
     if 'a' in what:
         folder('objects')
     if 'b' in what:
