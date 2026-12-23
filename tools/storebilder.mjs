@@ -39,7 +39,8 @@ try {
       await page.waitForFunction(() => window.__st?.scene === 'start');
       console.log(lang, enhet, (await page.evaluate(bygg, lang)).join(' · '));
       let n = 0;
-      const shot = async (namn) => { n++; await wait(700); await page.screenshot({ path: path.join(ut, `${enhet}-${n}.png`) }); console.log('  ✓', `${enhet}-${n}`, namn); };
+      await page.evaluate(() => { const e = window.__st.G.sim.events; if (e) { e.tick = () => {}; e.dayStart = () => {}; } });   // inga händelsekort över bilderna
+      const shot = async (namn) => { n++; await wait(700); await page.evaluate(() => { const e = window.__st.G.sim.events; let k = 0; while (e?.card && k++ < 5) e.choose(0); window.__st.G.game.st.toastQ = []; }); await wait(150); await page.screenshot({ path: path.join(ut, `${enhet}-${n}.png`) }); console.log('  ✓', `${enhet}-${n}`, namn); };
       const ev = (f, a) => page.evaluate(f, a);
 
       // 1. designern först (rapporten 17 dec, p2): äventyrsfigur med dockhuvud (delbytet är framforskat)

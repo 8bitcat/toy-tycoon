@@ -900,8 +900,8 @@ export function makeGame(G) {
       const m = st.ticker[0];
       const col = m.kind === 'good' ? C.green : m.kind === 'bad' ? C.red : m.kind === 'warn' ? '#a8323a' : C.ink;
       const maxW = Math.min(300, R0 - L0 - 40);
-      const lines = wrap(m.txt, maxW - 30).slice(0, 2);
-      const mw = Math.min(maxW, Math.max(...lines.map((l) => tw(l))) + 30), mh = 4 + lines.length * 8;
+      const lines = wrap(m.txt, maxW - 36).slice(0, 2);
+      const mw = Math.min(maxW, Math.max(...lines.map((l) => tw(l))) + 36), mh = 4 + lines.length * 8;
       const x = L0, y = barY() - mh - 3;
       c.fillStyle = C.ink; c.fillRect(x - 1, y - 1, mw + 2, mh + 2);
       c.fillStyle = m.kind === 'warn' ? '#ffe680' : C.paper; c.fillRect(x, y, mw, mh);

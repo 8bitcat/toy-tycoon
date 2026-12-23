@@ -158,9 +158,9 @@ export function button(ctx, x, y, w, h, label, onTap, o = {}) {
     const [f, e] = BTN_FALL[color];
     box(c, X, Y, W, H, f, e); c.fillStyle = '#ffffff55'; c.fillRect(X + 1, Y + 1, W - 2, 1);
   });
-  const dy = pressed ? 1 : 0;
   const tc = o.disabled ? C.grey : (color === 'yellow' ? C.ink : C.white);
   const big = o.big ?? (h >= 18);
+  const dy = (pressed ? 1 : 0) + (!big && h <= 20 ? 1 : 0);   // knappens yta börjar under knopparna: liten text en bildpunkt ner
   const iconW = o.icon ? 16 + (label ? 2 : 0) : 0;
   const lw = label ? tw(label, big) : 0;
   let cx = x + ((w - iconW - lw) >> 1);
