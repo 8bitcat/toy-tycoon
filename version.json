@@ -1,6 +1,6 @@
 {
-  "version": "0.9.0",
-  "title": "Nytt utseende: hela fabriken är omritad",
-  "zip": "app-paket/toytycoon-0.9.0.zip",
-  "sha256": "8ab7828d977d03cc194425917d9e80cb39aeccce89b446398bbedaa52d850b51"
+  "version": "0.10.0",
+  "title": "Rättvis väg tillbaka när kassan är slut, bättre råd och nya milstolpar",
+  "zip": "app-paket/toytycoon-0.10.0.zip",
+  "sha256": "87b6b384c5ccb9647b99bce53adb294d3058e0de46dd7f28165d6616c44ecfa3"
 }
