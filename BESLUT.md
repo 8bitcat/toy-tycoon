@@ -116,3 +116,4 @@
   - Milstolpar för sålda leksaker, förskott på 1 500 kr när den första designstudion byggs, och gruppkurs i personallistan.
   - «Populärast» och notisen om sviten är borttagna. En missad dag tar inte bort bonusen. «Liten kassa» visas inte längre i kortet för tom kassa, men finns kvar i butiken till samma pris.
   - Prov: tools/balans-prov.mjs (gamla sparfiler) och tools/start-prov.mjs (de första minuterna utan spolning).
+  - krav.mjs 23 dec 14:35 UTC: I BALANS, 17 av 21 mål klaras och 4 är inte aktuella (spelet har ingen väntan och ingen betald valuta). Alla köp är provspelade, högst 1,1 gånger fortare.

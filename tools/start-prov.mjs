@@ -26,7 +26,7 @@ while (Date.now() - t0 < min * 60000 * 3) {
   if (s.t > min * 60) break;
   if (s.done && !klar) { klar = Math.round(s.t); console.log('guiden klar efter', klar, 's'); }
   // efter guiden: rutorna stängs som med knappen, så att klockan går vidare
-  if (s.done) await page.evaluate(() => { const st = __st.G.game.st; st.celebrate = st.report = st.offer = null; st.monthRep = st.orderCard = st.star = false; if (__st.G.sim.events.card) __st.G.sim.events.choose(0); });
+  if (s.done) await page.evaluate(() => { const st = __st.G.game.st; st.celebrate = st.report = st.offer = null; st.monthRep = st.orderCard = st.star = false; __st.G.sim.paused = false; if (__st.G.sim.events.card) __st.G.sim.events.choose(0); });
   const key = s.a ? s.a.id + '|' + s.a.label.replace(/\d+:\d+/, '') : 'lapp|' + s.lapp;
   if (key !== last) { last = key; still = 0; n++; console.log(String(Math.round(s.t)).padStart(4), 's', key); if (n % 5 === 1) await page.screenshot({ path: `${mapp}/${lang}-${String(n).padStart(2, '0')}.png` }); } else still++;
   if (!s.a || /^Vänta|^Wait/.test(s.a.label) || !(still < 1 || still % 4 === 0)) continue;
